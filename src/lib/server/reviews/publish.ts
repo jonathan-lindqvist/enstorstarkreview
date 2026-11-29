@@ -6,7 +6,7 @@ import type { SavedReview } from './workflow-result';
 export interface PublishReviewDependencies {
 	publishDraft(slug: string, publisher: string, now: Date): Promise<PublishDraftReviewResult>;
 	invalidatePublicViews(): void;
-	prepareMapMarker(review: BarReview): Promise<void>;
+	prepareMapMarker(review: BarReview): void;
 	/** Starts announcing the first publication in the background; must not delay or fail it. */
 	notifyPublished(review: BarReview, publisher: string): void;
 	audit(event: AuditEventInput): Promise<void>;
@@ -77,7 +77,7 @@ export const publishReview = async (
 
 		deps.invalidatePublicViews();
 		try {
-			await deps.prepareMapMarker(result.review);
+			deps.prepareMapMarker(result.review);
 		} catch {
 			console.error('Review was published but the map marker could not be prepared.');
 		}

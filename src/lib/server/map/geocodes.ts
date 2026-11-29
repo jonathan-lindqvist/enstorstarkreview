@@ -1,4 +1,4 @@
-import type { Filter, UpdateFilter, OptionalUnlessRequiredId, UpdateOptions } from 'mongodb';
+import type { Filter, UpdateFilter, OptionalUnlessRequiredId } from 'mongodb';
 import type { MapGeocode } from '$lib/types/map-geocode';
 import type { Coordinates } from '$lib/types/review-location';
 import {
@@ -13,8 +13,7 @@ interface GeocodeCollection {
 	insertOne(geocode: OptionalUnlessRequiredId<MapGeocode>): Promise<unknown>;
 	updateOne(
 		filter: Filter<MapGeocode>,
-		update: UpdateFilter<MapGeocode>,
-		options?: UpdateOptions
+		update: UpdateFilter<MapGeocode>
 	): Promise<{ modifiedCount: number }>;
 }
 const isDuplicateKey = (error: unknown): boolean =>
@@ -102,23 +101,6 @@ export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => n
 		return result.modifiedCount === 1;
 	};
 
-	const saveVerifiedGeocode = async (
-		address: string,
-		addressKey: string,
-		coordinates: Coordinates
-	): Promise<void> => {
-		const filter: Filter<MapGeocode> = { addressKey, status: { $ne: 'resolved' } };
-		const fields = resolvedFields(coordinates);
-		const update: UpdateFilter<MapGeocode> = { ...fields, $set: { ...fields.$set, address } };
-		try {
-			await mapGeocodes.updateOne(filter, update, { upsert: true, timeoutMS: 2_000 });
-		} catch (error) {
-			if (!isDuplicateKey(error)) throw error;
-			// An upsert can race an insert or hit the unique key of an already resolved address.
-			await mapGeocodes.updateOne(filter, update, { timeoutMS: 2_000 });
-		}
-	};
-
 	const saveUnresolvedGeocode = async (
 		addressKey: string,
 		claim: Date,
@@ -142,7 +124,6 @@ export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => n
 	return {
 		claim: claimGeocode,
 		saveResolved: saveResolvedGeocode,
-		saveVerified: saveVerifiedGeocode,
 		saveUnresolved: saveUnresolvedGeocode
 	};
 };

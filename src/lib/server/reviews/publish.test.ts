@@ -13,9 +13,7 @@ const createDependencies = (result: PublishDraftReviewResult | Error) =>
 		}),
 		invalidatePublicViews: vi.fn(),
 		notifyPublished: vi.fn<PublishReviewDependencies['notifyPublished']>(),
-		prepareMapMarker: vi
-			.fn<PublishReviewDependencies['prepareMapMarker']>()
-			.mockResolvedValue(undefined),
+		prepareMapMarker: vi.fn<PublishReviewDependencies['prepareMapMarker']>(),
 		audit: vi.fn(async () => {}),
 		now: () => new Date('2026-11-09T12:00:00.000Z')
 	}) satisfies PublishReviewDependencies;
@@ -83,7 +81,9 @@ describe('publishReview notifications', () => {
 		vi.spyOn(console, 'error').mockImplementation(() => {});
 		const review = createExistingReview({ publicationStatus: 'draft' });
 		const deps = createDependencies({ outcome: 'published', review });
-		deps.prepareMapMarker.mockRejectedValueOnce(new Error('map storage unavailable'));
+		deps.prepareMapMarker.mockImplementationOnce(() => {
+			throw new Error('map queue unavailable');
+		});
 
 		expect(await publishReview(review.slug, context, deps)).toMatchObject({ ok: true });
 		expect(deps.notifyPublished).toHaveBeenCalledExactlyOnceWith(review, 'bob');

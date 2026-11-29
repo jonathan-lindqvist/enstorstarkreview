@@ -97,6 +97,7 @@
 	let address = $state('');
 	let placeSelectionId = $state<string | undefined>();
 	let slug = $state('');
+	let slugEdited = $state(false);
 	let beerBrandSelection = $state('');
 	let customBeerBrand = $state('');
 	let beerPriceKr = $state<string | number | undefined>('');
@@ -143,6 +144,8 @@
 		address = initialAddress;
 		placeSelectionId = previousFormData?.placeSelectionId;
 		slug = initialSlug;
+		slugEdited =
+			mode === 'edit' || (initialSlug !== '' && initialSlug !== generateSlug(initialBarName));
 		beerBrandSelection = initialBeerBrandSelection;
 		customBeerBrand = initialCustomBeerBrand;
 		beerPriceKr = initialBeerPriceKr;
@@ -154,6 +157,10 @@
 		rating = initialRating;
 		imageFocusX = clampImageFocus(initialImageFocusX);
 		imageFocusY = clampImageFocus(initialImageFocusY);
+	});
+
+	$effect(() => {
+		if (mode === 'create' && !slugEdited) slug = generateSlug(barName);
 	});
 
 	$effect(() => {
@@ -211,10 +218,13 @@
 		slug = generateSlug(barName || '');
 	}
 
+	function markSlugEdited() {
+		slugEdited = true;
+	}
+
 	function selectVenue(suggestion: PlaceSuggestion) {
 		address = suggestion.address;
 		placeSelectionId = suggestion.placeSelectionId;
-		if (mode === 'create' && !slug) slug = generateSlug(suggestion.name);
 	}
 
 	function clearVenueSelection() {
@@ -335,6 +345,7 @@
 					id="slug"
 					class="field {hasError('slug') ? 'border-red-500! ring-2 ring-red-100' : ''}"
 					bind:value={slug}
+					oninput={markSlugEdited}
 					required
 				/>
 			</div>

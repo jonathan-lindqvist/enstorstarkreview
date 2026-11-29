@@ -229,6 +229,29 @@ test('place suggestions require bearer authentication and publish the chosen add
 			address: 'Söktorget 28, 413 30 Göteborg',
 			placeSelectionId: expect.any(String)
 		});
+		const published = await bars.findOne({ slug: legacySlug });
+		const recent = new Date(Date.now() + 60_000);
+		await reviewRequestRateLimits.updateOne(
+			{ scope: 'place_search_global' },
+			{ $set: { attempts: [recent, recent] } }
+		);
+		const publishedMatches = await request.post(path, {
+			headers: { ...json, ...auth },
+			data: { query: published!.title }
+		});
+		expect(publishedMatches.status()).toBe(200);
+		expect((await publishedMatches.json()).suggestions).toContainEqual({
+			name: published!.title,
+			address: published!.location
+		});
+		await expectProblem(
+			await request.post(path, {
+				headers: { ...json, ...auth },
+				data: { query: 'Okänt sökord utan träff' }
+			}),
+			429,
+			'rate_limited'
+		);
 		const addressKey = suggestion.address.toLowerCase();
 		await withEditableReview(async (slug) => {
 			try {
@@ -252,6 +275,7 @@ test('place suggestions require bearer authentication and publish the chosen add
 					request.post(`/api/v1/reviews/${slug}/publication`, { headers: auth });
 				const responses = await Promise.all([publish(), publish()]);
 				expect(responses.map((response) => response.status()).sort()).toEqual([200, 409]);
+				expect(await mapGeocodes.findOne({ addressKey })).toBeNull();
 				const mapAfter = await (await request.get('/api/v1/map')).json();
 				expect(mapAfter.markers.filter((marker: { slug: string }) => marker.slug === slug)).toEqual(
 					[

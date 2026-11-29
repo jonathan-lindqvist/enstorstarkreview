@@ -2,7 +2,7 @@ import { createReviewMapService } from './service';
 import { createMarkerLoader } from './markers';
 import { createGeocodeStore } from './geocodes';
 import { createNominatimClient } from './nominatim';
-import { normalizeMapAddress } from './address';
+import { coordinatesFromNominatimResult, normalizeMapAddress } from './address';
 import * as policy from './policy';
 import { listPublicReviews } from '../reviews/queries';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -88,6 +88,27 @@ afterEach(() => {
 });
 
 describe('public review map data', () => {
+	it('uses the published review point before its address cache and keeps the fallback per review', async () => {
+		const addressKey = normalizeMapAddress(publicReview.location);
+		const cached = { latitude: 59.3293, longitude: 18.0686 };
+		const verified = { latitude: 57.7, longitude: 11.95 };
+		const legacy = { ...publicReview, slug: 'legacy-same-address' };
+		mocks.barRows.mockResolvedValue([
+			{ ...publicReview, publicationStatus: 'published', mapPosition: { addressKey, ...verified } },
+			legacy
+		]);
+		mocks.geocodeRows.mockResolvedValue([{ addressKey, status: 'resolved', ...cached }]);
+		const { getPublicReviewMapData } = await loadModule();
+
+		await expect(getPublicReviewMapData()).resolves.toEqual({
+			markers: [
+				{ ...publicReview, ...verified },
+				{ ...legacy, ...cached }
+			],
+			totalReviews: 2
+		});
+	});
+
 	it('serializes known attributes without dropping bars with malformed attribute data', async () => {
 		mocks.barRows.mockResolvedValueOnce([
 			{ ...publicReview, attributes: ['darts', 'quiz', 'invalid', 'darts'] },
@@ -139,6 +160,8 @@ describe('public review map data', () => {
 					slug: 1,
 					rating: 1,
 					location: 1,
+					mapPosition: 1,
+					publicationStatus: 1,
 					attributes: 1,
 					beerPriceKr: 1,
 					isHappyHourPrice: 1
@@ -259,10 +282,29 @@ describe('public review map data', () => {
 });
 
 describe('gradual public geocoding', () => {
-	it('prepares a verified position on publication without an external lookup', async () => {
+	it.each([null, '', '  ', false, [], {}, '0x10'].map((value) => [value]))(
+		'rejects malformed coordinates (%j) without converting them to a real point',
+		(value) => {
+			expect(coordinatesFromNominatimResult({ lat: value, lon: '0' })).toBeNull();
+			expect(coordinatesFromNominatimResult({ lat: '0', lon: value })).toBeNull();
+		}
+	);
+
+	it('accepts actual zero and decimal coordinates', () => {
+		expect(coordinatesFromNominatimResult({ lat: '0', lon: 0 })).toEqual({
+			latitude: 0,
+			longitude: 0
+		});
+		expect(coordinatesFromNominatimResult({ lat: ' 57.70 ', lon: '-11.95' })).toEqual({
+			latitude: 57.7,
+			longitude: -11.95
+		});
+	});
+
+	it('publishes a verified point without writing an address geocode or doing an external lookup', async () => {
 		const fetchMock = vi.fn();
 		vi.stubGlobal('fetch', fetchMock);
-		const { preparePublishedReviewMapMarker } = await loadModule();
+		const { preparePublishedReviewMapMarker, resolveOnePublicReviewMapMarker } = await loadModule();
 		const position = {
 			addressKey: normalizeMapAddress(publicReview.location),
 			latitude: 59.3293,
@@ -273,18 +315,11 @@ describe('gradual public geocoding', () => {
 			location: publicReview.location,
 			mapPosition: position
 		});
-		expect(mocks.geocodesUpdateOne).toHaveBeenCalledExactlyOnceWith(
-			{ addressKey: position.addressKey, status: { $ne: 'resolved' } },
-			expect.objectContaining({
-				$set: expect.objectContaining({
-					status: 'resolved',
-					latitude: position.latitude,
-					longitude: position.longitude
-				})
-			}),
-			{ upsert: true, timeoutMS: 2_000 }
-		);
-		expect(mocks.onGeocodeResolved).toHaveBeenCalledAfter(mocks.geocodesUpdateOne);
+		mocks.barRows.mockResolvedValue([{ ...publicReview, mapPosition: position }]);
+		await expect(resolveOnePublicReviewMapMarker()).resolves.toBeNull();
+		expect(mocks.geocodesUpdateOne).not.toHaveBeenCalled();
+		expect(mocks.geocodesInsertOne).not.toHaveBeenCalled();
+		expect(mocks.geocodesFindOne).not.toHaveBeenCalled();
 		expect(fetchMock).not.toHaveBeenCalled();
 	});
 

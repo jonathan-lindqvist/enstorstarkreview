@@ -1,23 +1,31 @@
 import type { Filter, FindOptions } from 'mongodb';
 import type { BarReview } from '$lib/types/bar-review';
 import type { MapGeocode } from '$lib/types/map-geocode';
-import type { MapReview, PublicReviewMapData } from '$lib/types/review-map';
+import type { MapReview, PublicReviewMapData, PublicReviewMapMarker } from '$lib/types/review-map';
+import type { Coordinates } from '$lib/types/review-location';
 import { isValidBeerPriceKr } from '$lib/utils/price';
 import { normalizeBarAttributes } from '$lib/bar-attributes';
 import { normalizeMapAddress } from './address';
-import { createResolvedCoordinatesLoader } from './coordinates';
+import { createResolvedCoordinatesLoader, loadCoordinatesForReviews } from './coordinates';
 
 interface ResolvedGeocodeCollection {
 	find(filter: Filter<MapGeocode>, options: FindOptions): { toArray(): Promise<MapGeocode[]> };
 }
+type MapReviewSource = MapReview & Pick<BarReview, 'mapPosition' | 'publicationStatus'>;
+
+export const toPublicReviewMapMarker = (
+	{ mapPosition: _position, publicationStatus: _status, ...review }: MapReviewSource,
+	position: Coordinates
+): PublicReviewMapMarker => ({ ...review, ...position });
+
 export const createMarkerLoader = (
 	listPublicReviews: (options: FindOptions<BarReview>) => Promise<unknown[]>,
 	mapGeocodes: ResolvedGeocodeCollection
 ) => {
 	const loadCoordinates = createResolvedCoordinatesLoader(mapGeocodes);
-	const parseMapReview = (value: unknown): MapReview | null => {
+	const parseMapReview = (value: unknown): MapReviewSource | null => {
 		if (!value || typeof value !== 'object') return null;
-		const review = value as Partial<MapReview>;
+		const review = value as Partial<MapReviewSource>;
 		if (
 			typeof review.title !== 'string' ||
 			typeof review.slug !== 'string' ||
@@ -28,11 +36,13 @@ export const createMarkerLoader = (
 			return null;
 		}
 
-		const parsed: MapReview = {
+		const parsed: MapReviewSource = {
 			title: review.title,
 			slug: review.slug,
 			rating: review.rating,
-			location: review.location
+			location: review.location,
+			mapPosition: review.mapPosition,
+			publicationStatus: review.publicationStatus
 		};
 		if (isValidBeerPriceKr(review.beerPriceKr)) {
 			parsed.beerPriceKr = review.beerPriceKr;
@@ -44,7 +54,7 @@ export const createMarkerLoader = (
 		return parsed;
 	};
 
-	const loadPublicMapReviews = async (): Promise<MapReview[]> => {
+	const loadPublicMapReviews = async (): Promise<MapReviewSource[]> => {
 		const reviews = await listPublicReviews({
 			projection: {
 				_id: 0,
@@ -52,6 +62,8 @@ export const createMarkerLoader = (
 				slug: 1,
 				rating: 1,
 				location: 1,
+				mapPosition: 1,
+				publicationStatus: 1,
 				attributes: 1,
 				beerPriceKr: 1,
 				isHappyHourPrice: 1
@@ -69,13 +81,13 @@ export const createMarkerLoader = (
 
 	const loadPublicReviewMapData = async (): Promise<PublicReviewMapData> => {
 		const reviews = await loadPublicMapReviews();
-		const coordinates = await loadCoordinates(reviews.map((review) => review.location));
+		const coordinates = await loadCoordinatesForReviews(reviews, loadCoordinates);
 
 		const markers = reviews.flatMap((review) => {
-			const position = coordinates.get(normalizeMapAddress(review.location));
+			const position = coordinates.get(review);
 			if (!position) return [];
 
-			return [{ ...review, ...position }];
+			return [toPublicReviewMapMarker(review, position)];
 		});
 
 		return { markers, totalReviews: reviews.length };

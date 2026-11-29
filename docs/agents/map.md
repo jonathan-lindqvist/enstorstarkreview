@@ -9,15 +9,15 @@ Part of the agent guidance in [AGENTS.md](../../AGENTS.md).
 The dark style adds a building extrusion layer from zoom 14 using the same tile heights and `hide_3d` flag as Liberty.
 Flat footprints cover buildings without usable height data, and the building layer works with `Sol/skugga` off or on.
 The server-only `server/review-map.ts` composes one process-wide service from `server/map/`: address matching, Nominatim transport, geocode storage, marker loading, and coordination.
-Marker loading queries only `PUBLIC_REVIEW_FILTER` reviews, matches normalized addresses against persisted `map_geocodes`, and serializes only the fields the client needs.
+Marker loading queries only `PUBLIC_REVIEW_FILTER` reviews, prefers a matching verified point stored on the review, and falls back to normalized addresses in `map_geocodes`.
+Serialize only the marker fields and coordinates the client needs.
 Include a review's valid `beerPriceKr` and `isHappyHourPrice` in its marker, but omit invalid prices without dropping the marker.
 Resolved coordinates are retained permanently; current-strategy `not_found` results retry after 30 days and temporary failures after one hour.
 Geocodes use strategy version 2: older negative entries may bypass their old `retryAt` once, but resolved entries must never be reconsidered.
 The 24-hour in-process marker-list cache rebuilds from MongoDB on expiry—it must never trigger a bulk Nominatim refresh.
-After a successful publication, persist the draft's verified position for its saved address when available.
-Reuse permanent resolved geocodes and retain the address's existing retry policy.
-Otherwise queue the specific newly public address for a background attempt using the same throttle.
-Publication remains successful if the position cannot be saved or resolved.
+Publishing makes a verified position visible through the review's public status change.
+For a review without a verified point, queue the newly public address for a background attempt using the same throttle and reuse or retry policy.
+Publication remains successful if geocoding fails.
 The queue holds up to 32 waiting reviews and rechecks the saved public address before sending it to the provider.
 Older reviews and unresolved addresses can still be retried after the map becomes interactive.
 A signed-in editor can POST to `/karta/next-marker` to resolve at most one eligible public address.
@@ -26,6 +26,7 @@ The endpoint requires `locals.user` and checks the request origin.
 Draft creation or draft edits must not invalidate this cache.
 
 Every address lookup first sends the exact saved address.
+Reject invalid coordinate values before using any Nominatim result.
 Only after a zero-result response may strategy version 2 remove a supported standalone street-type word immediately before the final house number in the first comma segment.
 The fallback requests at most five address-layer results with address details and accepts only a strict road, house-number, locality, and supplied-postcode match.
 At most two requests are made per address attempt, and both go through the same process-wide single-flight Nominatim limiter with at least one second between requests.
@@ -36,7 +37,7 @@ A successful lookup invalidates the map cache.
 
 Home sorting defaults to `Senaste`; the web-only `sort=nearest` option orders valid Haversine distances first, with newest-first ties and unknown distances last.
 Keep the API sort contract unchanged.
-Home and detail loaders read saved resolved coordinates only after authorizing reviews, return them separately from review fields, and tolerate missing or failed lookups.
+Home and detail loaders read saved coordinates only after authorizing reviews, return them separately from review fields, and tolerate missing or failed address lookups.
 Reuse the read-only lookup under `server/map/` for map markers; page loads must never trigger geocoding.
 Show Swedish one-decimal kilometres with the Lucide Route icon and an accessible straight-line explanation.
 Request location on home and direct detail visits only when enabled in `/installningar`, dispose watchers on teardown, and keep visitor coordinates in page memory only.

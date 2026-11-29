@@ -52,11 +52,13 @@ Unknown and already deleted reviews return 404.
 `POST /place-suggestions` requires a bearer token and accepts a bounded JSON body containing `query`.
 It returns up to five suggestions with `name`, `address` and, when available, a `placeSelectionId` valid for 24 hours.
 Search uses published reviews and Photon's OpenStreetMap data, including venues outside Sweden.
-The quota is 30 searches per account per minute and two per second shared across accounts.
-Quota exhaustion returns 429 with `Retry-After`; an unavailable lookup without local matches returns 503.
+The quota is 30 searches per account per minute.
+Photon has a separate shared quota of two calls per second, so published matches can still be returned when it is exhausted.
+An exhausted account quota or a throttled Photon lookup without published matches returns 429 with `Retry-After`.
+An unavailable lookup without published matches returns 503.
 For draft writes, send the selected `address` as the review's `location` and pass its optional `placeSelectionId` to save the verified position for publication.
 Unavailable references leave manual address entry usable.
-Publication prepares the map marker through the same workflow as the web, with unresolved addresses queued independently of the publication response.
+Publication exposes the verified point stored on the review through the same workflow as the web, with unresolved addresses queued independently of the publication response.
 
 `GET /nearby-reviews?address=…&exclude=<slug>` gives the native wizard the web form's nearby comparison beside the barhop rating: cumulative counts within 250, 500 and 1,000 metres and the five nearest reviews within 1,000 metres.
 It reuses `loadNearbyReviewComparison` and `getNearbyReviewSummary`, so the numbers match the web.

@@ -2,7 +2,8 @@ import { createAsyncCache } from '$lib/server/async-cache';
 import type { BarReview } from '$lib/types/bar-review';
 import type { Coordinates } from '$lib/types/review-location';
 import type { PublicReviewMapMarker } from '$lib/types/review-map';
-import type { createMarkerLoader } from './markers';
+import { toPublicReviewMapMarker, type createMarkerLoader } from './markers';
+import { getVerifiedReviewCoordinates } from './coordinates';
 import type { createGeocodeStore } from './geocodes';
 import type { createNominatimClient } from './nominatim';
 import { normalizeMapAddress } from './address';
@@ -66,6 +67,7 @@ export const createReviewMapService = ({
 		const seenAddresses = new Set<string>();
 
 		for (const review of reviews) {
+			if (getVerifiedReviewCoordinates(review)) continue;
 			const addressKey = normalizeMapAddress(review.location);
 			if (seenAddresses.has(addressKey)) continue;
 			seenAddresses.add(addressKey);
@@ -73,7 +75,7 @@ export const createReviewMapService = ({
 			const claim = await geocodes.claim(review.location, addressKey);
 			if (!claim) continue;
 			const coordinates = await resolveClaimedAddress(review.location, addressKey, claim);
-			return coordinates ? { ...review, ...coordinates } : null;
+			return coordinates ? toPublicReviewMapMarker(review, coordinates) : null;
 		}
 
 		return null;
@@ -103,20 +105,11 @@ export const createReviewMapService = ({
 		}).catch(() => console.error('Could not resolve the published review address.'));
 	};
 
-	const preparePublishedReviewMapMarker = async (
+	const preparePublishedReviewMapMarker = (
 		review: PublishedAddress & Pick<BarReview, 'mapPosition'>
 	) => {
 		const addressKey = normalizeMapAddress(review.location);
-		if (!addressKey) return;
-		if (positionMatchesAddress(review.mapPosition, addressKey)) {
-			try {
-				await geocodes.saveVerified(review.location, addressKey, review.mapPosition);
-				invalidateCoordinateViews();
-				return;
-			} catch {
-				console.error('Could not save the selected position after publication.');
-			}
-		}
+		if (!addressKey || positionMatchesAddress(review.mapPosition, addressKey)) return;
 		if (queue.size >= MAX_PENDING_PUBLISHED_ADDRESSES) return;
 		queue.set(review._id.toString(), { _id: review._id, location: review.location });
 		drainQueue();

@@ -44,8 +44,9 @@ export interface paths {
         };
         /**
          * Get map markers for published reviews with known coordinates.
-         * @description Coordinates come from the server's geocode cache. A review without a resolved address
-         *     has no marker. Clients must never send the device location to this API.
+         * @description Coordinates come from the published review's verified place selection or the server's
+         *     address geocode cache. A review without coordinates has no marker.
+         *     Clients must never send the device location to this API.
          */
         get: operations["getMap"];
         put?: never;
@@ -114,7 +115,9 @@ export interface paths {
         put?: never;
         /**
          * Find a venue and address while editing a review.
-         * @description Search worldwide with a bias toward Göteborg. Results may include published review addresses and OpenStreetMap data.
+         * @description Search worldwide with a bias toward Göteborg. Results may include published review addresses
+         *     and OpenStreetMap data. When the shared OpenStreetMap quota is exhausted, published review
+         *     matches can still be returned. If there are none, the response is 429.
          */
         post: operations["searchPlaceSuggestions"];
         delete?: never;

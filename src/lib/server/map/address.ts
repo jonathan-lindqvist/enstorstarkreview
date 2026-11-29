@@ -41,8 +41,8 @@ interface NominatimAddress {
 }
 
 interface NominatimResult {
-	lat?: string;
-	lon?: string;
+	lat?: unknown;
+	lon?: unknown;
 	address?: NominatimAddress;
 }
 
@@ -56,6 +56,15 @@ interface AddressFallback {
 
 const isFiniteCoordinate = (value: unknown, min: number, max: number): value is number =>
 	typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
+
+const parseCoordinate = (value: unknown): number => {
+	if (typeof value === 'number') return value;
+	if (typeof value !== 'string') return Number.NaN;
+	const decimal = value.trim();
+	return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(decimal)
+		? Number(decimal)
+		: Number.NaN;
+};
 
 export const hasValidCoordinates = (
 	value: Pick<MapGeocode, 'latitude' | 'longitude'>
@@ -108,8 +117,8 @@ export const coordinatesFromNominatimResult = (
 ): { latitude: number; longitude: number } | null => {
 	if (!result || typeof result !== 'object') return null;
 	const candidate = result as NominatimResult;
-	const latitude = Number(candidate.lat);
-	const longitude = Number(candidate.lon);
+	const latitude = parseCoordinate(candidate.lat);
+	const longitude = parseCoordinate(candidate.lon);
 	if (!isFiniteCoordinate(latitude, -90, 90) || !isFiniteCoordinate(longitude, -180, 180)) {
 		return null;
 	}

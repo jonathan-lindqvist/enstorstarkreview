@@ -1,7 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createResolvedCoordinatesLoader } from './coordinates';
+import { createResolvedCoordinatesLoader, loadCoordinatesForReviews } from './coordinates';
 
 describe('read-only saved coordinates', () => {
+	it('uses only matching public review points and requests the address cache for the others', async () => {
+		const location = 'Gatan 1';
+		const mapPosition = { addressKey: 'gatan 1', latitude: 57.7, longitude: 11.95 };
+		const shared = { latitude: 59.3, longitude: 18 };
+		const published = { location, mapPosition, publicationStatus: 'published' as const };
+		const draft = { ...published, publicationStatus: 'draft' as const };
+		const stale = { ...published, location: 'Ändrad gata 2' };
+		const unknown = { ...published, publicationStatus: null } as unknown as typeof published;
+		const lookup = vi.fn(async () => new Map([['gatan 1', shared]]));
+		const positions = await loadCoordinatesForReviews([published, draft, stale, unknown], lookup);
+		expect(lookup).toHaveBeenCalledExactlyOnceWith([location, stale.location, location]);
+		expect(positions.get(published)).toEqual({ latitude: 57.7, longitude: 11.95 });
+		expect(positions.get(draft)).toEqual(shared);
+		expect(positions.get(unknown)).toEqual(shared);
+		expect(positions.has(stale)).toBe(false);
+	});
+
 	it('looks up only supplied normalized addresses and returns valid resolved coordinates', async () => {
 		const find = vi.fn(() => ({
 			toArray: async () => [

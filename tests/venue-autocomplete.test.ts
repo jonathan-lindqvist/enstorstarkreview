@@ -21,6 +21,31 @@ const searchPath = '**/admin/reviews/place-suggestions';
 const signIn = (page: Page) =>
 	isolatedQuota(loginRateLimits, () => login(page, publisherUsername, publisherPassword));
 
+test('a new venue selection updates the generated slug until the editor chooses a custom one', async ({
+	page
+}) => {
+	await signIn(page);
+	const otherVenue = { name: 'Kartbaren', address: 'Kartgatan 1, Göteborg' };
+	await page.route(searchPath, (route) =>
+		route.fulfill({ json: { suggestions: [venue, otherVenue] } })
+	);
+	await page.goto('/admin/reviews/create');
+	const name = page.getByRole('combobox', { name: 'Barens namn' });
+	const slug = page.getByLabel('URL-slug');
+
+	await name.fill('sök');
+	await page.getByRole('option', { name: /Sökbaren/ }).click();
+	await expect(slug).toHaveValue('sokbaren');
+	await name.fill('kart');
+	await page.getByRole('option', { name: /Kartbaren/ }).click();
+	await expect(slug).toHaveValue('kartbaren');
+
+	await slug.fill('min-egen-lank');
+	await name.fill('sök');
+	await page.getByRole('option', { name: /Sökbaren/ }).click();
+	await expect(slug).toHaveValue('min-egen-lank');
+});
+
 test('a suggestion selected with the keyboard stays on the wizard location step', async ({
 	page
 }, testInfo) => {
