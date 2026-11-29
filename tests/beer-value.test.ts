@@ -244,7 +244,12 @@ test('actual Mongo statistics average individual ratios, exclude invalid/private
 	baseURL
 }, testInfo) => {
 	const brand = `Volymöl ${runId}`;
-	await insertReview('brand-a', { beerVolumeCl: 50, beerPriceKr: 50, beerBrand: brand, rating: 0 });
+	const first = await insertReview('brand-a', {
+		beerVolumeCl: 40,
+		beerPriceKr: 85,
+		beerBrand: brand,
+		rating: 0
+	});
 	const second = await insertReview('brand-b', {
 		beerVolumeCl: 40,
 		beerPriceKr: 80,
@@ -311,7 +316,7 @@ test('actual Mongo statistics average individual ratios, exclude invalid/private
 	expect(validateStatistics(statistics), JSON.stringify(validateStatistics.errors)).toBe(true);
 	expect(
 		statistics.beerBrandValues.find((entry: { brand: string }) => entry.brand === brand)
-	).toEqual({ brand, averageKrPerCl: 1, reviewCount: 1, happyHourReviewCount: 0 });
+	).toEqual({ brand, averageKrPerCl: 2.125, reviewCount: 1, happyHourReviewCount: 0 });
 	const eligible = (
 		await bars
 			.find({
@@ -407,11 +412,20 @@ test('actual Mongo statistics average individual ratios, exclude invalid/private
 			expected.map((bar) => bar.slug)
 		);
 	}
+	await page.goto(`/${first}`);
+	await expect(page.getByTestId('beer-value')).toHaveText('2,13 kr/cl');
 	await page.goto('/statistik?region=varlden');
 	const valueSection = page.getByRole('region', { name: 'Öl för pengarna', exact: true });
 	await expect(valueSection.getByRole('table')).toHaveCount(0);
+	const worstRanking = valueSection.getByRole('region', { name: 'Minst öl för pengarna' });
+	await expect(
+		worstRanking.getByRole('listitem').filter({
+			has: page.getByRole('link', { name: 'Volym brand-a', exact: true })
+		})
+	).toContainText('2,13 kr/cl');
 	const brandSection = page.getByRole('region', { name: 'Snittpris per ölmärke', exact: true });
-	await expect(brandSection.getByRole('row', { name: new RegExp(brand) })).toContainText('1,00');
+	const brandRow = brandSection.getByRole('row', { name: new RegExp(brand) });
+	await expect(brandRow.getByRole('cell').nth(1)).toContainText('2,13');
 	for (const width of [375, 1280]) {
 		await page.setViewportSize({ width, height: 900 });
 		for (const theme of ['light', 'dark']) {
@@ -440,7 +454,7 @@ test('actual Mongo statistics average individual ratios, exclude invalid/private
 	expect(
 		refreshed.beerBrandValues.find((entry: { brand: string }) => entry.brand === brand)
 			.averageKrPerCl
-	).toBe(1);
+	).toBe(1.5625);
 	expect(
 		(
 			await request.post(`/${second}?/delete`, {

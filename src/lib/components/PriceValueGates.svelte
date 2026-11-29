@@ -21,11 +21,11 @@
 	const rowHeight = 40;
 	const plotHeight = rowHeight * 6;
 	const chartHeight = top + plotHeight + 42;
-	const minKrPerCl = 0.7;
-	const maxKrPerCl = 3;
+	const defaultMinKrPerCl = 0.7;
+	const defaultMaxKrPerCl = 3;
 	const ratings = [5, 4, 3, 2, 1, 0];
-	const ticks = [1, 1.5, 2, 2.5, maxKrPerCl];
-	const laneOffsets = [0, -11, 11];
+	const laneOffsets = [0, -11, 11, -5.5, 5.5, -16.5, 16.5];
+	const dotHitRadius = 9;
 
 	let width = $state(600);
 	let previewSlug = $state<string | null>(null);
@@ -34,15 +34,29 @@
 
 	const comparison = $derived(comparePriceValues(points));
 	const plotWidth = $derived(Math.max(120, width - marginLeft - marginRight));
+	const domain = $derived.by(() => {
+		let min = defaultMinKrPerCl;
+		let max = defaultMaxKrPerCl;
+		for (const { krPerCl } of comparison.bars) {
+			min = Math.min(min, krPerCl);
+			max = Math.max(max, krPerCl);
+		}
+		return { min, max };
+	});
+	const ticks = $derived.by(() => {
+		const rawStep = (domain.max - domain.min) / (plotWidth < 150 ? 3 : 5);
+		const magnitude = 10 ** Math.floor(Math.log10(rawStep));
+		const step = ([1, 2, 5].find((factor) => factor * magnitude >= rawStep) ?? 10) * magnitude;
+		const start = Math.ceil(domain.min / step);
+		const end = Math.floor(domain.max / step);
+		return Array.from({ length: end - start + 1 }, (_, index) => (start + index) * step);
+	});
 	const exact = $derived(comparison.bars.filter(({ distance }) => distance === 0).length);
 	const near = $derived(comparison.bars.filter(({ distance }) => distance === 1).length);
 	const far = $derived(comparison.bars.filter(({ distance }) => distance >= 2).length);
 
 	const x = (krPerCl: number) =>
-		marginLeft +
-		((Math.min(maxKrPerCl, Math.max(minKrPerCl, krPerCl)) - minKrPerCl) /
-			(maxKrPerCl - minKrPerCl)) *
-			plotWidth;
+		marginLeft + ((krPerCl - domain.min) / (domain.max - domain.min)) * plotWidth;
 	const rowCenter = (rating: number) => top + (5 - rating + 0.5) * rowHeight;
 	const gateRange = (from: number, below: number | null) => {
 		if (below === null) return `från ${formatKrPerClNumber(from)}`;
@@ -54,10 +68,11 @@
 		distance === 0 ? 'fill-slate-500' : distance === 1 ? 'fill-amber-600' : 'fill-red-600';
 	const distanceStroke = (distance: number) =>
 		distance === 1 ? 'stroke-amber-600' : 'stroke-red-600';
-	const describe = (bar: PriceValueBar) =>
-		`${bar.point.title}: ${bar.point.beerPriceKr} kr för ${bar.point.beerVolumeCl ?? ASSUMED_BEER_VOLUME_CL} cl` +
+	const describeServing = (bar: PriceValueBar) =>
+		`${bar.point.beerPriceKr} kr för ${bar.point.beerVolumeCl ?? ASSUMED_BEER_VOLUME_CL} cl` +
 		`${bar.assumedVolume ? ' (antaget)' : ''}, ${formatKrPerCl(bar.krPerCl)}, ` +
-		`betyg ${bar.valueRating}, väntat betyg ${bar.gateRating}`;
+		`betyg ${bar.valueRating.toLocaleString('sv-SE')}, väntat betyg ${bar.gateRating}`;
+	const describe = (bar: PriceValueBar) => `${bar.point.title}: ${describeServing(bar)}`;
 
 	// Dots in a row move to a free lane instead of covering each other.
 	const dots = $derived.by(() => {
@@ -67,13 +82,25 @@
 			.map((bar) => {
 				const cx = x(bar.krPerCl);
 				const lastInLane = (lastByRating[bar.valueRating] ??= []);
-				const lane = laneOffsets.findIndex((_, index) => cx - (lastInLane[index] ?? -99) >= 10);
+				const lane = laneOffsets.findIndex((_, index) => cx - (lastInLane[index] ?? -99) >= 13);
 				const chosen = lane === -1 ? 0 : lane;
 				lastInLane[chosen] = cx;
 				return { bar, cx, cy: rowCenter(bar.valueRating) + laneOffsets[chosen] };
 			});
 	});
 	const selectedDot = $derived(dots.find(({ bar }) => bar.point.slug === selectedSlug));
+	const selectedBars = $derived.by(() => {
+		const selected = selectedDot;
+		if (!selected) return [];
+		// Include exact matches in other lanes and dots that can share the tap target.
+		return dots
+			.filter(
+				({ bar, cx, cy }) =>
+					(bar.krPerCl === selected.bar.krPerCl && bar.valueRating === selected.bar.valueRating) ||
+					Math.hypot(cx - selected.cx, cy - selected.cy) <= dotHitRadius + 3
+			)
+			.map(({ bar }) => bar);
+	});
 	const detailDot = $derived(selectedDot ?? dots.find(({ bar }) => bar.point.slug === previewSlug));
 	const tabbableSlug = $derived(
 		dots.some(({ bar }) => bar.point.slug === tabStopSlug) ? tabStopSlug : dots[0]?.bar.point.slug
@@ -89,7 +116,7 @@
 	}
 
 	function selectDot(slug: string) {
-		selectedSlug = slug;
+		selectedSlug = selectedSlug === slug && selectedBars.length > 1 ? null : slug;
 		tabStopSlug = slug;
 	}
 
@@ -132,9 +159,9 @@
 		{/each}
 		{#each comparison.gates as gate (gate.rating)}
 			<rect
-				x={x(gate.fromKrPerCl)}
+				x={x(Math.max(domain.min, gate.fromKrPerCl))}
 				y={rowCenter(gate.rating) - rowHeight / 2}
-				width={x(gate.belowKrPerCl ?? maxKrPerCl) - x(gate.fromKrPerCl)}
+				width={x(gate.belowKrPerCl ?? domain.max) - x(Math.max(domain.min, gate.fromKrPerCl))}
 				height={rowHeight}
 				class="fill-amber-700/15"
 			/>
@@ -185,7 +212,7 @@
 						onclick={() => selectDot(slug)}
 						onkeydown={(event) => handleDotKeydown(event, slug)}
 					>
-						<circle {cx} {cy} r="9" class="fill-transparent" />
+						<circle {cx} {cy} r={dotHitRadius} class="fill-transparent" />
 						<circle {cx} {cy} r="4.5" class={distanceClass(bar.distance)} />
 						<circle
 							{cx}
@@ -214,7 +241,9 @@
 </div>
 <div class="mt-1 flex min-h-6 flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-slate-600">
 	<span id={`${id}-details`} class="min-w-0 wrap-anywhere" aria-live="polite">
-		{#if detailDot}
+		{#if selectedBars.length > 1}
+			{selectedBars.length} barer nära den valda punkten.
+		{:else if detailDot}
 			{describe(detailDot.bar)}
 		{:else if dots.length}
 			Tryck på en punkt för att se baren.
@@ -222,13 +251,36 @@
 			Inga barer att visa.
 		{/if}
 	</span>
-	{#if selectedDot}
+	{#if selectedDot && selectedBars.length === 1}
 		<a
 			href={resolve('/[slug]', { slug: encodeURIComponent(selectedDot.bar.point.slug) })}
 			aria-describedby={`${id}-details`}
 			class="shrink-0 rounded-sm font-medium text-slate-900 underline decoration-slate-300 underline-offset-4 hover:decoration-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
 			>Gå till review</a
 		>
+	{/if}
+</div>
+<div id={`${id}-reviews`} hidden={selectedBars.length < 2}>
+	{#if selectedBars.length > 1}
+		<ul
+			aria-label="Recensioner i den valda punkten"
+			class="mt-2 max-h-96 divide-y divide-slate-200 overflow-y-auto border-y border-slate-200"
+		>
+			{#each selectedBars as bar (bar.point.slug)}
+				<li>
+					<a
+						href={resolve('/[slug]', { slug: encodeURIComponent(bar.point.slug) })}
+						class="block min-h-11 rounded-sm px-2 py-2 text-sm wrap-anywhere hover:bg-amber-700/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-500"
+					>
+						<span
+							class="block font-medium text-slate-900 underline decoration-slate-300 underline-offset-4"
+							>{bar.point.title}</span
+						>
+						<span class="mt-0.5 block text-slate-600 tabular-nums">{describeServing(bar)}</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
 	{/if}
 </div>
 
