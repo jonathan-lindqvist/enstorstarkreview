@@ -369,7 +369,14 @@ test('statistics price chart selects published bars and links to the selected re
 	const reviews = [
 		{ title: `Prisgraf publicerad ${runId}`, beerPriceKr: 61, price: 4 },
 		{ title: `Prisgraf utkast ${runId}`, beerPriceKr: 62, price: 2, publicationStatus: 'draft' },
-		{ title: `Prisgraf publiceras ${runId}`, beerPriceKr: 63, price: 3, publicationStatus: 'draft' }
+		{
+			title: `Prisgraf publiceras ${runId}`,
+			beerPriceKr: 63,
+			price: 3,
+			publicationStatus: 'draft'
+		},
+		{ title: 'Strax under prisgränsen', beerPriceKr: 62, beerVolumeCl: 54, price: 5 },
+		{ title: 'Exakt på prisgränsen', beerPriceKr: 46, price: 4 }
 	];
 	const slugs = reviews.map((_, i) => `price-chart-${runId}-${i}`);
 	let signedIn = false;
@@ -406,6 +413,12 @@ test('statistics price chart selects published bars and links to the selected re
 		await expect(published).toHaveAttribute('aria-pressed', 'false');
 		await expect(chart.getByRole('button', { name: reviews[1].title })).toHaveCount(0);
 		await expect(chart.locator('svg a')).toHaveCount(0);
+		await expect(
+			chart.getByRole('button', { name: /Strax under prisgränsen.*1,15 kr\/cl.*väntat betyg 5/ })
+		).toBeVisible();
+		await expect(
+			chart.getByRole('button', { name: /Exakt på prisgränsen.*1,15 kr\/cl.*väntat betyg 4/ })
+		).toBeVisible();
 		await published.hover();
 		await expect(details).toHaveText(pointLabel);
 		await expect(reviewLink).toHaveCount(0);
@@ -497,7 +510,7 @@ test('statistics price chart selects published bars and links to the selected re
 		} finally {
 			await noScript.close();
 		}
-		// The published dot has the lowest kr/cl, so it is first and its neighbour is to the right.
+		// Move back to the published dot from its right-hand neighbour.
 		const followingDot = published.locator('xpath=following-sibling::*[@role="button"][1]');
 		await followingDot.focus();
 		await page.keyboard.press('ArrowLeft');
@@ -525,92 +538,149 @@ test('statistics price chart selects published bars and links to the selected re
 test.describe('price chart overlap on touchscreens', () => {
 	test.use({ hasTouch: true, viewport: { width: 375, height: 900 } });
 
-	test('one tap reveals review links for all four matching bars', async ({
-		page,
-		request,
-		baseURL
-	}) => {
-		const source = await bars.findOne({ slug: legacySlug });
-		if (!source) throw new Error('Missing review fixture');
-		const { ObjectId } = await import('mongodb');
-		const slugs = [1, 2, 3, 4].map((index) => `price-overlap-${runId}-${index}`);
-		const [draftSlug, ...publishedSlugs] = slugs;
-		const draftPath = `/api/v1/reviews/${draftSlug}`;
-		const serving = { beerPriceKr: 72, beerVolumeCl: 48 };
-		const rating = 4;
-		const auth = await isolatedQuota(loginRateLimits, async () => {
-			const session = await request.post('/api/v1/sessions', {
-				data: { username: publisherUsername, password: publisherPassword }
+	for (const { name, prices, matching } of [
+		{
+			name: 'one tap reveals links for overlapping prices',
+			prices: [60, 60, 60, 60],
+			matching: true
+		},
+		{
+			name: 'the chart scale fits every price at its own position',
+			prices: [12, 24, 120, 144, 160]
+		}
+	]) {
+		test(name, async ({ page, request, baseURL }, testInfo) => {
+			const source = await bars.findOne({ slug: legacySlug });
+			if (!source) throw new Error('Missing review fixture');
+			const { ObjectId } = await import('mongodb');
+			const slugs = prices.map((_, index) => `price-overlap-${runId}-${index}`);
+			const [draftSlug, ...publishedSlugs] = slugs;
+			const draftPath = `/api/v1/reviews/${draftSlug}`;
+			const beerVolumeCl = 40;
+			const rating = 4;
+			const ratings = prices.map((_, index) => (matching && index === 1 ? 4.25 : rating));
+			const auth = await isolatedQuota(loginRateLimits, async () => {
+				const session = await request.post('/api/v1/sessions', {
+					data: { username: publisherUsername, password: publisherPassword }
+				});
+				expect(session.status()).toBe(201);
+				return { authorization: `Bearer ${(await session.json()).token}` };
 			});
-			expect(session.status()).toBe(201);
-			return { authorization: `Bearer ${(await session.json()).token}` };
-		});
 
-		let publishedTag: string | undefined;
-		let visibleReviewPaths: (string | null)[];
-		try {
-			await bars.insertMany(
-				slugs.map((slug, index) => ({
-					...source,
-					_id: new ObjectId(),
-					slug,
-					title: `Prisgraf överlapp ${index + 1} ${runId}`,
-					...serving,
-					price: rating,
-					publicationStatus: slug === draftSlug ? 'draft' : 'published'
-				}))
-			);
-			// Publish through the API so the chart sees the new fixtures even with a warm cache.
-			const publication = await request.post(`${draftPath}/publication`, { headers: auth });
-			publishedTag = publication.headers()['etag'];
-			expect(publication.status()).toBe(200);
-			expect(publishedTag).toBeTruthy();
-			const statistics = await request.get('/api/v1/statistics?region=varlden');
-			expect(statistics.status()).toBe(200);
-			expect((await statistics.json()).priceComparison).toEqual(
-				expect.arrayContaining(
-					slugs.map((slug) => expect.objectContaining({ slug, ...serving, valueRating: rating }))
-				)
-			);
-
-			await page
-				.context()
-				.addCookies([{ name: 'analytics_consent', value: 'denied', url: baseURL! }]);
-			await page.goto('/statistik?region=varlden');
-			const chart = page.getByRole('region', { name: 'Prisvärdhet mot statistiken', exact: true });
-			const plot = chart.locator('svg');
-			await expect.poll(async () => Number(await plot.getAttribute('width'))).toBeLessThan(375);
-			const x = Number(await plot.getByText('1,5', { exact: true }).getAttribute('x'));
-			// The rating label's baseline sits 3.5 px below the center of its row.
-			const y = Number(await plot.getByText('4', { exact: true }).getAttribute('y')) - 3.5;
-			await plot.tap({ position: { x, y } });
-
-			const paths = slugs.map((slug) => `a[href="/${slug}"]`).join(', ');
-			const reviewLinks = chart
-				.getByRole('link')
-				.and(chart.locator(paths))
-				.filter({ visible: true });
-			await expect(reviewLinks.first()).toBeVisible();
-			visibleReviewPaths = await reviewLinks.evaluateAll((links) =>
-				links.map((link) => link.getAttribute('href'))
-			);
-		} finally {
+			let publishedTag: string | undefined;
 			try {
-				await bars.deleteMany({ slug: { $in: publishedSlugs } });
-				if (publishedTag) {
-					const deleted = await request.delete(draftPath, {
-						headers: { ...auth, 'if-match': publishedTag }
-					});
-					expect(deleted.status()).toBe(204);
+				await bars.insertMany(
+					slugs.map((slug, index) => ({
+						...source,
+						_id: new ObjectId(),
+						slug,
+						title: `Prisgraf överlapp ${index + 1} ${runId}`,
+						beerVolumeCl,
+						beerPriceKr: prices[index],
+						price: ratings[index],
+						publicationStatus: slug === draftSlug ? 'draft' : 'published'
+					}))
+				);
+				// Publish through the API so the chart sees the new fixtures even with a warm cache.
+				const publication = await request.post(`${draftPath}/publication`, { headers: auth });
+				publishedTag = publication.headers()['etag'];
+				expect(publication.status()).toBe(200);
+				expect(publishedTag).toBeTruthy();
+				const statistics = await request.get('/api/v1/statistics?region=varlden');
+				expect(statistics.status()).toBe(200);
+				expect((await statistics.json()).priceComparison).toEqual(
+					expect.arrayContaining(
+						slugs.map((slug, index) =>
+							expect.objectContaining({
+								slug,
+								beerVolumeCl,
+								beerPriceKr: prices[index],
+								valueRating: ratings[index]
+							})
+						)
+					)
+				);
+
+				await page
+					.context()
+					.addCookies([{ name: 'analytics_consent', value: 'denied', url: baseURL! }]);
+				await page.goto('/statistik?region=varlden');
+				const chart = page.getByRole('region', {
+					name: 'Prisvärdhet mot statistiken',
+					exact: true
+				});
+				const plot = chart.locator('svg');
+				await expect.poll(async () => Number(await plot.getAttribute('width'))).toBeLessThan(375);
+				const pricePoints = plot.getByRole('button', { name: /^Prisgraf överlapp / });
+				await expect(pricePoints).toHaveCount(prices.length);
+				if (matching) {
+					const tick = plot.getByText('1,5', { exact: true });
+					const x = Number(await tick.getAttribute('x'));
+					// The rating label's baseline sits 3.5 px below the center of its row.
+					const ratingLabel = plot.locator(':scope > text').filter({ hasText: /^4$/ });
+					const y = Number(await ratingLabel.getAttribute('y')) - 3.5;
+					await plot.tap({ position: { x, y } });
+					const reviewLinks = chart
+						.getByRole('list', { name: 'Recensioner i den valda punkten' })
+						.getByRole('link');
+					await expect(reviewLinks).toHaveCount(prices.length);
+					for (const [index, slug] of slugs.entries()) {
+						await expect(reviewLinks.nth(index)).toHaveAttribute('href', `/${slug}`);
+					}
+					await expect(reviewLinks.nth(1)).toContainText('betyg 4,25');
+					await page.keyboard.press('Tab');
+					await expect(reviewLinks.first()).toBeFocused();
+					await reviewLinks.first().press('Enter');
+					await expect(page).toHaveURL(new RegExp(`/${slugs[0]}$`));
+				} else {
+					await expect(plot.getByText('3+', { exact: true })).toHaveCount(0);
+					await expect(plot.getByText('<0,7', { exact: true })).toHaveCount(0);
+					const axisTick = (value: number) =>
+						plot
+							.locator(':scope > text')
+							.filter({ hasText: new RegExp(`^${value}$`) })
+							.last();
+					const xAt1 = Number(await axisTick(1).getAttribute('x'));
+					const xAt2 = Number(await axisTick(2).getAttribute('x'));
+					for (const [index, price] of prices.entries()) {
+						const dot = plot.getByRole('button', {
+							name: new RegExp(`^Prisgraf överlapp ${index + 1} `)
+						});
+						const cx = Number(await dot.locator('circle').first().getAttribute('cx'));
+						expect((cx - xAt1) / (xAt2 - xAt1)).toBeCloseTo(price / beerVolumeCl - 1);
+					}
+					for (const width of [320, 375, 1280]) {
+						await page.setViewportSize({ width, height: 900 });
+						expect(
+							await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+						).toBe(true);
+						for (const theme of ['light', 'dark']) {
+							await page.evaluate(
+								(value) => (document.documentElement.dataset.theme = value),
+								theme
+							);
+							await chart.screenshot({
+								path: testInfo.outputPath(`price-chart-${width}-${theme}.png`),
+								style: 'header { visibility: hidden; }'
+							});
+						}
+					}
 				}
 			} finally {
-				await bars.deleteMany({ slug: { $in: slugs } });
+				try {
+					await bars.deleteMany({ slug: { $in: publishedSlugs } });
+					if (publishedTag) {
+						const deleted = await request.delete(draftPath, {
+							headers: { ...auth, 'if-match': publishedTag }
+						});
+						expect(deleted.status()).toBe(204);
+					}
+				} finally {
+					await bars.deleteMany({ slug: { $in: slugs } });
+				}
 			}
-		}
-
-		test.fail(true, 'A tap on the overlap currently reveals only the topmost review link.');
-		expect(visibleReviewPaths.sort()).toEqual(slugs.map((slug) => `/${slug}`).sort());
-	});
+		});
+	}
 });
 
 test('wizard highlights the price value gate without changing the rating', async ({ page }) => {
@@ -643,5 +713,6 @@ test('statistics shows price value gates and the assumed volume', async ({ page 
 	const table = section.getByRole('table', { name: 'Intervall för prisvärdhet' });
 	await expect(table.getByRole('columnheader', { name: 'kr/cl' })).toBeVisible();
 	await expect(table.locator('tbody tr').first()).toContainText('under 1,15');
+	await expect(table.locator('tbody tr').nth(2)).toContainText('1,60–1,76');
 	await expect(table.locator('tbody tr').last()).toContainText('från 2,61');
 });

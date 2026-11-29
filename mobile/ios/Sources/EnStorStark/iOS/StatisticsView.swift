@@ -57,6 +57,7 @@ struct StatisticsContent: View {
                     unit: "kr",
                     caption: "\(statistics.priceReviewCount) priser"
                 )
+                // TODO: Expose Formatting.krPerClNumber for this tile and ValueRanking to round half up.
                 StatisticTile(
                     title: "Snitt kr/cl",
                     value: statistics.averageKrPerCl.map { Formatting.decimal($0, minimumFractionDigits: 2, maximumFractionDigits: 2) } ?? "–",

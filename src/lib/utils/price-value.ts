@@ -1,6 +1,5 @@
 import type { PriceComparisonPoint } from '$lib/types/price-comparison';
-import { isValidBeerVolumeCl } from './beer-value';
-import { isValidBeerPriceKr } from './price';
+import { beerKrPerCl } from './beer-value';
 
 export const ASSUMED_BEER_VOLUME_CL = 40;
 
@@ -30,9 +29,9 @@ export const suggestPriceValue = (
 	const priceKr = isBlank(price) ? null : Number(price);
 	const assumedVolume = isBlank(volume);
 	const volumeCl = assumedVolume ? ASSUMED_BEER_VOLUME_CL : Number(volume);
-	if (!isValidBeerPriceKr(priceKr) || !isValidBeerVolumeCl(volumeCl)) return null;
+	const krPerCl = beerKrPerCl(volumeCl, priceKr);
+	if (krPerCl === null) return null;
 
-	const krPerCl = priceKr / volumeCl;
 	const gate = PRICE_VALUE_GATES.find(({ belowKrPerCl }) => krPerCl < belowKrPerCl);
 	return { rating: gate?.rating ?? MOST_EXPENSIVE_PRICE_VALUE_RATING, krPerCl, assumedVolume };
 };

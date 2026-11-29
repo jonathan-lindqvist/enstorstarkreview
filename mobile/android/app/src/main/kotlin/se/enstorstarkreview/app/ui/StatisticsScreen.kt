@@ -111,6 +111,7 @@ fun StatisticsContent(statistics: ReviewStatistics) {
         Hero(statistics)
         Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             StatisticTile("Snittpris", statistics.averageBeerPrice?.let { Formatting.decimal(it, maximumFractionDigits = 0) } ?: "–", "kr", "${statistics.priceReviewCount} priser")
+            // TODO: Reuse Formatting.krPerClNumber for this tile and ValueRanking to round half up.
             StatisticTile("Snitt kr/cl", statistics.averageKrPerCl?.let { Formatting.decimal(it, 2, 2) } ?: "–", "", "${statistics.valueReviewCount} med volym")
             StatisticTile("Stämplar", statistics.averageRating?.let { Formatting.decimal(it) } ?: "–", "", "i snitt per bar") { Stamp(22.dp, -8f) }
         }
