@@ -46,6 +46,7 @@ flowchart TD
 [db.ts](db.ts) requires `MONGO_URI` even during imports in build tools.
 The application selects the `enstorstark` database explicitly.
 Startup creates the unique review slug and geocode address indexes, the non-unique image lookup, audit lookup/90-day TTL, login-limit 30-day TTL, and review-request-limit 48-hour TTL.
+The `place_selections` TTL index expires venue references after 24 hours.
 Initial demo accounts and baseline indexes come from the separate database image's [init.js](../../../db/init.js) on a fresh volume.
 
 Missing publication status means legacy public content; unknown statuses are excluded from public reads.

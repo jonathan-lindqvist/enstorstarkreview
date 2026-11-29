@@ -114,6 +114,7 @@
 		return {
 			barName,
 			address: previous?.address ?? bar?.location ?? '',
+			placeSelectionId: previous?.placeSelectionId,
 			slug,
 			slugEdited: mode === 'edit' || (slug !== '' && slug !== generateSlug(barName)),
 			beerBrandSelection:
@@ -151,6 +152,7 @@
 
 	let barName = $state(initial.barName);
 	let address = $state(initial.address);
+	let placeSelectionId = $state(initial.placeSelectionId);
 	let slug = $state(initial.slug);
 	let slugEdited = $state(initial.slugEdited);
 	let beerBrandSelection = $state(initial.beerBrandSelection);
@@ -400,7 +402,7 @@
 	// A step has no submit button, so Enter in a one-line field moves to the next step.
 	function handleKeydown(event: KeyboardEvent) {
 		const target = event.target;
-		if (!enhanced || event.key !== 'Enter' || event.isComposing) return;
+		if (!enhanced || event.defaultPrevented || event.key !== 'Enter' || event.isComposing) return;
 		if (
 			!(target instanceof HTMLInputElement) ||
 			['checkbox', 'radio', 'file'].includes(target.type)
@@ -605,6 +607,8 @@
 					{previewUrl}
 					bind:barName
 					bind:address
+					bind:placeSelectionId
+					venueSearchEnabled={mode === 'create' || bar?.publicationStatus === 'draft'}
 					bind:slug
 					bind:slugEdited
 					bind:attributes

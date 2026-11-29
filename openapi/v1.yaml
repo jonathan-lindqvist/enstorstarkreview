@@ -347,6 +347,8 @@ paths:
       description: |
         Publication is one-way and keeps the credited authors.
         If the review is renamed concurrently, the response still refers to the same review ID.
+        Publication prepares the public map marker independently of notification delivery.
+        A manual address may resolve in the background or remain eligible for a later retry.
       security:
         - bearerAuth: []
       responses:
@@ -458,6 +460,44 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+
+  /place-suggestions:
+    post:
+      tags: [Reviews]
+      operationId: searchPlaceSuggestions
+      summary: Find a venue and address while editing a review.
+      description: Search worldwide with a bias toward Göteborg. Results may include published review addresses and OpenStreetMap data.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceSuggestionSearch'
+      responses:
+        '200':
+          description: Up to five suggestions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceSuggestions'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
+        '500':
+          $ref: '#/components/responses/InternalError'
 
   /nearby-reviews:
     get:
@@ -1274,6 +1314,42 @@ components:
         isHappyHourPrice:
           type: boolean
 
+    PlaceSuggestionSearch:
+      type: object
+      x-max-body-bytes: 2048
+      additionalProperties: false
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 3
+          maxLength: 120
+
+    PlaceSuggestions:
+      type: object
+      additionalProperties: false
+      required: [suggestions]
+      properties:
+        suggestions:
+          type: array
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/PlaceSuggestion'
+
+    PlaceSuggestion:
+      type: object
+      additionalProperties: false
+      required: [name, address]
+      properties:
+        name:
+          type: string
+        address:
+          type: string
+        placeSelectionId:
+          type: string
+          format: uuid
+          description: Optional reference to a verified position. Valid for 24 hours and only for the associated address.
+
     ReviewFields:
       type: object
       required: [title, description, location, ratings, beer, authors, imageFocus]
@@ -1285,6 +1361,10 @@ components:
           description: Markdown.
         location:
           type: string
+        placeSelectionId:
+          type: string
+          format: uuid
+          description: Optional selection from place suggestions for a draft. An unavailable reference leaves the address eligible for lookup on publication.
         slug:
           type: string
           description: Optional. The server derives a slug from the title when it is omitted.

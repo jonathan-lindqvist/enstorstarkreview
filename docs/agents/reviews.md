@@ -90,6 +90,19 @@ Do not add separate publication timestamp/user fields: the change log and audit 
 `server/review-statistics.ts` and `server/review-map.ts` cache public-only data in-process for 24 hours; invalidate the relevant cache after a successful publication or edit to a published review.
 Do not include drafts in either cache, even for authenticated visitors.
 
+### Venue address suggestions
+
+Both web creation forms and draft editing let a reviewer type a bar name in the normal text field and choose a venue.
+The server searches published review names and Photon worldwide, with a bias toward Göteborg.
+Swedish suggestions use the format `Gata 1, 411 01 Göteborg`; foreign addresses include the country.
+Manual entry stays available.
+Search requires an authenticated editor, and the browser route checks the origin.
+The search sends the typed query to Photon when admitted by the account and shared quotas.
+It returns at most five suggestions and records only the provider positions associated with those suggestions for 24 hours.
+A draft stores a selected position privately only when its address still matches the selection.
+Saving a changed address clears a stale position.
+See [Map data and geocoding](map.md#map-data-and-geocoding) for how publication prepares the marker.
+
 ## Serving volume and value
 
 `beerVolumeCl` is optional and nullable: missing/null means unknown, never an assumed 50 cl.

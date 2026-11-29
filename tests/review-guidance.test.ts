@@ -74,7 +74,7 @@ test('wizard shows the same helper beside barhop rating without changing its sco
 	await page.goto('/admin/reviews/create/wizard');
 	await page.locator('#image').setInputFiles(fixtureImagePath);
 	await nextWizardStep(page);
-	await page.getByRole('textbox', { name: 'Barens namn' }).fill('Test av närhet');
+	await page.getByLabel('Barens namn', { exact: true }).fill('Test av närhet');
 	await page.getByLabel('Adress', { exact: true }).fill(legacyAddress);
 	await nextWizardStep(page);
 	await page.getByLabel('Pris för en stor stark').fill('65');
@@ -688,7 +688,7 @@ test('wizard highlights the price value gate without changing the rating', async
 	await page.goto('/admin/reviews/create/wizard');
 	await page.locator('#image').setInputFiles(fixtureImagePath);
 	await nextWizardStep(page);
-	await page.getByRole('textbox', { name: 'Barens namn' }).fill('Test av prisgate');
+	await page.getByLabel('Barens namn', { exact: true }).fill('Test av prisgate');
 	await page.getByLabel('Adress', { exact: true }).fill(legacyAddress);
 	await nextWizardStep(page);
 	await page.getByLabel('Pris för en stor stark').fill('55');

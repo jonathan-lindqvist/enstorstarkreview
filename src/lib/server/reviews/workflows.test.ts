@@ -21,6 +21,7 @@ const dependencies = () =>
 		cleanupImage: vi.fn(),
 		audit: vi.fn().mockResolvedValue(undefined),
 		now: () => now,
+		loadPlaceSelection: vi.fn().mockResolvedValue(null),
 		insertReview: vi.fn().mockResolvedValue(undefined),
 		findReview: vi.fn().mockResolvedValue(null),
 		updateReview: vi.fn().mockResolvedValue({ matchedCount: 1 }),
@@ -30,6 +31,48 @@ const dependencies = () =>
 afterEach(() => vi.restoreAllMocks());
 
 describe('review write workflows', () => {
+	it('saves a verified position only when the chosen address still matches', async () => {
+		const deps = dependencies();
+		const data = createValidReviewForm();
+		const address = 'Järntorgsgatan 2, 413 30 Göteborg';
+		const id = '55e6d438-9981-4a56-bda8-01ad3ec2bd39';
+		const position = { addressKey: address.toLowerCase(), latitude: 57.7, longitude: 11.95 };
+		data.set('place-selection-id', id);
+		data.set('address', address);
+		deps.loadPlaceSelection.mockResolvedValue(position);
+
+		expect(await createDraftReview(data, context, deps)).toMatchObject({ ok: true });
+		expect(deps.insertReview).toHaveBeenLastCalledWith(
+			expect.objectContaining({ mapPosition: position })
+		);
+
+		data.set('address', 'En annan gata 4, Göteborg');
+		expect(await createDraftReview(data, context, deps)).toMatchObject({ ok: true });
+		expect(deps.insertReview.mock.lastCall?.[0]).not.toHaveProperty('mapPosition');
+	});
+
+	it('keeps the verified position across ordinary edits and clears it when the address changes', async () => {
+		const deps = dependencies();
+		const address = 'Järntorgsgatan 2, 413 30 Göteborg';
+		const existing = createExistingReview({
+			location: address,
+			publicationStatus: 'draft',
+			mapPosition: { addressKey: address.toLowerCase(), latitude: 57.7, longitude: 11.95 }
+		});
+		deps.findReview.mockResolvedValue(existing);
+		deps.uploadImage.mockResolvedValue({ ok: true, upload: null });
+		const data = createValidReviewForm({ address });
+		data.set('id', existing._id.toHexString());
+
+		expect(await editReview(data, existing.slug, context, deps)).toMatchObject({ ok: true });
+		expect(deps.updateReview.mock.lastCall?.[1]).not.toHaveProperty('mapPosition');
+
+		data.set('address', 'En annan gata 4, Göteborg');
+		expect(await editReview(data, existing.slug, context, deps)).toMatchObject({ ok: true });
+		expect(deps.updateReview.mock.lastCall?.[1]).toMatchObject({ mapPosition: null });
+		expect(deps.invalidatePublicViews).not.toHaveBeenCalled();
+	});
+
 	it('persists trusted upload dimensions on create and replacement, ignoring form dimensions', async () => {
 		const deps = dependencies();
 		const dimensions = { width: 1200, height: 800 };

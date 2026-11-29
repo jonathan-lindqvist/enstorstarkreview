@@ -21,6 +21,7 @@ export const actionDataToReviewFormData = (
 		barName: form.barName ?? '',
 		description: form.description ?? '',
 		address: form.address ?? '',
+		placeSelectionId: form.placeSelectionId,
 		slug: form.slug ?? '',
 		beerBrandSelection: form.beerBrandSelection ?? '',
 		customBeerBrand: form.customBeerBrand ?? '',

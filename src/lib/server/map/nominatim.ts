@@ -8,11 +8,13 @@ const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_USER_AGENT = 'EnStorStarkReview/1.0';
 
 interface NominatimDependencies {
+	searchUrl?: string;
 	fetchImplementation?: typeof fetch;
 	now?: () => number;
 	wait?: (milliseconds: number) => Promise<void>;
 }
 export const createNominatimClient = ({
+	searchUrl = NOMINATIM_SEARCH_URL,
 	fetchImplementation = (...args) => fetch(...args),
 	now = () => Date.now(),
 	wait = (milliseconds) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds))
@@ -33,7 +35,7 @@ export const createNominatimClient = ({
 	): Promise<unknown[]> => {
 		await waitForNominatimSlot();
 
-		const url = new URL(NOMINATIM_SEARCH_URL);
+		const url = new URL(searchUrl);
 		url.searchParams.set('q', address);
 		url.searchParams.set('format', 'jsonv2');
 		url.searchParams.set('limit', String(options.limit));

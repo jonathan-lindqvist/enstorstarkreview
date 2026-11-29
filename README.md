@@ -54,7 +54,7 @@ flowchart TD
 ```
 
 Map pages read persisted markers without address lookups.
-Only authenticated geocoding requests can trigger Nominatim.
+Only authenticated publication and geocoding requests can trigger Nominatim.
 The development review-request sink avoids Discord when no webhook is set; automated tests use mocked delivery.
 These external calls are separate from browser location, which is never sent to the application backend.
 
@@ -592,6 +592,9 @@ The assembled public marker list is cached in each app process for 24 hours and 
 Expiry or invalidation only rebuilds that list from the persisted reviews and geocodes—it does **not** geocode every address again.
 The marker-list cache is invalidated after a successful geocode, after publishing a review, or after editing a published review.
 Draft creation and edits do not invalidate it.
+
+Publication makes a verified selection available to the map immediately and queues an address lookup when coordinates are missing.
+See [venue address suggestions](docs/agents/reviews.md#venue-address-suggestions) and [map policy](docs/agents/map.md#map-data-and-geocoding).
 
 On first use, a map can have no markers even when reviews exist.
 Once the interactive map is ready, a signed-in editor's browser asks `/karta/next-marker` to resolve at most one uncached public address.

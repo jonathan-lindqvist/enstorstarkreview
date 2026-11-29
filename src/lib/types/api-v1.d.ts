@@ -103,6 +103,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/place-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find a venue and address while editing a review.
+         * @description Search worldwide with a bias toward Göteborg. Results may include published review addresses and OpenStreetMap data.
+         */
+        post: operations["searchPlaceSuggestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/push-devices": {
         parameters: {
             query?: never;
@@ -297,6 +317,8 @@ export interface paths {
          * Publish a draft review.
          * @description Publication is one-way and keeps the credited authors.
          *     If the review is renamed concurrently, the response still refers to the same review ID.
+         *     Publication prepares the public map marker independently of notification delivery.
+         *     A manual address may resolve in the background or remain eligible for a later retry.
          */
         post: operations["publishReview"];
         delete?: never;
@@ -487,6 +509,21 @@ export interface components {
             minimumWeightedScore: number;
             rating: number;
         };
+        PlaceSuggestion: {
+            address: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description Optional reference to a verified position. Valid for 24 hours and only for the associated address.
+             */
+            placeSelectionId?: string;
+        };
+        PlaceSuggestions: {
+            suggestions: components["schemas"]["PlaceSuggestion"][];
+        };
+        PlaceSuggestionSearch: {
+            query: string;
+        };
         PriceComparisonPoint: {
             beerPriceKr: number;
             /** @description Null when the volume is unknown; the value gates then assume 40 cl. */
@@ -610,6 +647,11 @@ export interface components {
             location: string;
             /** @description Optional. The server uses the suggested overall rating when it is omitted. */
             overallRating?: number;
+            /**
+             * Format: uuid
+             * @description Optional selection from place suggestions for a draft. An unavailable reference leaves the address eligible for lookup on publication.
+             */
+            placeSelectionId?: string;
             ratings: components["schemas"]["RatingsInput"];
             /** @description Optional. The server derives a slug from the title when it is omitted. */
             slug?: string;
@@ -1021,6 +1063,38 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    searchPlaceSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceSuggestionSearch"];
+            };
+        };
+        responses: {
+            /** @description Up to five suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceSuggestions"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

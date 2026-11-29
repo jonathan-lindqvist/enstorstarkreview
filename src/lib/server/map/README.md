@@ -24,6 +24,11 @@ Expiry rebuilds the list from persisted data, not a bulk address refresh.
 Home/detail distances and review guidance reuse saved coordinates through the read-only coordinate loader.
 Missing coordinates can omit a marker without making the review invalid.
 
+On first publication the workflow tries to save the verified position for the draft's final address.
+The store preserves any resolved geocode for that address.
+If a lookup is needed, the service queues the newly public address behind any active geocoding work.
+The stored review stays published if the lookup fails.
+
 ## Resolve one address
 
 ```mermaid

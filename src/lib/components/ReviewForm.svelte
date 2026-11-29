@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { validateImageFile, clampImageFocus } from '$lib/utils/review-image';
 	import BeerBrandFields from './review-form/BeerBrandFields.svelte';
+	import VenueNameField from './review-form/VenueNameField.svelte';
+	import type { PlaceSuggestion } from '$lib/types/place-suggestion';
 	import BeerPriceFields from './review-form/BeerPriceFields.svelte';
 	import AuthorSelection from './review-form/AuthorSelection.svelte';
 	import AttributeSelection from './review-form/AttributeSelection.svelte';
@@ -93,6 +95,7 @@
 	let barName = $state('');
 	let description = $state('');
 	let address = $state('');
+	let placeSelectionId = $state<string | undefined>();
 	let slug = $state('');
 	let beerBrandSelection = $state('');
 	let customBeerBrand = $state('');
@@ -138,6 +141,7 @@
 		barName = initialBarName;
 		description = initialDescription;
 		address = initialAddress;
+		placeSelectionId = previousFormData?.placeSelectionId;
 		slug = initialSlug;
 		beerBrandSelection = initialBeerBrandSelection;
 		customBeerBrand = initialCustomBeerBrand;
@@ -206,6 +210,16 @@
 	function autoGenerateSlug() {
 		slug = generateSlug(barName || '');
 	}
+
+	function selectVenue(suggestion: PlaceSuggestion) {
+		address = suggestion.address;
+		placeSelectionId = suggestion.placeSelectionId;
+		if (mode === 'create' && !slug) slug = generateSlug(suggestion.name);
+	}
+
+	function clearVenueSelection() {
+		placeSelectionId = undefined;
+	}
 </script>
 
 <form method="post" enctype="multipart/form-data" class="space-y-6" onsubmit={handleSubmit}>
@@ -215,16 +229,16 @@
 
 		<div>
 			<label for="bar-name" class="field-label mb-2">Barens namn</label>
-			<input
-				type="text"
-				name="bar-name"
-				id="bar-name"
-				class="field {hasError('bar-name') ? 'border-red-500! ring-2 ring-red-100' : ''}"
+			<VenueNameField
+				enabled={mode === 'create' || bar?.publicationStatus === 'draft'}
+				inputClass="field {hasError('bar-name') ? 'border-red-500! ring-2 ring-red-100' : ''}"
+				invalid={hasError('bar-name')}
+				describedBy={hasError('bar-name') ? 'bar-name-error' : undefined}
 				bind:value={barName}
-				required
+				onSelect={selectVenue}
 			/>
 			{#if hasError('bar-name')}
-				<p class="field-error mt-2">
+				<p id="bar-name-error" class="field-error mt-2">
 					{getFieldErrorMessage('bar-name', 'Barens namn är obligatoriskt')}
 				</p>
 			{/if}
@@ -244,6 +258,7 @@
 				id="address"
 				class="field {hasError('address') ? 'border-red-500! ring-2 ring-red-100' : ''}"
 				bind:value={address}
+				oninput={clearVenueSelection}
 				required
 			/>
 			{#if hasError('address')}
@@ -340,6 +355,9 @@
 	{#if mode === 'edit' && bar}
 		<input type="hidden" name="id" value={bar._id} />
 		<input type="hidden" name="version" value={new Date(bar.updatedAt).getTime()} />
+	{/if}
+	{#if placeSelectionId}
+		<input type="hidden" name="place-selection-id" value={placeSelectionId} />
 	{/if}
 
 	<button type="submit" class="btn btn-primary min-h-12 w-full">

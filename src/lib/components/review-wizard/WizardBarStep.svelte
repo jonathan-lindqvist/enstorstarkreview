@@ -1,14 +1,18 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/check';
 	import AttributeSelection from '../review-form/AttributeSelection.svelte';
+	import VenueNameField from '../review-form/VenueNameField.svelte';
 	import { MAX_SHORT_TEXT, MAX_SLUG_LENGTH } from '$lib/constants';
 	import type { BarAttributeKey } from '$lib/types/bar-attributes';
+	import type { PlaceSuggestion } from '$lib/types/place-suggestion';
 
 	interface Props {
 		mode: 'create' | 'edit';
 		previewUrl: string;
 		barName: string;
 		address: string;
+		placeSelectionId: string | undefined;
+		venueSearchEnabled: boolean;
 		slug: string;
 		slugEdited: boolean;
 		attributes: BarAttributeKey[];
@@ -21,6 +25,8 @@
 		previewUrl,
 		barName = $bindable(),
 		address = $bindable(),
+		placeSelectionId = $bindable(),
+		venueSearchEnabled,
 		slug = $bindable(),
 		slugEdited = $bindable(),
 		attributes = $bindable(),
@@ -29,6 +35,15 @@
 	}: Props = $props();
 
 	const slugError = $derived(problems['/slug']);
+
+	function selectVenue(suggestion: PlaceSuggestion) {
+		address = suggestion.address;
+		placeSelectionId = suggestion.placeSelectionId;
+	}
+
+	function clearVenueSelection() {
+		placeSelectionId = undefined;
+	}
 </script>
 
 <div class="space-y-6">
@@ -51,17 +66,13 @@
 	<div class="space-y-4">
 		<div>
 			<label for="bar-name" class="field-label mb-2">Barens namn</label>
-			<input
-				type="text"
-				name="bar-name"
-				id="bar-name"
-				autocomplete="organization"
-				maxlength={MAX_SHORT_TEXT}
-				class="field min-h-14 text-xl font-semibold"
-				aria-invalid={problems['/bar-name'] ? true : undefined}
-				aria-describedby={problems['/bar-name'] ? 'bar-name-error' : undefined}
+			<VenueNameField
+				enabled={venueSearchEnabled}
+				inputClass="field min-h-14 text-xl font-semibold"
+				invalid={Boolean(problems['/bar-name'])}
+				describedBy={problems['/bar-name'] ? 'bar-name-error' : undefined}
 				bind:value={barName}
-				required
+				onSelect={selectVenue}
 			/>
 			{#if problems['/bar-name']}
 				<p id="bar-name-error" class="field-error mt-2">{problems['/bar-name']}</p>
@@ -80,6 +91,7 @@
 				aria-invalid={problems['/address'] ? true : undefined}
 				aria-describedby="address-help{problems['/address'] ? ' address-error' : ''}"
 				bind:value={address}
+				oninput={clearVenueSelection}
 				required
 			/>
 			<p id="address-help" class="field-help mt-2">
@@ -90,6 +102,9 @@
 			{/if}
 		</div>
 	</div>
+	{#if placeSelectionId}
+		<input type="hidden" name="place-selection-id" value={placeSelectionId} />
+	{/if}
 
 	<AttributeSelection bind:attributes />
 

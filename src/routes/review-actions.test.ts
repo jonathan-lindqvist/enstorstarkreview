@@ -29,7 +29,10 @@ vi.mock('$lib/server/review-images', () => ({
 vi.mock('$lib/server/review-statistics', () => ({
 	invalidatePublicReviewStatisticsCache: mocks.statistics
 }));
-vi.mock('$lib/server/review-map', () => ({ invalidatePublicReviewMapCache: mocks.map }));
+vi.mock('$lib/server/review-map', () => ({
+	invalidatePublicReviewMapCache: mocks.map,
+	preparePublishedReviewMapMarker: vi.fn()
+}));
 vi.mock('$lib/server/reviews/nearby-comparison', () => ({
 	loadNearbyReviewComparison: mocks.nearby
 }));

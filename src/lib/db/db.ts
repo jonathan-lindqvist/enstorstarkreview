@@ -27,6 +27,10 @@ export function start_mongo() {
 				.createIndex({ addressKey: 1 }, { unique: true, name: 'unique_map_geocode_address' });
 
 			await database
+				.collection('place_selections')
+				.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'place_selection_expiry' });
+
+			await database
 				.collection('audit_logs')
 				.createIndex(
 					{ createdAt: 1 },

@@ -1,6 +1,7 @@
 import type { ObjectId } from 'mongodb';
 import type { BarReview, BarReviewUpdate, ReviewChangeLogEntry } from '$lib/types/bar-review';
 import type { AuditEventInput } from '$lib/server/audit';
+import type { VerifiedMapPosition } from '$lib/types/place-suggestion';
 import type {
 	ReviewImageUploadOptions,
 	ReviewImageUploadPipelineResult,
@@ -18,6 +19,7 @@ export interface EditReviewContext extends ReviewEditorContext {
 export interface ReviewWriteDependencies {
 	loadValidUsernames(authors: string[]): Promise<string[]>;
 	isSlugReserved(slug: string, excludeId?: ObjectId): Promise<boolean>;
+	loadPlaceSelection(id: string): Promise<VerifiedMapPosition | null>;
 	uploadImage(
 		image: FormDataEntryValue | null,
 		options: ReviewImageUploadOptions

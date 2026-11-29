@@ -5,20 +5,20 @@ import { createExistingReview } from './test-fixtures';
 
 const context = { username: 'bob', ip: '203.0.113.5' };
 
-const createDependencies = (
-	result: PublishDraftReviewResult | Error
-): PublishReviewDependencies & {
-	notifyPublished: ReturnType<typeof vi.fn<PublishReviewDependencies['notifyPublished']>>;
-} => ({
-	publishDraft: vi.fn(async () => {
-		if (result instanceof Error) throw result;
-		return result;
-	}),
-	invalidatePublicViews: vi.fn(),
-	notifyPublished: vi.fn<PublishReviewDependencies['notifyPublished']>(),
-	audit: vi.fn(async () => {}),
-	now: () => new Date('2026-11-09T12:00:00.000Z')
-});
+const createDependencies = (result: PublishDraftReviewResult | Error) =>
+	({
+		publishDraft: vi.fn(async () => {
+			if (result instanceof Error) throw result;
+			return result;
+		}),
+		invalidatePublicViews: vi.fn(),
+		notifyPublished: vi.fn<PublishReviewDependencies['notifyPublished']>(),
+		prepareMapMarker: vi
+			.fn<PublishReviewDependencies['prepareMapMarker']>()
+			.mockResolvedValue(undefined),
+		audit: vi.fn(async () => {}),
+		now: () => new Date('2026-11-09T12:00:00.000Z')
+	}) satisfies PublishReviewDependencies;
 
 describe('publishReview notifications', () => {
 	it('announces a successful first publication once, with the publisher', async () => {
@@ -30,6 +30,7 @@ describe('publishReview notifications', () => {
 		expect(result).toEqual({ ok: true, slug: review.slug, reviewId: review._id });
 		expect(deps.notifyPublished).toHaveBeenCalledTimes(1);
 		expect(deps.notifyPublished).toHaveBeenCalledWith(review, 'bob');
+		expect(deps.prepareMapMarker).toHaveBeenCalledExactlyOnceWith(review);
 	});
 
 	it.each([
@@ -44,6 +45,7 @@ describe('publishReview notifications', () => {
 		const result = await publishReview('focus-bar', context, deps);
 		expect(result.ok).toBe(false);
 		expect(deps.notifyPublished).not.toHaveBeenCalled();
+		expect(deps.prepareMapMarker).not.toHaveBeenCalled();
 	});
 
 	it('sends nothing for an invalid slug or a storage failure', async () => {
@@ -74,6 +76,17 @@ describe('publishReview notifications', () => {
 		expect(deps.audit).toHaveBeenLastCalledWith(
 			expect.objectContaining({ eventType: 'review_publish', outcome: 'success' })
 		);
+		vi.restoreAllMocks();
+	});
+
+	it('still succeeds and announces publication if preparing the map marker fails', async () => {
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const review = createExistingReview({ publicationStatus: 'draft' });
+		const deps = createDependencies({ outcome: 'published', review });
+		deps.prepareMapMarker.mockRejectedValueOnce(new Error('map storage unavailable'));
+
+		expect(await publishReview(review.slug, context, deps)).toMatchObject({ ok: true });
+		expect(deps.notifyPublished).toHaveBeenCalledExactlyOnceWith(review, 'bob');
 		vi.restoreAllMocks();
 	});
 });

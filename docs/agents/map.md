@@ -14,7 +14,14 @@ Include a review's valid `beerPriceKr` and `isHappyHourPrice` in its marker, but
 Resolved coordinates are retained permanently; current-strategy `not_found` results retry after 30 days and temporary failures after one hour.
 Geocodes use strategy version 2: older negative entries may bypass their old `retryAt` once, but resolved entries must never be reconsidered.
 The 24-hour in-process marker-list cache rebuilds from MongoDB on expiry—it must never trigger a bulk Nominatim refresh.
-After the map becomes interactive, a signed-in editor can POST to `/karta/next-marker`, which resolves at most one uncached public address; anonymous visitors may view cached markers but must never trigger geocoding.
+After a successful publication, persist the draft's verified position for its saved address when available.
+Reuse permanent resolved geocodes and retain the address's existing retry policy.
+Otherwise queue the specific newly public address for a background attempt using the same throttle.
+Publication remains successful if the position cannot be saved or resolved.
+The queue holds up to 32 waiting reviews and rechecks the saved public address before sending it to the provider.
+Older reviews and unresolved addresses can still be retried after the map becomes interactive.
+A signed-in editor can POST to `/karta/next-marker` to resolve at most one eligible public address.
+Anonymous visitors can read cached markers.
 The endpoint requires `locals.user` and checks the request origin.
 Draft creation or draft edits must not invalidate this cache.
 

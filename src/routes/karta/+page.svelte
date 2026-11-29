@@ -68,12 +68,7 @@
 		</div>
 	{:else if mapData.markers.length === 0}
 		<p role="status" class="max-w-lg rounded-2xl bg-white/95 p-4 text-sm text-slate-700">
-			{#if canResolveLocations}
-				Platser läggs till på kartan i takt med att adresser hämtas. Ladda om senare för att se
-				fler.
-			{:else}
-				Platser läggs till på kartan när en inloggad redaktör har hämtat fler adresser.
-			{/if}
+			Publicerade barer visas här när deras adresser har hittats.
 		</p>
 	{/if}
 {/snippet}

@@ -163,6 +163,11 @@
 					begränsas och resultaten sparas så att samma adress inte behöver hämtas igen.
 				</p>
 				<p class="mt-2 text-slate-700">
+					När en inloggad recensent söker efter en bar skickar vår server söktexten till Photon för
+					att föreslå adresser från OpenStreetMap. Om recensenten väljer ett förslag kan adressen
+					placeras på kartan direkt vid publicering.
+				</p>
+				<p class="mt-2 text-slate-700">
 					Om du tillåter platsåtkomst visar kartan en blå punkt med din aktuella position och en
 					cirkel för positionens noggrannhet. Vi skickar inte positionen till vår server eller
 					Nominatim och sparar den inte.

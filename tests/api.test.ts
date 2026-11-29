@@ -19,6 +19,7 @@ import {
 	legacyImage,
 	legacySlug,
 	loginRateLimits,
+	mapGeocodes,
 	publisherPassword,
 	publisherUsername,
 	reviewImageDirectory,
@@ -122,7 +123,9 @@ test('native client API: sign in, create, edit, publish, read', async ({ request
 	const input = {
 		title: `API-recension ${runId}`,
 		description: 'Skapad via API:t.',
-		location: `API-gatan ${runId}`,
+		location: process.env.PLAYWRIGHT_TEST_BASE_URL
+			? `API-gatan ${runId}`
+			: `Markörvägen 3, ${runId}`,
 		slug: apiSlug,
 		ratings: {
 			atmosphere: 4,
@@ -178,6 +181,120 @@ test('native client API: sign in, create, edit, publish, read', async ({ request
 		attributes: ['quiz', 'darts']
 	});
 	expect((await request.get(body.image.url)).status()).toBe(200);
+	if (!process.env.PLAYWRIGHT_TEST_BASE_URL) {
+		const addressKey = input.location.toLowerCase();
+		try {
+			await expect
+				.poll(async () => (await (await request.get('/api/v1/map')).json()).markers)
+				.toContainEqual(
+					expect.objectContaining({ slug: apiSlug, latitude: 57.701, longitude: 11.957 })
+				);
+		} finally {
+			await mapGeocodes.deleteOne({ addressKey });
+		}
+	}
+});
+
+test('place suggestions require bearer authentication and publish the chosen address once', async ({
+	request
+}) => {
+	test.skip(Boolean(process.env.PLAYWRIGHT_TEST_BASE_URL), 'Requires the local venue mock.');
+	const path = '/api/v1/place-suggestions';
+	await expectProblem(
+		await request.post(path, { headers: json, data: { query: 'Sökbaren' } }),
+		401,
+		'unauthorized'
+	);
+	await expectProblem(
+		await request.post(path, { headers: { ...json, ...auth }, data: { query: '   ' } }),
+		422,
+		'validation_failed'
+	);
+	await expectProblem(
+		await request.post(path, { headers: { ...json, ...auth }, data: { query: 'x'.repeat(2_048) } }),
+		413,
+		'payload_too_large'
+	);
+	await isolatedQuota(reviewRequestRateLimits, async () => {
+		const search = await request.post(path, {
+			headers: { ...json, ...auth },
+			data: { query: 'Sökbaren' }
+		});
+		expect(search.status()).toBe(200);
+		const result = await search.json();
+		expectSchema('PlaceSuggestions', result);
+		const [suggestion] = result.suggestions;
+		expect(suggestion).toMatchObject({
+			name: 'Sökbaren',
+			address: 'Söktorget 28, 413 30 Göteborg',
+			placeSelectionId: expect.any(String)
+		});
+		const addressKey = suggestion.address.toLowerCase();
+		await withEditableReview(async (slug) => {
+			try {
+				const draft = await request.get(`/api/v1/reviews/${slug}`, { headers: auth });
+				const edited = await request.put(`/api/v1/reviews/${slug}`, {
+					headers: { ...json, ...auth, 'if-match': draft.headers()['etag'] },
+					data: {
+						...editableInput(slug),
+						title: suggestion.name,
+						location: suggestion.address,
+						placeSelectionId: suggestion.placeSelectionId
+					}
+				});
+				expect(edited.status()).toBe(200);
+				expect(await edited.json()).not.toHaveProperty('mapPosition');
+				expect(await mapGeocodes.findOne({ addressKey })).toBeNull();
+				const mapBefore = await (await request.get('/api/v1/map')).json();
+				expect(mapBefore.markers).not.toContainEqual(expect.objectContaining({ slug }));
+
+				const publish = () =>
+					request.post(`/api/v1/reviews/${slug}/publication`, { headers: auth });
+				const responses = await Promise.all([publish(), publish()]);
+				expect(responses.map((response) => response.status()).sort()).toEqual([200, 409]);
+				const mapAfter = await (await request.get('/api/v1/map')).json();
+				expect(mapAfter.markers.filter((marker: { slug: string }) => marker.slug === slug)).toEqual(
+					[
+						expect.objectContaining({
+							slug,
+							location: suggestion.address,
+							latitude: 57.699,
+							longitude: 11.953
+						})
+					]
+				);
+			} finally {
+				await mapGeocodes.deleteOne({ addressKey });
+			}
+		});
+	});
+});
+
+test('a failed publication lookup leaves the review public and the address eligible for retry', async ({
+	request
+}) => {
+	test.skip(Boolean(process.env.PLAYWRIGHT_TEST_BASE_URL), 'Requires the local geocoder mock.');
+	await withEditableReview(async (slug) => {
+		const location = `Markörvägen 4, ${slug}`;
+		const addressKey = location.toLowerCase();
+		try {
+			const draft = await request.get(`/api/v1/reviews/${slug}`, { headers: auth });
+			const edited = await request.put(`/api/v1/reviews/${slug}`, {
+				headers: { ...json, ...auth, 'if-match': draft.headers()['etag'] },
+				data: { ...editableInput(slug), location }
+			});
+			expect(edited.status()).toBe(200);
+			expect(
+				(await request.post(`/api/v1/reviews/${slug}/publication`, { headers: auth })).status()
+			).toBe(200);
+			expect((await request.get(`/api/v1/reviews/${slug}`)).status()).toBe(200);
+			await expect
+				.poll(() => mapGeocodes.findOne({ addressKey }))
+				.toMatchObject({ status: 'failed', retryAt: expect.any(Date) });
+		} finally {
+			await mapGeocodes.deleteOne({ addressKey });
+		}
+	});
 });
 
 test('public API response bodies conform to the contract', async ({ request }) => {

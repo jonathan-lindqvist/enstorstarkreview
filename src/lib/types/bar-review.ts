@@ -2,6 +2,7 @@ import type { ReviewPersistenceFields } from './review-form';
 import type { ReviewImageDimensions } from './review-image';
 import type { ObjectId } from 'mongodb';
 import type { BarAttributeKey } from './bar-attributes';
+import type { VerifiedMapPosition } from './place-suggestion';
 
 export type ReviewRatingKey =
 	| 'atmosphere'
@@ -43,6 +44,7 @@ export interface BarReview extends ReviewRatingValues {
 	imageFocusX?: number;
 	imageFocusY?: number;
 	location: string;
+	mapPosition?: VerifiedMapPosition | null;
 	slug: string;
 	// Missing on legacy reviews and null when the brand is unknown; both mean the same.
 	beerBrand?: string | null;
@@ -65,7 +67,8 @@ export interface BarReview extends ReviewRatingValues {
 }
 
 // Serialized version with _id as string (for client-side)
-export interface SerializedBarReview extends Omit<BarReview, '_id' | 'createdAt' | 'updatedAt'> {
+export interface SerializedBarReview
+	extends Omit<BarReview, '_id' | 'createdAt' | 'updatedAt' | 'mapPosition'> {
 	_id: string;
 	createdAt: Date | string;
 	updatedAt: Date | string;
@@ -76,6 +79,7 @@ export interface BarReviewFormData extends ReviewRatingValues {
 	barName: string;
 	description: string;
 	address: string;
+	placeSelectionId?: string;
 	slug: string;
 	beerBrandSelection: string;
 	customBeerBrand: string;
@@ -96,6 +100,6 @@ export interface ReviewFormActionData extends Partial<BarReviewFormData> {
 
 // Form-editable fields only; publication and history have separate write contracts.
 export type BarReviewUpdate = ReviewPersistenceFields &
-	Pick<Partial<BarReview>, 'image' | 'imageDimensions'> & {
+	Pick<Partial<BarReview>, 'image' | 'imageDimensions' | 'mapPosition'> & {
 		updatedAt: Date;
 	};

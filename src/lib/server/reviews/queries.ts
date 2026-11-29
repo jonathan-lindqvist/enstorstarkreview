@@ -13,6 +13,16 @@ export const findVisibleReviewBySlug = (slug: string, isAuthenticated: boolean) 
 export const findActiveReviewById = (reviewId: ObjectId) =>
 	bars.findOne({ $and: [{ _id: reviewId }, ACTIVE_REVIEW_FILTER] });
 
+export const findPublicReviewAddressById = async (
+	reviewId: ObjectId
+): Promise<string | undefined> =>
+	(
+		await bars.findOne<Pick<BarReview, 'location'>>(
+			{ $and: [{ _id: reviewId }, PUBLIC_REVIEW_FILTER] },
+			{ projection: { _id: 0, location: 1 } }
+		)
+	)?.location;
+
 export const findActiveReviewIdBySlug = async (slug: string) =>
 	(
 		await bars.findOne<Pick<BarReview, '_id'>>(withReviewVisibility({ slug }, true), {
