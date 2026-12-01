@@ -14,8 +14,8 @@ flowchart TD
     Service -->|"24-hour result; pending reads<br/>shared"| Cache["async-cache"]
     Cache -->|"miss or invalidation"| Markers["markers.ts"]
     Markers -->|"public active reviews"| Bars[("bars")]
-    Markers -->|"resolved coordinates by<br/>normalized address"| Coordinates["coordinates.ts"]
-    Coordinates -->|"read only"| Geocodes[("map_geocodes")]
+    Markers -->|"published review points<br/>and fallback addresses"| Coordinates["coordinates.ts"]
+    Coordinates -->|"read address fallback"| Geocodes[("map_geocodes")]
     Markers -->|"serialized markers"| Cache
 ```
 
@@ -23,6 +23,8 @@ Marker reads never call Nominatim.
 Expiry rebuilds the list from persisted data, not a bulk address refresh.
 Home/detail distances and review guidance reuse saved coordinates through the read-only coordinate loader.
 Missing coordinates can omit a marker without making the review invalid.
+
+On first publication, the verified point already stored on the review becomes visible.
 
 ## Resolve one address
 

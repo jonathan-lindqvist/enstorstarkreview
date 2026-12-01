@@ -38,8 +38,6 @@ export const listActiveReviews = (options?: FindOptions<BarReview>) =>
 export const listPublicReviews = (options: FindOptions<BarReview>) =>
 	bars.find(PUBLIC_REVIEW_FILTER, options).toArray();
 
-export const listPublicReviewLocations = () => bars.distinct('location', PUBLIC_REVIEW_FILTER);
-
 export const aggregatePublicReviews = <Result extends Document>(
 	filter: Filter<BarReview>,
 	stages: Document[]

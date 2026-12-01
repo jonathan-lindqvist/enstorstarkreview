@@ -3,7 +3,10 @@ import { getReviewPublicationStatus } from '$lib/server/review-publication';
 import { normalizeBarAttributes } from '$lib/bar-attributes';
 import { getReviewImageDimensions } from '$lib/utils/review-image';
 
-export const serializeReview = (review: BarReview): SerializedBarReview => ({
+export const serializeReview = ({
+	mapPosition: _mapPosition,
+	...review
+}: BarReview): SerializedBarReview => ({
 	...review,
 	_id: review._id.toString(),
 	attributes: normalizeBarAttributes(review.attributes),

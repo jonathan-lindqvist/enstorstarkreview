@@ -98,6 +98,7 @@ export const toReviewFormData = (
 	data.set('bar-name', input.title);
 	data.set('description', input.description);
 	data.set('address', input.location);
+	if (input.placeSelectionId) data.set('place-selection-id', input.placeSelectionId);
 	data.set('slug', input.slug ?? generateSlug(input.title));
 
 	if (input.beer.brand === null) {

@@ -12,14 +12,20 @@ export const loadNearbyReviewComparison = async (
 ): Promise<NearbyReviewComparison> => {
 	try {
 		const documents = await listActiveReviews({
-			projection: { _id: 1, title: 1, slug: 1, location: 1 }
+			projection: { _id: 1, title: 1, slug: 1, location: 1, publicationStatus: 1, mapPosition: 1 }
 		});
 		const coordinates = await loadReviewCoordinates(documents);
 		const coordinatesByAddress: Record<string, Coordinates> = Object.create(null);
+		let editedReviewCenter: { addressKey: string; position: Coordinates } | undefined;
 		for (const review of documents) {
 			const position = coordinates[review._id.toString()];
-			if (isValidCoordinates(position))
-				coordinatesByAddress[normalizeMapAddress(review.location)] = position;
+			if (!isValidCoordinates(position)) continue;
+			const addressKey = normalizeMapAddress(review.location);
+			if (excludeId?.equals(review._id)) editedReviewCenter = { addressKey, position };
+			else coordinatesByAddress[addressKey] = position;
+		}
+		if (editedReviewCenter) {
+			coordinatesByAddress[editedReviewCenter.addressKey] = editedReviewCenter.position;
 		}
 		return {
 			available: true,

@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
 	aggregate: vi.fn(),
 	next: vi.fn(),
-	distinct: vi.fn(),
+	findReviews: vi.fn(),
+	reviewRows: vi.fn(),
 	findGeocodes: vi.fn(),
 	geocodeRows: vi.fn()
 }));
@@ -13,7 +15,7 @@ vi.mock('$lib/db/db', () => ({
 		collection: vi.fn((name: string) =>
 			name === 'map_geocodes'
 				? { find: mocks.findGeocodes }
-				: { aggregate: mocks.aggregate, distinct: mocks.distinct }
+				: { aggregate: mocks.aggregate, find: mocks.findReviews }
 		)
 	}
 }));
@@ -62,7 +64,8 @@ describe('public review statistics', () => {
 		vi.restoreAllMocks();
 		mocks.aggregate.mockReset();
 		mocks.next.mockReset();
-		mocks.distinct.mockReset().mockResolvedValue([]);
+		mocks.findReviews.mockReset().mockReturnValue({ toArray: mocks.reviewRows });
+		mocks.reviewRows.mockReset().mockResolvedValue([]);
 		mocks.findGeocodes.mockReset().mockReturnValue({ toArray: mocks.geocodeRows });
 		mocks.geocodeRows.mockReset().mockResolvedValue([]);
 		mocks.aggregate.mockReturnValue({ next: mocks.next });
@@ -71,7 +74,7 @@ describe('public review statistics', () => {
 	});
 
 	it('shares the pin lookup and refreshes both regional caches after a pin is saved', async () => {
-		mocks.distinct.mockResolvedValue(['Bar Göteborg']);
+		mocks.reviewRows.mockResolvedValue([{ _id: new ObjectId(), location: 'Bar Göteborg' }]);
 		mocks.geocodeRows.mockResolvedValue([
 			{
 				addressKey: 'bar göteborg',
@@ -86,7 +89,7 @@ describe('public review statistics', () => {
 			getPublicReviewStatistics('sverige'),
 			getPublicReviewStatistics('varlden')
 		]);
-		expect(mocks.distinct).toHaveBeenCalledTimes(1);
+		expect(mocks.findReviews).toHaveBeenCalledTimes(1);
 		expect(mocks.findGeocodes).toHaveBeenCalledTimes(1);
 		await expect(getPublicReviewStatistics('goteborg')).resolves.toBe(gothenburg);
 		await expect(getPublicReviewStatistics('sverige')).resolves.toBe(sweden);
@@ -99,12 +102,12 @@ describe('public review statistics', () => {
 		expect(freshGothenburg).not.toBe(gothenburg);
 		expect(freshSweden).not.toBe(sweden);
 		await expect(getPublicReviewStatistics('varlden')).resolves.toBe(world);
-		expect(mocks.distinct).toHaveBeenCalledTimes(2);
+		expect(mocks.findReviews).toHaveBeenCalledTimes(2);
 		expect(mocks.findGeocodes).toHaveBeenCalledTimes(2);
 	});
 
 	it('keeps worldwide statistics available and retries a failed saved-pin lookup', async () => {
-		mocks.distinct.mockResolvedValue(['Bar utan pin']);
+		mocks.reviewRows.mockResolvedValue([{ _id: new ObjectId(), location: 'Bar utan pin' }]);
 		mocks.geocodeRows.mockRejectedValueOnce(new Error('Saved pins unavailable'));
 
 		await expect(getPublicReviewStatistics('goteborg')).rejects.toThrow('Saved pins unavailable');

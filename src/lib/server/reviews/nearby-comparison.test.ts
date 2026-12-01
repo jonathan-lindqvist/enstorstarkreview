@@ -35,7 +35,9 @@ describe('authenticated nearby comparison loader', () => {
 		});
 		expect(mocks.find).toHaveBeenCalledWith(
 			{ deletedAt: { $exists: false } },
-			{ projection: { _id: 1, title: 1, slug: 1, location: 1 } }
+			{
+				projection: { _id: 1, title: 1, slug: 1, location: 1, publicationStatus: 1, mapPosition: 1 }
+			}
 		);
 	});
 	it('distinguishes storage failure from an empty collection', async () => {
@@ -49,6 +51,19 @@ describe('authenticated nearby comparison loader', () => {
 		await expect(loadNearbyReviewComparison()).resolves.toMatchObject({
 			available: true,
 			reviews: []
+		});
+	});
+	it('uses the edited review as the center when reviews share an address', async () => {
+		const otherPoint = { latitude: 59.3, longitude: 18 };
+		mocks.toArray.mockResolvedValueOnce([documents[0], { ...documents[1], location: 'Gatan 1' }]);
+		mocks.coordinates.mockResolvedValueOnce({
+			[id.toString()]: center,
+			[otherId.toString()]: otherPoint
+		});
+
+		await expect(loadNearbyReviewComparison(id)).resolves.toMatchObject({
+			coordinatesByAddress: { 'gatan 1': center },
+			reviews: [{ id: otherId.toString(), coordinates: otherPoint }]
 		});
 	});
 	it('retains unlocated reviews when the saved-coordinate lookup has no results', async () => {

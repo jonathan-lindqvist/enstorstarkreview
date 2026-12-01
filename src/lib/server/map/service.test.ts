@@ -83,6 +83,27 @@ afterEach(() => {
 });
 
 describe('public review map data', () => {
+	it('uses the published review point before its address cache and keeps the fallback per review', async () => {
+		const addressKey = normalizeMapAddress(publicReview.location);
+		const cached = { latitude: 59.3293, longitude: 18.0686 };
+		const verified = { latitude: 57.7, longitude: 11.95 };
+		const legacy = { ...publicReview, slug: 'legacy-same-address' };
+		mocks.barRows.mockResolvedValue([
+			{ ...publicReview, publicationStatus: 'published', mapPosition: { addressKey, ...verified } },
+			legacy
+		]);
+		mocks.geocodeRows.mockResolvedValue([{ addressKey, status: 'resolved', ...cached }]);
+		const { getPublicReviewMapData } = await loadModule();
+
+		await expect(getPublicReviewMapData()).resolves.toEqual({
+			markers: [
+				{ ...publicReview, ...verified },
+				{ ...legacy, ...cached }
+			],
+			totalReviews: 2
+		});
+	});
+
 	it('serializes known attributes without dropping bars with malformed attribute data', async () => {
 		mocks.barRows.mockResolvedValueOnce([
 			{ ...publicReview, attributes: ['darts', 'quiz', 'invalid', 'darts'] },
@@ -134,6 +155,8 @@ describe('public review map data', () => {
 					slug: 1,
 					rating: 1,
 					location: 1,
+					mapPosition: 1,
+					publicationStatus: 1,
 					attributes: 1,
 					beerPriceKr: 1,
 					isHappyHourPrice: 1

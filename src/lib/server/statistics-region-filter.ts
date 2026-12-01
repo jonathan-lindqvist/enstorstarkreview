@@ -1,43 +1,43 @@
-import type { Filter } from 'mongodb';
+import type { Filter, ObjectId } from 'mongodb';
 import { mapGeocodes } from '$lib/db/map-geocodes';
 import type { StatisticsRegion } from '$lib/statistics-regions';
 import type { BarReview } from '$lib/types/bar-review';
-import { normalizeMapAddress } from '$lib/utils/map-address';
 import { createAsyncCache } from './async-cache';
-import { createResolvedCoordinatesLoader } from './map/coordinates';
-import { listPublicReviewLocations } from './reviews/queries';
+import { createResolvedCoordinatesLoader, loadCoordinatesForReviews } from './map/coordinates';
+import { listPublicReviews } from './reviews/queries';
 
 type RegionalScope = Exclude<StatisticsRegion, 'varlden'>;
+type RegionalReview = [id: ObjectId, location: string];
 
 const loadCoordinates = createResolvedCoordinatesLoader(mapGeocodes);
 
-const loadRegionalAddresses = async (): Promise<Record<RegionalScope, string[]>> => {
-	const addresses = (await listPublicReviewLocations()).filter(
-		(address) => typeof address === 'string'
-	);
-	const coordinates = await loadCoordinates(addresses);
-	const regions: Record<RegionalScope, string[]> = { goteborg: [], sverige: [] };
+const loadRegionalReviews = async (): Promise<Record<RegionalScope, RegionalReview[]>> => {
+	const reviews = await listPublicReviews({
+		projection: { _id: 1, location: 1, publicationStatus: 1, mapPosition: 1 }
+	});
+	const coordinates = await loadCoordinatesForReviews(reviews, loadCoordinates);
+	const regions: Record<RegionalScope, RegionalReview[]> = { goteborg: [], sverige: [] };
 	if (!coordinates.size) return regions;
 
 	const { classifyStatisticsRegion } = await import('./statistics-geography');
-	for (const address of addresses) {
-		const position = coordinates.get(normalizeMapAddress(address));
-		if (!position) continue;
+	for (const [review, position] of coordinates) {
 		const region = classifyStatisticsRegion(position);
-		if (region === 'goteborg') regions.goteborg.push(address);
-		if (region !== 'varlden') regions.sverige.push(address);
+		const membership: RegionalReview = [review._id, review.location];
+		if (region === 'goteborg') regions.goteborg.push(membership);
+		if (region !== 'varlden') regions.sverige.push(membership);
 	}
 	return regions;
 };
 
 export const createRegionalStatisticsFilter = (ttlMs: number) => {
-	const cache = createAsyncCache({ load: loadRegionalAddresses, ttlMs });
+	const cache = createAsyncCache({ load: loadRegionalReviews, ttlMs });
 	return {
 		get: async (region: RegionalScope): Promise<Filter<BarReview> | null> => {
-			const addresses = (await cache.get())[region];
-			if (!addresses.length) return null;
-			// Match the saved address exactly so edits cannot reuse the previous address's region.
-			return { $expr: { $in: ['$location', { $literal: addresses }] } };
+			const reviews = (await cache.get())[region];
+			if (!reviews.length) return null;
+			// Reviews at the same address can have different verified points.
+			// Match the address as well so a concurrent edit cannot reuse an old classification.
+			return { $expr: { $in: [['$_id', '$location'], { $literal: reviews }] } };
 		},
 		invalidate: cache.invalidate
 	};

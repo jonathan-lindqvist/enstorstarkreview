@@ -1,7 +1,8 @@
 import { createAsyncCache } from '$lib/server/async-cache';
 import type { Coordinates } from '$lib/types/review-location';
 import type { PublicReviewMapMarker } from '$lib/types/review-map';
-import type { createMarkerLoader } from './markers';
+import { toPublicReviewMapMarker, type createMarkerLoader } from './markers';
+import { getVerifiedReviewCoordinates } from './coordinates';
 import type { createGeocodeStore } from './geocodes';
 import type { createNominatimClient } from './nominatim';
 import { normalizeMapAddress } from './address';
@@ -26,6 +27,7 @@ export const createReviewMapService = ({
 		const seenAddresses = new Set<string>();
 
 		for (const review of reviews) {
+			if (getVerifiedReviewCoordinates(review)) continue;
 			const addressKey = normalizeMapAddress(review.location);
 			if (seenAddresses.has(addressKey)) continue;
 			seenAddresses.add(addressKey);
@@ -53,7 +55,7 @@ export const createReviewMapService = ({
 			} catch {
 				console.error('Regional statistics cache invalidation failed.');
 			}
-			return { ...review, ...coordinates };
+			return toPublicReviewMapMarker(review, coordinates);
 		}
 
 		return null;

@@ -20,6 +20,11 @@ import { sanitizeSlug } from '$lib/utils/slug';
 import { MAX_LONG_TEXT, MAX_SHORT_TEXT, MAX_SLUG_LENGTH } from '$lib/constants';
 
 export { MAX_LONG_TEXT, MAX_SHORT_TEXT, MAX_SLUG_LENGTH };
+
+const parsePlaceSelectionId = (value: unknown): string | undefined =>
+	typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
+		? value.toLowerCase()
+		: undefined;
 export const MAX_AUTHORS = 51;
 export const DEFAULT_IMAGE_FOCUS = 50;
 
@@ -57,6 +62,7 @@ export const buildReviewFormData = (data: FormData): BarReviewFormData => {
 			typeof data.get('address') === 'string'
 				? sanitizePlainText(data.get('address') as string)
 				: '',
+		placeSelectionId: parsePlaceSelectionId(data.get('place-selection-id')),
 		slug: typeof data.get('slug') === 'string' ? sanitizeSlug(data.get('slug') as string) : '',
 		beerBrandSelection:
 			typeof data.get('beer-brand') === 'string'

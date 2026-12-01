@@ -566,7 +566,7 @@ Permission errors are non-blocking and clear card/detail distances.
 
 Cards and review details show the approximate Haversine distance beside Lucide's Route icon, formatted in Swedish with one decimal and kilometres (`1,2 km`).
 This is not a walking or driving route length.
-The page loaders read only valid resolved geocodes for already-authorized reviews, without sending requests to Nominatim.
+The page loaders read saved points for already-authorized reviews, without sending requests to Nominatim.
 Missing results or a failed coordinate lookup leave reviews readable without distances.
 Signed-in draft views can use already-saved coordinates; public reads never include draft or unknown-status review data.
 Review documents and `/api/v1` remain unchanged; distance sorting is a web presentation feature and requires no migration or configuration.
@@ -584,7 +584,8 @@ Production must use HTTPS, and the global `Permissions-Policy` permits geolocati
 
 ### Address and marker caching
 
-Coordinates are stored in MongoDB's `map_geocodes` collection under a unique, normalized address key.
+Verified venue coordinates are stored on the review.
+Fallback geocodes are stored in MongoDB's `map_geocodes` collection under a unique, normalized address key.
 Valid geocodes are retained permanently.
 An address that Nominatim cannot find is retried after 30 days; a temporary lookup failure is retried after one hour.
 
@@ -592,6 +593,9 @@ The assembled public marker list is cached in each app process for 24 hours and 
 Expiry or invalidation only rebuilds that list from the persisted reviews and geocodes—it does **not** geocode every address again.
 The marker-list cache is invalidated after a successful geocode, after publishing a review, or after editing a published review.
 Draft creation and edits do not invalidate it.
+
+Publication makes a verified selection available to the map immediately.
+See [venue address suggestions](docs/agents/reviews.md#venue-address-suggestions) and [map policy](docs/agents/map.md#map-data-and-geocoding).
 
 On first use, a map can have no markers even when reviews exist.
 Once the interactive map is ready, a signed-in editor's browser asks `/karta/next-marker` to resolve at most one uncached public address.
