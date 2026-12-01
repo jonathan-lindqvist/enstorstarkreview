@@ -27,7 +27,7 @@ const fixtures = [
 ].map((fixture, index) => ({
 	...fixture,
 	slug: `stats-${runId}-${index}`,
-	address: `Statistikgatan ${runId}-${index}`
+	address: `Statistikgatan ${runId}-${index === 3 ? 0 : index}`
 }));
 
 test('switches the whole statistics page across cumulative, shareable regions', async ({
@@ -66,12 +66,21 @@ test('switches the whole statistics page across cumulative, shareable regions', 
 				beerPriceKr: fixture.price,
 				beerVolumeCl: 40,
 				publicationStatus: index === 0 ? 'draft' : (fixture.status ?? 'published'),
+				...(index === 0
+					? {
+							mapPosition: {
+								addressKey: fixture.address.toLowerCase(),
+								latitude: 57.7089,
+								longitude: 11.9746
+							}
+						}
+					: {}),
 				...(fixture.deleted ? { deletedAt: new Date() } : {})
 			}))
 		);
 		await mapGeocodes.insertMany(
-			fixtures.flatMap((fixture) =>
-				fixture.coordinates
+			fixtures.flatMap((fixture, index) =>
+				fixture.coordinates && index !== 0
 					? [
 							{
 								addressKey: fixture.address.toLowerCase(),
@@ -92,6 +101,24 @@ test('switches the whole statistics page across cumulative, shareable regions', 
 				await request.post(`/api/v1/reviews/${fixtures[0].slug}/publication`, { headers: auth })
 			).status()
 		).toBe(200);
+
+		const [chosen, legacy] = await Promise.all([
+			bars.findOne({ slug: fixtures[0].slug }),
+			bars.findOne({ slug: fixtures[3].slug })
+		]);
+		const homeIndex = await (await request.get('/recensioner/data?view=index')).json();
+		expect(homeIndex.index).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					id: chosen!._id.toString(),
+					coordinates: { latitude: 57.7089, longitude: 11.9746 }
+				}),
+				expect.objectContaining({
+					id: legacy!._id.toString(),
+					coordinates: { latitude: 59.437, longitude: 24.7536 }
+				})
+			])
+		);
 
 		const fixtureSlugs = new Set(fixtures.map(({ slug }) => slug));
 		for (const [region, count, average, totalSpentKr] of [

@@ -8,6 +8,7 @@ import { uploadReviewImage, cleanupReviewImageUpload } from '$lib/server/review-
 import { reviewSlugReservationFilter } from './persistence';
 import { findActiveReviewById } from './queries';
 import { invalidatePublicReviewCaches } from './public-cache';
+import { loadPlaceSelection } from '$lib/server/places/selections';
 import type { DeleteReviewDependencies } from './delete';
 import type { PublishReviewDependencies } from './publish';
 import type {
@@ -17,6 +18,7 @@ import type {
 } from './write-dependencies';
 
 export const reviewWriteDependencies: ReviewWriteDependencies = {
+	loadPlaceSelection,
 	loadValidUsernames: async (authors) =>
 		(
 			await users.find({ username: { $in: authors } }, { projection: { username: 1 } }).toArray()

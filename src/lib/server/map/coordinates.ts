@@ -1,6 +1,9 @@
 import type { Filter, FindOptions } from 'mongodb';
+import type { BarReview } from '$lib/types/bar-review';
 import type { MapGeocode } from '$lib/types/map-geocode';
 import type { Coordinates } from '$lib/types/review-location';
+import { getReviewPublicationStatus } from '../review-publication';
+import { positionMatchesAddress } from '../reviews/map-position';
 import { hasValidCoordinates, normalizeMapAddress } from './address';
 
 interface ResolvedGeocodeCollection {
@@ -38,3 +41,37 @@ export const createResolvedCoordinatesLoader =
 		}
 		return coordinates;
 	};
+
+type ReviewLocation = Pick<BarReview, 'location' | 'publicationStatus' | 'mapPosition'>;
+
+export const getVerifiedReviewCoordinates = (review: ReviewLocation): Coordinates | undefined => {
+	if (getReviewPublicationStatus(review) !== 'published' || typeof review.location !== 'string') {
+		return;
+	}
+	const { mapPosition } = review;
+	if (positionMatchesAddress(mapPosition, normalizeMapAddress(review.location))) {
+		return { latitude: mapPosition.latitude, longitude: mapPosition.longitude };
+	}
+};
+
+/** Read only from supplied, already-authorized reviews and the saved address cache. */
+export const loadCoordinatesForReviews = async <Review extends ReviewLocation>(
+	reviews: Review[],
+	loadAddressCoordinates: ReturnType<typeof createResolvedCoordinatesLoader>
+): Promise<Map<Review, Coordinates>> => {
+	const positions = new Map<Review, Coordinates>();
+	const unresolved: Review[] = [];
+	for (const review of reviews) {
+		const position = getVerifiedReviewCoordinates(review);
+		if (position) positions.set(review, position);
+		else if (typeof review.location === 'string') unresolved.push(review);
+	}
+	if (!unresolved.length) return positions;
+
+	const addresses = await loadAddressCoordinates(unresolved.map(({ location }) => location));
+	for (const review of unresolved) {
+		const position = addresses.get(normalizeMapAddress(review.location));
+		if (position) positions.set(review, position);
+	}
+	return positions;
+};

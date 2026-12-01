@@ -19,6 +19,7 @@ import {
 	legacyImage,
 	legacySlug,
 	loginRateLimits,
+	mapGeocodes,
 	publisherPassword,
 	publisherUsername,
 	reviewImageDirectory,
@@ -180,7 +181,7 @@ test('native client API: sign in, create, edit, publish, read', async ({ request
 	expect((await request.get(body.image.url)).status()).toBe(200);
 });
 
-test('place suggestions require bearer authentication and keep published matches during throttling', async ({
+test('place suggestions require bearer authentication and publish the chosen address once', async ({
 	request
 }) => {
 	test.skip(Boolean(process.env.PLAYWRIGHT_TEST_BASE_URL), 'Requires the local venue mock.');
@@ -238,6 +239,45 @@ test('place suggestions require bearer authentication and keep published matches
 			429,
 			'rate_limited'
 		);
+		const addressKey = suggestion.address.toLowerCase();
+		await withEditableReview(async (slug) => {
+			try {
+				const draft = await request.get(`/api/v1/reviews/${slug}`, { headers: auth });
+				const edited = await request.put(`/api/v1/reviews/${slug}`, {
+					headers: { ...json, ...auth, 'if-match': draft.headers()['etag'] },
+					data: {
+						...editableInput(slug),
+						title: suggestion.name,
+						location: suggestion.address,
+						placeSelectionId: suggestion.placeSelectionId
+					}
+				});
+				expect(edited.status()).toBe(200);
+				expect(await edited.json()).not.toHaveProperty('mapPosition');
+				expect(await mapGeocodes.findOne({ addressKey })).toBeNull();
+				const mapBefore = await (await request.get('/api/v1/map')).json();
+				expect(mapBefore.markers).not.toContainEqual(expect.objectContaining({ slug }));
+
+				const publish = () =>
+					request.post(`/api/v1/reviews/${slug}/publication`, { headers: auth });
+				const responses = await Promise.all([publish(), publish()]);
+				expect(responses.map((response) => response.status()).sort()).toEqual([200, 409]);
+				expect(await mapGeocodes.findOne({ addressKey })).toBeNull();
+				const mapAfter = await (await request.get('/api/v1/map')).json();
+				expect(mapAfter.markers.filter((marker: { slug: string }) => marker.slug === slug)).toEqual(
+					[
+						expect.objectContaining({
+							slug,
+							location: suggestion.address,
+							latitude: 57.699,
+							longitude: 11.953
+						})
+					]
+				);
+			} finally {
+				await mapGeocodes.deleteOne({ addressKey });
+			}
+		});
 	});
 });
 

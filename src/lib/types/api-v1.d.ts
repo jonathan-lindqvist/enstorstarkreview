@@ -44,8 +44,9 @@ export interface paths {
         };
         /**
          * Get map markers for published reviews with known coordinates.
-         * @description Coordinates come from the server's geocode cache. A review without a resolved address
-         *     has no marker. Clients must never send the device location to this API.
+         * @description Coordinates come from the published review's verified place selection or the server's
+         *     address geocode cache. A review without coordinates has no marker.
+         *     Clients must never send the device location to this API.
          */
         get: operations["getMap"];
         put?: never;
@@ -652,6 +653,11 @@ export interface components {
             location: string;
             /** @description Optional. The server uses the suggested overall rating when it is omitted. */
             overallRating?: number;
+            /**
+             * Format: uuid
+             * @description Optional selection from place suggestions for a draft. An unavailable reference leaves the address eligible for lookup on publication.
+             */
+            placeSelectionId?: string;
             ratings: components["schemas"]["RatingsInput"];
             /** @description Optional. The server derives a slug from the title when it is omitted. */
             slug?: string;

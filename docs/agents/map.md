@@ -9,11 +9,13 @@ Part of the agent guidance in [AGENTS.md](../../AGENTS.md).
 The dark style adds a building extrusion layer from zoom 14 using the same tile heights and `hide_3d` flag as Liberty.
 Flat footprints cover buildings without usable height data, and the building layer works with `Sol/skugga` off or on.
 The server-only `server/review-map.ts` composes one process-wide service from `server/map/`: address matching, Nominatim transport, geocode storage, marker loading, and coordination.
-Marker loading queries only `PUBLIC_REVIEW_FILTER` reviews, matches normalized addresses against persisted `map_geocodes`, and serializes only the fields the client needs.
+Marker loading queries only `PUBLIC_REVIEW_FILTER` reviews, prefers a matching verified point stored on the review, and falls back to normalized addresses in `map_geocodes`.
+Serialize only the marker fields and coordinates the client needs.
 Include a review's valid `beerPriceKr` and `isHappyHourPrice` in its marker, but omit invalid prices without dropping the marker.
 Resolved coordinates are retained permanently; current-strategy `not_found` results retry after 30 days and temporary failures after one hour.
 Geocodes use strategy version 2: older negative entries may bypass their old `retryAt` once, but resolved entries must never be reconsidered.
 The 24-hour in-process marker-list cache rebuilds from MongoDB on expiry—it must never trigger a bulk Nominatim refresh.
+Publishing makes a verified position visible through the review's public status change.
 After the map becomes interactive, a signed-in editor can POST to `/karta/next-marker`, which resolves at most one uncached public address; anonymous visitors may view cached markers but must never trigger geocoding.
 The endpoint requires `locals.user` and checks the request origin.
 Draft creation or draft edits must not invalidate this cache.
@@ -29,7 +31,7 @@ A successful lookup invalidates the map cache.
 
 Home sorting defaults to `Senaste`; the web-only `sort=nearest` option orders valid Haversine distances first, with newest-first ties and unknown distances last.
 Keep the API sort contract unchanged.
-Home and detail loaders read saved resolved coordinates only after authorizing reviews, return them separately from review fields, and tolerate missing or failed lookups.
+Home and detail loaders read saved coordinates only after authorizing reviews, return them separately from review fields, and tolerate missing or failed address lookups.
 Reuse the read-only lookup under `server/map/` for map markers; page loads must never trigger geocoding.
 Show Swedish one-decimal kilometres with the Lucide Route icon and an accessible straight-line explanation.
 Request location on home and direct detail visits only when enabled in `/installningar`, dispose watchers on teardown, and keep visitor coordinates in page memory only.

@@ -32,7 +32,9 @@ const CARD_FIELDS = [
 	'publicationStatus',
 	'createdAt'
 ] as const;
-const CARD_PROJECTION = Object.fromEntries(['_id', ...CARD_FIELDS].map((field) => [field, 1]));
+const CARD_PROJECTION = Object.fromEntries(
+	['_id', 'mapPosition', ...CARD_FIELDS].map((field) => [field, 1])
+);
 
 export const parseHomeReviewQuery = (url: URL): HomeReviewQuery => {
 	if (url.search.length > 2048) throw error(400, 'Sökningen är för lång.');
@@ -113,7 +115,7 @@ export const loadHomeReviewIndex = async (
 	authenticated: boolean
 ): Promise<HomeReviewIndexEntry[]> => {
 	const rows = await listVisibleReviews(listingFilter(query), authenticated, {
-		projection: { _id: 1, createdAt: 1, location: 1 },
+		projection: { _id: 1, createdAt: 1, location: 1, publicationStatus: 1, mapPosition: 1 },
 		sort: { createdAt: -1, _id: -1 }
 	});
 	const coordinates = await loadReviewCoordinates(rows);

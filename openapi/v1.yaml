@@ -551,8 +551,9 @@ paths:
       operationId: getMap
       summary: Get map markers for published reviews with known coordinates.
       description: |
-        Coordinates come from the server's geocode cache. A review without a resolved address
-        has no marker. Clients must never send the device location to this API.
+        Coordinates come from the published review's verified place selection or the server's
+        address geocode cache. A review without coordinates has no marker.
+        Clients must never send the device location to this API.
       security:
         - {}
       responses:
@@ -1376,6 +1377,10 @@ components:
           description: Markdown.
         location:
           type: string
+        placeSelectionId:
+          type: string
+          format: uuid
+          description: Optional selection from place suggestions for a draft. An unavailable reference leaves the address eligible for lookup on publication.
         slug:
           type: string
           description: Optional. The server derives a slug from the title when it is omitted.

@@ -137,7 +137,13 @@ it('provides only IDs, dates and optional saved coordinates for nearest ordering
 		coordinates: { latitude: 57, longitude: 12 }
 	});
 	expect(body.index[1].coordinates).toBeNull();
-	expect(mocks.find.mock.calls[0][1].projection).toEqual({ _id: 1, createdAt: 1, location: 1 });
+	expect(mocks.find.mock.calls[0][1].projection).toEqual({
+		_id: 1,
+		createdAt: 1,
+		location: 1,
+		publicationStatus: 1,
+		mapPosition: 1
+	});
 	expect(mocks.find.mock.calls[0][0].$and[1]).toEqual(PUBLIC_REVIEW_FILTER);
 });
 

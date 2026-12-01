@@ -98,6 +98,9 @@ Search requires an authenticated editor, and the browser route checks the origin
 The account quota governs all searches, and the shared Photon quota governs external calls.
 Published review matches remain available when the shared quota is exhausted.
 It returns at most five suggestions and records only the provider positions associated with those suggestions for 24 hours.
+A draft stores a selected position privately only when its address still matches the selection.
+Saving a changed address clears a stale position.
+See [Map data and geocoding](map.md#map-data-and-geocoding) for how publication prepares the marker.
 
 ## Serving volume and value
 
@@ -128,8 +131,8 @@ Reuse the statistics cache and its publication, edit and deletion invalidation.
 ## Rating guidance and brand averages
 
 The normal form and wizard share `NearbyReviewGuidance` beside `barhopPotential`.
-Authenticated form loaders read minimal active-review data, drafts included, and reuse resolved saved coordinates.
-The edited review is excluded from counts but its saved address can still supply the center.
+Authenticated form loaders read minimal active-review data, drafts included, and reuse the map's coordinate precedence for authorized reviews.
+The edited review is excluded from counts and its saved coordinates take precedence for its address.
 Shared browser-safe address normalization lives in `utils/map-address.ts`; no form load or helper calls Nominatim.
 Native clients get the same comparison from `GET /api/v1/nearby-reviews` (`server/api/nearby-reviews.ts`), with the saved-address center only.
 
@@ -173,9 +176,10 @@ The points share one Tab stop, and Left and Right move focus between them.
 ## Regional statistics
 
 `/statistik` defaults to Göteborg and uses the URL query `region=sverige` or `region=varlden` for the other views.
-`server/statistics-region-filter.ts` owns the shared address cache and prepares the cumulative filter for `server/review-statistics.ts`.
+`server/statistics-region-filter.ts` caches regional review membership and prepares the cumulative filter for `server/review-statistics.ts`.
 Göteborg covers the [13 member municipalities of Göteborgsregionen](https://goteborgsregionen.se/var-organisation/medlemskommuner).
-Göteborg and Sverige use resolved `map_geocodes` joined by the normalized saved address, while Världen includes all public reviews.
+Göteborg and Sverige classify each public review using the same coordinate precedence as the map.
+Världen includes all public reviews.
 Statistics reads never resolve addresses or request the visitor's location.
 Cache results per region, invalidate all results on public review changes, and invalidate the two filtered regions when a new map pin is saved.
 
