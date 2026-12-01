@@ -52,21 +52,26 @@ Unknown and already deleted reviews return 404.
 `POST /place-suggestions` requires a bearer token and accepts a bounded JSON body containing `query`.
 It returns up to five suggestions with `name` and `address`.
 When a verified point is available, the suggestion includes its preview coordinates as `position` and a `placeSelectionId` valid for 24 hours.
+If two suggestions for the same venue and address have different positions, `source` distinguishes the published review from the OpenStreetMap result.
 Search uses published reviews and Photon's OpenStreetMap data, including venues outside Sweden.
 The quota is 30 searches per account per minute.
 Photon has a separate shared quota of two calls per second, so published matches can still be returned when it is exhausted.
 An exhausted account quota or a throttled Photon lookup without published matches returns 429 with `Retry-After`.
 An unavailable lookup without published matches returns 503.
-For draft writes, send the selected `address` as the review's `location` and pass its optional `placeSelectionId` to save the verified position for publication.
-Unavailable references leave manual address entry usable.
+On create or update, send the selected `address` as the review's `location` and pass its optional `placeSelectionId` to save the verified position.
+A new selection can correct the position of a published review even when the address stays the same.
+An unavailable reference leaves an existing matching position in place.
 Publication exposes the verified point stored on the review through the same workflow as the web.
 
-`GET /nearby-reviews?address=…&exclude=<slug>` gives the native wizard the web form's nearby comparison beside the barhop rating: cumulative counts within 250, 500 and 1,000 metres and the five nearest reviews within 1,000 metres.
+`GET /nearby-reviews?address=…&exclude=<slug>&placeSelectionId=<id>` gives the native wizard the web form's nearby comparison beside the barhop rating: cumulative counts within 250, 500 and 1,000 metres and the five nearest reviews within 1,000 metres.
 It reuses `loadNearbyReviewComparison` and `getNearbyReviewSummary`, so the numbers match the web.
-The center is the saved position of a review with the same normalized address; the server never geocodes and never accepts a device location, so unlike the web there is no position fallback.
+The optional `placeSelectionId` provides the center if its stored address matches.
+Otherwise the center comes from the edited review's saved point or a single agreed point for the normalized address.
+The server uses saved points for comparisons and performs no geocoding.
 Counts include drafts, so a token is required.
 `exclude` leaves the edited review out of the counts while its address can still be the center.
-A repeated, blank or overlong `address` (over 300 characters) or an invalid `exclude` is 400, an unknown `exclude` 404, and a failed comparison load 503, never empty counts.
+A repeated, blank or overlong `address` (over 300 characters), an invalid `exclude`, or a malformed or repeated `placeSelectionId` returns 400.
+An unknown `exclude` returns 404 and a failed comparison load returns 503.
 Protected writes authenticate before reading JSON.
 `/users` exposes usernames only.
 `POST /map/geocoding` requires a token; device location is never accepted or sent to the backend.

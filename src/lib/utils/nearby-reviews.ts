@@ -1,7 +1,19 @@
 import type { NearbyReview, NearbyReviewSummary } from '$lib/types/nearby-reviews';
+import type { Coordinates } from '$lib/types/review-location';
 import { distanceKm, isValidCoordinates } from './review-distance';
+import { normalizeMapAddress } from './map-address';
 
 export const NEARBY_REVIEW_RADII_METRES = [250, 500, 1000] as const;
+
+export const getNearbyReviewCenter = (
+	address: string,
+	positions: Record<string, Coordinates> | undefined,
+	selectedPosition?: Coordinates
+): Coordinates | null => {
+	if (isValidCoordinates(selectedPosition)) return selectedPosition;
+	const key = normalizeMapAddress(address);
+	return positions && Object.hasOwn(positions, key) ? positions[key] : null;
+};
 
 export const getNearbyReviewSummary = (
 	center: unknown,

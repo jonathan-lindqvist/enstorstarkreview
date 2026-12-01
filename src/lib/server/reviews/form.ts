@@ -18,13 +18,10 @@ import { normalizeBarAttributes } from '$lib/bar-attributes';
 import { sanitizePlainText, sanitizeLongText } from '$lib/utils/review-text';
 import { sanitizeSlug } from '$lib/utils/slug';
 import { MAX_LONG_TEXT, MAX_SHORT_TEXT, MAX_SLUG_LENGTH } from '$lib/constants';
+import { parsePlaceSelectionId } from './map-position';
 
 export { MAX_LONG_TEXT, MAX_SHORT_TEXT, MAX_SLUG_LENGTH };
 
-const parsePlaceSelectionId = (value: unknown): string | undefined =>
-	typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
-		? value.toLowerCase()
-		: undefined;
 export const MAX_AUTHORS = 51;
 export const DEFAULT_IMAGE_FOCUS = 50;
 

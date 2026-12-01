@@ -9,7 +9,12 @@ export const positionMatchesAddress = (
 ): position is VerifiedMapPosition =>
 	position?.addressKey === addressKey && isValidCoordinates(position);
 
-export const resolveDraftMapPosition = async (
+export const parsePlaceSelectionId = (value: unknown): string | undefined =>
+	typeof value === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value)
+		? value.toLowerCase()
+		: undefined;
+
+export const resolveSelectedMapPosition = async (
 	address: string,
 	placeSelectionId: string | undefined,
 	loadPlaceSelection: ReviewWriteDependencies['loadPlaceSelection']

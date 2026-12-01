@@ -49,6 +49,57 @@ describe('searchPlaces', () => {
 		expect(deps.findVenues).not.toHaveBeenCalled();
 	});
 
+	it('makes the published venue selectable with its own point when Photon is throttled', async () => {
+		const deps = dependencies();
+		deps.consumeProviderQuota.mockResolvedValue({ allowed: false, retryAfterSeconds: 3 });
+		deps.loadPublished.mockResolvedValue([
+			{
+				title: gothenburg.name,
+				location: gothenburg.address,
+				mapPosition: {
+					addressKey: gothenburg.address.toLowerCase(),
+					latitude: 57.7,
+					longitude: 11.95
+				}
+			}
+		]);
+
+		await expect(searchPlaces('Ölb', deps)).resolves.toEqual({
+			suggestions: [
+				{
+					name: gothenburg.name,
+					address: gothenburg.address,
+					placeSelectionId: '0',
+					position: { latitude: 57.7, longitude: 11.95 }
+				}
+			]
+		});
+		expect(deps.findVenues).not.toHaveBeenCalled();
+		expect(deps.saveSelections).toHaveBeenCalledWith([gothenburg]);
+	});
+
+	it('keeps distinct verified points selectable even when the name and address match', async () => {
+		const deps = dependencies();
+		deps.loadPublished.mockResolvedValue([
+			{
+				title: gothenburg.name,
+				location: gothenburg.address,
+				mapPosition: {
+					addressKey: gothenburg.address.toLowerCase(),
+					latitude: 57.71,
+					longitude: 11.95
+				}
+			}
+		]);
+		await expect(searchPlaces('Ölb', deps)).resolves.toMatchObject({
+			suggestions: [
+				{ placeSelectionId: '0', position: { latitude: 57.71 }, source: 'publishedReview' },
+				{ placeSelectionId: '1', position: { latitude: 57.7 }, source: 'openStreetMap' },
+				{ name: abroad.name, address: abroad.address }
+			]
+		});
+	});
+
 	it('ranks Göteborg first among equal matches and keeps the verified reference on a duplicate', async () => {
 		const deps = dependencies();
 		await expect(searchPlaces('Ölb', deps)).resolves.toEqual({

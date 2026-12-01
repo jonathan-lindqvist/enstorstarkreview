@@ -1,19 +1,22 @@
 import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
-import { normalizeMapAddress } from '$lib/utils/map-address';
-import { getNearbyReviewSummary, NEARBY_REVIEW_RADII_METRES } from '$lib/utils/nearby-reviews';
+import type { Coordinates } from '$lib/types/review-location';
+import {
+	getNearbyReviewCenter,
+	getNearbyReviewSummary,
+	NEARBY_REVIEW_RADII_METRES
+} from '$lib/utils/nearby-reviews';
 import type { ApiSchemas } from './openapi';
 
 /**
- * The web form's nearby comparison for one address: the same saved-address center, radii and
+ * The web form's nearby comparison for one address: the same venue/address center, radii and
  * summary, without a device-location fallback.
  */
 export const toApiNearbyReviews = (
 	address: string,
-	comparison: NearbyReviewComparison
+	comparison: NearbyReviewComparison,
+	selectedPosition?: Coordinates
 ): ApiSchemas['NearbyReviews'] => {
-	const key = normalizeMapAddress(address);
-	const positions = comparison.coordinatesByAddress;
-	const center = Object.hasOwn(positions, key) ? positions[key] : null;
+	const center = getNearbyReviewCenter(address, comparison.coordinatesByAddress, selectedPosition);
 	const summary = center ? getNearbyReviewSummary(center, comparison.reviews) : null;
 	return {
 		addressKnown: center !== null,

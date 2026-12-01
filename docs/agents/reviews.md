@@ -94,11 +94,15 @@ Do not include drafts in either cache, even for authenticated visitors.
 
 The server searches published review names and Photon worldwide, with a bias toward Göteborg.
 Swedish suggestions use the format `Gata 1, 411 01 Göteborg`; foreign addresses include the country.
+Manual entry stays available.
 Search requires an authenticated editor, and the browser route checks the origin.
 The account quota governs all searches, and the shared Photon quota governs external calls.
 Published review matches remain available when the shared quota is exhausted.
-It returns at most five suggestions and records only the provider positions associated with those suggestions for 24 hours.
-A draft stores a selected position privately only when its address still matches the selection.
+The search returns up to five suggestions and keeps their selectable positions for 24 hours.
+A published match can supply its verified point when it still matches the saved address.
+If Photon supplies a different point for the same venue and address, the picker distinguishes the options by source.
+A review stores a selected point only when the submitted address still matches the server-issued selection.
+Editors can reselect the venue on a published review to correct its pin at the same address.
 Saving a changed address clears a stale position.
 See [Map data and geocoding](map.md#map-data-and-geocoding) for how publication prepares the marker.
 
@@ -134,7 +138,9 @@ The normal form and wizard share `NearbyReviewGuidance` beside `barhopPotential`
 Authenticated form loaders read minimal active-review data, drafts included, and reuse the map's coordinate precedence for authorized reviews.
 The edited review is excluded from counts and its saved coordinates take precedence for its address.
 Shared browser-safe address normalization lives in `utils/map-address.ts`; no form load or helper calls Nominatim.
-Native clients get the same comparison from `GET /api/v1/nearby-reviews` (`server/api/nearby-reviews.ts`), with the saved-address center only.
+The nearby API uses the selected venue as the comparison center when available.
+Without an explicit selection or an edited review's own position, the address fallback requires a single agreed point for the address.
+Native clients get the same comparison from `GET /api/v1/nearby-reviews` (`server/api/nearby-reviews.ts`).
 
 Counts are cumulative within 250, 500 and 1,000 metres, with the five nearest reviews within 1,000 metres ordered by distance then Swedish title.
 Missing coordinates are disclosed and must not become a reliable zero.

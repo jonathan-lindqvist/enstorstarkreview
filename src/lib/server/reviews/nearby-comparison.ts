@@ -16,13 +16,27 @@ export const loadNearbyReviewComparison = async (
 		});
 		const coordinates = await loadReviewCoordinates(documents);
 		const coordinatesByAddress: Record<string, Coordinates> = Object.create(null);
+		const ambiguousAddresses = new Set<string>();
 		let editedReviewCenter: { addressKey: string; position: Coordinates } | undefined;
 		for (const review of documents) {
 			const position = coordinates[review._id.toString()];
 			if (!isValidCoordinates(position)) continue;
 			const addressKey = normalizeMapAddress(review.location);
-			if (excludeId?.equals(review._id)) editedReviewCenter = { addressKey, position };
-			else coordinatesByAddress[addressKey] = position;
+			if (excludeId?.equals(review._id)) {
+				editedReviewCenter = { addressKey, position };
+				continue;
+			}
+			if (ambiguousAddresses.has(addressKey)) continue;
+			const saved = coordinatesByAddress[addressKey];
+			if (
+				saved &&
+				(saved.latitude !== position.latitude || saved.longitude !== position.longitude)
+			) {
+				ambiguousAddresses.add(addressKey);
+				delete coordinatesByAddress[addressKey];
+			} else {
+				coordinatesByAddress[addressKey] = position;
+			}
 		}
 		if (editedReviewCenter) {
 			coordinatesByAddress[editedReviewCenter.addressKey] = editedReviewCenter.position;
