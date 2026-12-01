@@ -61,7 +61,7 @@ An unavailable lookup without published matches returns 503.
 On create or update, send the selected `address` as the review's `location` and pass its optional `placeSelectionId` to save the verified position.
 A new selection can correct the position of a published review even when the address stays the same.
 An unavailable reference leaves an existing matching position in place.
-Publication exposes the verified point stored on the review through the same workflow as the web.
+Publication exposes the verified point stored on the review through the same workflow as the web, with unresolved addresses queued independently of the publication response.
 
 `GET /nearby-reviews?address=…&exclude=<slug>&placeSelectionId=<id>` gives the native wizard the web form's nearby comparison beside the barhop rating: cumulative counts within 250, 500 and 1,000 metres and the five nearest reviews within 1,000 metres.
 It reuses `loadNearbyReviewComparison` and `getNearbyReviewSummary`, so the numbers match the web.

@@ -200,7 +200,7 @@ The TTL starts when loading finishes.
 
 Marker-list loading queries only public reviews and persisted resolved geocodes.
 It never calls Nominatim.
-First publication exposes a verified point already stored on the review.
+First publication exposes a verified point already stored on the review or queues the published address in the shared map service.
 The authenticated, same-origin next-marker endpoint asks the map service for at most one address attempt.
 Concurrent geocoding calls return no marker while another attempt is active; they do not share the first call's result.
 Exact and fallback requests use the same Nominatim client and timing state.

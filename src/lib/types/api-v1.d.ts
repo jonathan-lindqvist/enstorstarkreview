@@ -320,6 +320,8 @@ export interface paths {
          * Publish a draft review.
          * @description Publication is one-way and keeps the credited authors.
          *     If the review is renamed concurrently, the response still refers to the same review ID.
+         *     Publication prepares the public map marker independently of notification delivery.
+         *     A manual address may resolve in the background or remain eligible for a later retry.
          */
         post: operations["publishReview"];
         delete?: never;

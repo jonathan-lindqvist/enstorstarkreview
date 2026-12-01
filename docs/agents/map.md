@@ -16,11 +16,17 @@ Resolved coordinates are retained permanently; current-strategy `not_found` resu
 Geocodes use strategy version 2: older negative entries may bypass their old `retryAt` once, but resolved entries must never be reconsidered.
 The 24-hour in-process marker-list cache rebuilds from MongoDB on expiry—it must never trigger a bulk Nominatim refresh.
 Publishing makes a verified position visible through the review's public status change.
-After the map becomes interactive, a signed-in editor can POST to `/karta/next-marker`, which resolves at most one uncached public address; anonymous visitors may view cached markers but must never trigger geocoding.
+For a review without a verified point, queue the newly public address for a background attempt using the same throttle and reuse or retry policy.
+Publication remains successful if geocoding fails.
+The queue holds up to 32 waiting reviews and rechecks the saved public address before sending it to the provider.
+Older reviews and unresolved addresses can still be retried after the map becomes interactive.
+A signed-in editor can POST to `/karta/next-marker` to resolve at most one eligible public address.
+Anonymous visitors can read cached markers.
 The endpoint requires `locals.user` and checks the request origin.
 Draft creation or draft edits must not invalidate this cache.
 
 Every address lookup first sends the exact saved address.
+Reject invalid coordinate values before using any Nominatim result.
 Only after a zero-result response may strategy version 2 remove a supported standalone street-type word immediately before the final house number in the first comma segment.
 The fallback requests at most five address-layer results with address details and accepts only a strict road, house-number, locality, and supplied-postcode match.
 At most two requests are made per address attempt, and both go through the same process-wide single-flight Nominatim limiter with at least one second between requests.

@@ -1,6 +1,7 @@
 import { env } from '$env/dynamic/private';
 import { mapGeocodes } from '$lib/db/map-geocodes';
-import { listPublicReviews } from './reviews/queries';
+import { findPublicReviewAddressById, listPublicReviews } from './reviews/queries';
+import { normalizeMapAddress } from '$lib/utils/map-address';
 import { createMarkerLoader } from './map/markers';
 import { createGeocodeStore } from './map/geocodes';
 import { createNominatimClient } from './map/nominatim';
@@ -12,10 +13,15 @@ const service = createReviewMapService({
 	markers: createMarkerLoader(listPublicReviews, mapGeocodes),
 	geocodes: createGeocodeStore(mapGeocodes),
 	findCoordinates: createNominatimClient({ searchUrl: env.NOMINATIM_SEARCH_URL }).findCoordinates,
+	isCurrentPublicAddress: async (reviewId, addressKey) => {
+		const address = await findPublicReviewAddressById(reviewId);
+		return typeof address === 'string' && normalizeMapAddress(address) === addressKey;
+	},
 	onGeocodeResolved: invalidateRegionalReviewStatisticsCache
 });
 export const {
 	getPublicReviewMapData,
 	invalidatePublicReviewMapCache,
-	resolveOnePublicReviewMapMarker
+	resolveOnePublicReviewMapMarker,
+	preparePublishedReviewMapMarker
 } = service;

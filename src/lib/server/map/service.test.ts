@@ -2,10 +2,11 @@ import { createReviewMapService } from './service';
 import { createMarkerLoader } from './markers';
 import { createGeocodeStore } from './geocodes';
 import { createNominatimClient } from './nominatim';
-import { normalizeMapAddress } from './address';
+import { coordinatesFromNominatimResult, normalizeMapAddress } from './address';
 import * as policy from './policy';
 import { listPublicReviews } from '../reviews/queries';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({
 	barsFind: vi.fn(),
@@ -15,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 	geocodesFindOne: vi.fn(),
 	geocodesInsertOne: vi.fn(),
 	geocodesUpdateOne: vi.fn(),
+	isCurrentPublicAddress: vi.fn(),
 	onGeocodeResolved: vi.fn()
 }));
 vi.mock('$lib/db/bars', () => ({ bars: { find: mocks.barsFind } }));
@@ -52,6 +54,7 @@ const loadModule = async () => ({
 			updateOne: mocks.geocodesUpdateOne
 		}),
 		findCoordinates: createNominatimClient().findCoordinates,
+		isCurrentPublicAddress: mocks.isCurrentPublicAddress,
 		onGeocodeResolved: mocks.onGeocodeResolved
 	}),
 	normalizeMapAddress,
@@ -68,6 +71,8 @@ beforeEach(() => {
 	mocks.geocodesInsertOne.mockReset();
 	mocks.geocodesUpdateOne.mockReset();
 	mocks.onGeocodeResolved.mockReset();
+	mocks.isCurrentPublicAddress.mockReset();
+	mocks.isCurrentPublicAddress.mockResolvedValue(true);
 	mocks.barsFind.mockImplementation(() => ({ toArray: mocks.barRows }));
 	mocks.geocodesFind.mockImplementation(() => ({ toArray: mocks.geocodeRows }));
 	mocks.barRows.mockResolvedValue([publicReview]);
@@ -277,6 +282,79 @@ describe('public review map data', () => {
 });
 
 describe('gradual public geocoding', () => {
+	it.each([null, '', '  ', false, [], {}, '0x10'].map((value) => [value]))(
+		'rejects malformed coordinates (%j) without converting them to a real point',
+		(value) => {
+			expect(coordinatesFromNominatimResult({ lat: value, lon: '0' })).toBeNull();
+			expect(coordinatesFromNominatimResult({ lat: '0', lon: value })).toBeNull();
+		}
+	);
+
+	it('accepts actual zero and decimal coordinates', () => {
+		expect(coordinatesFromNominatimResult({ lat: '0', lon: 0 })).toEqual({
+			latitude: 0,
+			longitude: 0
+		});
+		expect(coordinatesFromNominatimResult({ lat: ' 57.70 ', lon: '-11.95' })).toEqual({
+			latitude: 57.7,
+			longitude: -11.95
+		});
+	});
+
+	it('publishes a verified point without writing an address geocode or doing an external lookup', async () => {
+		const fetchMock = vi.fn();
+		vi.stubGlobal('fetch', fetchMock);
+		const { preparePublishedReviewMapMarker, resolveOnePublicReviewMapMarker } = await loadModule();
+		const position = {
+			addressKey: normalizeMapAddress(publicReview.location),
+			latitude: 59.3293,
+			longitude: 18.0686
+		};
+		await preparePublishedReviewMapMarker({
+			_id: new ObjectId(),
+			location: publicReview.location,
+			mapPosition: position
+		});
+		mocks.barRows.mockResolvedValue([{ ...publicReview, mapPosition: position }]);
+		await expect(resolveOnePublicReviewMapMarker()).resolves.toBeNull();
+		expect(mocks.geocodesUpdateOne).not.toHaveBeenCalled();
+		expect(mocks.geocodesInsertOne).not.toHaveBeenCalled();
+		expect(mocks.geocodesFindOne).not.toHaveBeenCalled();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('queues the published address behind current work and ignores addresses that are no longer public', async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+		const validResponse = () => Response.json([{ lat: '59.3293', lon: '18.0686' }]);
+		const first = Promise.withResolvers<Response>();
+		const fetchMock = vi
+			.fn()
+			.mockReturnValueOnce(first.promise)
+			.mockImplementation(async () => validResponse());
+		vi.stubGlobal('fetch', fetchMock);
+		const { preparePublishedReviewMapMarker, resolveOnePublicReviewMapMarker } = await loadModule();
+		const deleted = { _id: new ObjectId(), location: 'Borttagen adress 1, Göteborg' };
+		const published = { _id: new ObjectId(), location: 'Ny adress 2, Göteborg' };
+		mocks.isCurrentPublicAddress.mockResolvedValueOnce(false);
+
+		const recovery = resolveOnePublicReviewMapMarker();
+		await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+		await preparePublishedReviewMapMarker(deleted);
+		await preparePublishedReviewMapMarker(published);
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+
+		first.resolve(validResponse());
+		await recovery;
+		await vi.advanceTimersByTimeAsync(1_000);
+		await vi.waitFor(() => expect(mocks.onGeocodeResolved).toHaveBeenCalledTimes(2));
+		expect(fetchMock.mock.calls.map(([url]) => url.searchParams.get('q'))).toEqual([
+			publicReview.location,
+			published.location
+		]);
+		expect(mocks.isCurrentPublicAddress).toHaveBeenCalledTimes(2);
+	});
+
 	it('persists a valid Nominatim result and invalidates the public map cache', async () => {
 		const fetchMock = vi
 			.fn()
@@ -301,7 +379,7 @@ describe('gradual public geocoding', () => {
 			})
 		);
 		expect(mocks.geocodesUpdateOne).toHaveBeenCalledWith(
-			{ addressKey: 'exempelgatan 1, stockholm' },
+			{ addressKey: 'exempelgatan 1, stockholm', status: 'pending', retryAt: expect.any(Date) },
 			expect.objectContaining({
 				$set: expect.objectContaining({
 					status: 'resolved',
@@ -353,7 +431,7 @@ describe('gradual public geocoding', () => {
 			longitude: 18.0686
 		});
 		expect(mocks.geocodesUpdateOne).toHaveBeenCalledExactlyOnceWith(
-			{ addressKey: 'exempelgatan 1, stockholm' },
+			{ addressKey: 'exempelgatan 1, stockholm', status: 'pending', retryAt: expect.any(Date) },
 			expect.objectContaining({ $set: expect.objectContaining({ status: 'resolved' }) })
 		);
 		expect(logError).toHaveBeenCalledWith('Regional statistics cache invalidation failed.');
@@ -448,7 +526,11 @@ describe('gradual public geocoding', () => {
 		await vi.advanceTimersByTimeAsync(1_000);
 		await expect(resolution).resolves.toBeNull();
 		expect(mocks.geocodesUpdateOne).toHaveBeenLastCalledWith(
-			{ addressKey: 'kullassepa tn 4, 10146 tallinn, estland' },
+			{
+				addressKey: 'kullassepa tn 4, 10146 tallinn, estland',
+				status: 'pending',
+				retryAt: expect.any(Date)
+			},
 			expect.objectContaining({
 				$set: expect.objectContaining({ status: 'not_found', strategyVersion: 2 })
 			})
@@ -463,7 +545,7 @@ describe('gradual public geocoding', () => {
 		await expect(resolveOnePublicReviewMapMarker()).resolves.toBeNull();
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		expect(mocks.geocodesUpdateOne).toHaveBeenLastCalledWith(
-			{ addressKey: 'exempelgatan 1, stockholm' },
+			{ addressKey: 'exempelgatan 1, stockholm', status: 'pending', retryAt: expect.any(Date) },
 			expect.objectContaining({
 				$set: expect.objectContaining({ status: 'not_found', strategyVersion: 2 })
 			})
@@ -479,7 +561,7 @@ describe('gradual public geocoding', () => {
 		await expect(resolveOnePublicReviewMapMarker()).resolves.toBeNull();
 		expect(fetchMock).toHaveBeenCalledTimes(1);
 		expect(mocks.geocodesUpdateOne).toHaveBeenLastCalledWith(
-			{ addressKey: 'exempelgatan 1, stockholm' },
+			{ addressKey: 'exempelgatan 1, stockholm', status: 'pending', retryAt: expect.any(Date) },
 			expect.objectContaining({
 				$set: expect.objectContaining({ status: 'failed', strategyVersion: 2 })
 			})
