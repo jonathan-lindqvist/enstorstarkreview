@@ -384,6 +384,7 @@ Self-exclusion happens after obtaining the edited review's saved center.
 Other reviews keep their individual coordinates for the comparison, and conflicting points for one address are excluded from address-only center lookup.
 
 `NearbyReviewGuidance.svelte` is shared by both rating-control components.
+The browser uses the selected point from the suggestion response for its preview.
 The nearby API and review writes resolve the opaque selection against the submitted address before using its coordinates.
 The pure `utils/nearby-reviews.ts` owns cumulative radius counts, coverage, distance/title ordering and nearest-five selection.
 Browser position is opt-in, memory-only, reset on address changes, and stopped on the first success/error and teardown.

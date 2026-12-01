@@ -43,6 +43,7 @@
 	import { generateSlug } from '$lib/utils/slug';
 	import type { BarAttributeKey } from '$lib/types/bar-attributes';
 	import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
+	import type { VenueSelection } from '$lib/types/place-suggestion';
 	import type {
 		BarReviewFormData,
 		ReviewRatingValues,
@@ -114,7 +115,7 @@
 		return {
 			barName,
 			address: previous?.address ?? bar?.location ?? '',
-			placeSelectionId: previous?.placeSelectionId,
+			venueSelection: { placeSelectionId: previous?.placeSelectionId },
 			slug,
 			slugEdited: mode === 'edit' || (slug !== '' && slug !== generateSlug(barName)),
 			beerBrandSelection:
@@ -152,7 +153,7 @@
 
 	let barName = $state(initial.barName);
 	let address = $state(initial.address);
-	let placeSelectionId = $state(initial.placeSelectionId);
+	let venueSelection = $state<VenueSelection>(initial.venueSelection);
 	let slug = $state(initial.slug);
 	let slugEdited = $state(initial.slugEdited);
 	let beerBrandSelection = $state(initial.beerBrandSelection);
@@ -229,6 +230,7 @@
 		JSON.stringify([
 			barName,
 			address,
+			venueSelection.placeSelectionId,
 			slug,
 			beerBrandSelection,
 			customBeerBrand,
@@ -607,8 +609,7 @@
 					{previewUrl}
 					bind:barName
 					bind:address
-					bind:placeSelectionId
-					venueSearchEnabled={mode === 'create' || bar?.publicationStatus === 'draft'}
+					bind:venueSelection
 					bind:slug
 					bind:slugEdited
 					bind:attributes
@@ -632,6 +633,7 @@
 					{problems}
 					{nearbyComparison}
 					{address}
+					selectedPosition={venueSelection.position}
 					{beerVolumeCl}
 					{beerPriceKr}
 				/>

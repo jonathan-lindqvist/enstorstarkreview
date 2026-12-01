@@ -3,27 +3,29 @@
 	import { resolve } from '$app/paths';
 	import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
 	import type { Coordinates } from '$lib/types/review-location';
-	import { normalizeMapAddress } from '$lib/utils/map-address';
-	import { getNearbyReviewSummary, NEARBY_REVIEW_RADII_METRES } from '$lib/utils/nearby-reviews';
+	import {
+		getNearbyReviewCenter,
+		getNearbyReviewSummary,
+		NEARBY_REVIEW_RADII_METRES
+	} from '$lib/utils/nearby-reviews';
 	import { watchUserLocation } from '$lib/client/user-location';
 	import { getBrowserPreferences, onPreferencesChange } from '$lib/preferences';
 
 	interface Props {
 		address: string;
 		comparison?: NearbyReviewComparison;
+		selectedPosition?: Coordinates;
 	}
-	let { address, comparison }: Props = $props();
+	let { address, comparison, selectedPosition }: Props = $props();
 	let browserPosition = $state<Coordinates | null>(null);
 	let locationError = $state<string | null>(null);
 	let locating = $state(false);
 	let locationDisabled = $state(false);
 	let stopWatch: () => void = () => {};
 	let generation = 0;
-	const savedPosition = $derived.by(() => {
-		const positions = comparison?.coordinatesByAddress;
-		const key = normalizeMapAddress(address);
-		return positions && Object.hasOwn(positions, key) ? positions[key] : null;
-	});
+	const savedPosition = $derived(
+		getNearbyReviewCenter(address, comparison?.coordinatesByAddress, selectedPosition)
+	);
 	const center = $derived(savedPosition ?? browserPosition);
 	const summary = $derived(
 		comparison?.available ? getNearbyReviewSummary(center, comparison.reviews) : null
@@ -40,6 +42,7 @@
 
 	$effect(() => {
 		void address;
+		void selectedPosition;
 		resetPosition();
 	});
 	onDestroy(() => {
@@ -96,7 +99,7 @@
 			</button>
 		{/if}
 		<div role="status" aria-live="polite">
-			{#if locationDisabled}
+			{#if !savedPosition && locationDisabled}
 				<p class="field-help mt-2">
 					Platsåtkomst är avstängd. Ändra i
 					<a href={resolve('/installningar')} class="font-semibold underline underline-offset-4"
@@ -107,9 +110,11 @@
 			{#if locationError}<p class="field-error mt-2">{locationError}</p>{/if}
 			{#if summary}
 				<p class="field-help mt-3">
-					{savedPosition
-						? 'Jämförelsen utgår från adressens sparade position.'
-						: 'Jämförelsen utgår från din position.'} Avstånden är ungefärliga och fågelvägen.
+					{selectedPosition
+						? 'Jämförelsen utgår från den valda barens position.'
+						: savedPosition
+							? 'Jämförelsen utgår från adressens sparade position.'
+							: 'Jämförelsen utgår från din position.'} Avstånden är ungefärliga och fågelvägen.
 				</p>
 				<dl class="mt-3 grid grid-cols-3 gap-3">
 					{#each NEARBY_REVIEW_RADII_METRES as radius, index (radius)}

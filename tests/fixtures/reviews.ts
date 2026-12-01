@@ -12,6 +12,7 @@ export const shortSlug = `playwright-kort-${runId}`;
 export const decoySlug = `playwright-annat-utkast-${runId}`;
 export const authorshipSlug = `playwright-authors-${runId}`;
 export const wizardSlug = `playwright-wizard-${runId}`;
+export const venueWizardSlug = `playwright-venue-wizard-${runId}`;
 export const wizardTitle = `Playwright-wizard ${runId}`;
 export const apiSlug = `playwright-api-${runId}`;
 export const apiPrivateSlug = `playwright-api-private-${runId}`;
@@ -76,6 +77,7 @@ let draftImage: string | undefined;
 let authorshipImage: string | undefined;
 let apiImage: string | undefined;
 let wizardImage: string | undefined;
+let venueWizardImage: string | undefined;
 let originalLoginRateLimits: Document[] = [];
 
 const setupReviews = async () => {
@@ -236,6 +238,7 @@ const cleanupReviews = async () => {
 	authorshipImage = (await bars.findOne({ slug: authorshipSlug }))?.image as string | undefined;
 	apiImage = (await bars.findOne({ slug: apiSlug }))?.image as string | undefined;
 	wizardImage = (await bars.findOne({ slug: wizardSlug }))?.image as string | undefined;
+	venueWizardImage = (await bars.findOne({ slug: venueWizardSlug }))?.image as string | undefined;
 
 	await bars.deleteMany({
 		slug: {
@@ -246,6 +249,7 @@ const cleanupReviews = async () => {
 				decoySlug,
 				authorshipSlug,
 				wizardSlug,
+				venueWizardSlug,
 				apiSlug,
 				apiPrivateSlug
 			]
@@ -260,6 +264,7 @@ const cleanupReviews = async () => {
 				decoySlug,
 				authorshipSlug,
 				wizardSlug,
+				venueWizardSlug,
 				apiSlug,
 				apiPrivateSlug
 			]
@@ -291,7 +296,8 @@ const cleanupReviews = async () => {
 		draftImage,
 		authorshipImage,
 		apiImage,
-		wizardImage
+		wizardImage,
+		venueWizardImage
 	]) {
 		if (!filename) continue;
 		await unlink(join(reviewImageDirectory, filename)).catch(() => undefined);

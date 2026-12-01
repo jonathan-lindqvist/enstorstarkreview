@@ -92,13 +92,14 @@ Do not include drafts in either cache, even for authenticated visitors.
 
 ### Venue address suggestions
 
-Both web creation forms and draft editing let a reviewer type a bar name in the normal text field and choose a venue.
+Both web creation forms and the edit form let a reviewer type a bar name in the normal text field and choose a venue.
 The server searches published review names and Photon worldwide, with a bias toward Göteborg.
 Swedish suggestions use the format `Gata 1, 411 01 Göteborg`; foreign addresses include the country.
 Manual entry stays available.
 Search requires an authenticated editor, and the browser route checks the origin.
 The account quota governs all searches, and the shared Photon quota governs external calls.
 Published review matches remain available when the shared quota is exhausted.
+The web field waits 600 milliseconds after typing and honors the server's retry delay before sending the next query.
 The search returns up to five suggestions and keeps their selectable positions for 24 hours.
 A published match can supply its verified point when it still matches the saved address.
 If Photon supplies a different point for the same venue and address, the picker distinguishes the options by source.
@@ -139,7 +140,7 @@ The normal form and wizard share `NearbyReviewGuidance` beside `barhopPotential`
 Authenticated form loaders read minimal active-review data, drafts included, and reuse the map's coordinate precedence for authorized reviews.
 The edited review is excluded from counts and its saved coordinates take precedence for its address.
 Shared browser-safe address normalization lives in `utils/map-address.ts`; no form load or helper calls Nominatim.
-The nearby API uses the selected venue as the comparison center when available.
+The selected venue is the comparison center when available.
 Without an explicit selection or an edited review's own position, the address fallback requires a single agreed point for the address.
 Native clients get the same comparison from `GET /api/v1/nearby-reviews` (`server/api/nearby-reviews.ts`).
 

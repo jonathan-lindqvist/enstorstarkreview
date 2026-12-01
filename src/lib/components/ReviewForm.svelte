@@ -2,7 +2,7 @@
 	import { validateImageFile, clampImageFocus } from '$lib/utils/review-image';
 	import BeerBrandFields from './review-form/BeerBrandFields.svelte';
 	import VenueNameField from './review-form/VenueNameField.svelte';
-	import type { PlaceSuggestion } from '$lib/types/place-suggestion';
+	import type { PlaceSuggestion, VenueSelection } from '$lib/types/place-suggestion';
 	import BeerPriceFields from './review-form/BeerPriceFields.svelte';
 	import AuthorSelection from './review-form/AuthorSelection.svelte';
 	import AttributeSelection from './review-form/AttributeSelection.svelte';
@@ -95,7 +95,7 @@
 	let barName = $state('');
 	let description = $state('');
 	let address = $state('');
-	let placeSelectionId = $state<string | undefined>();
+	let venueSelection = $state<VenueSelection>({});
 	let slug = $state('');
 	let slugEdited = $state(false);
 	let beerBrandSelection = $state('');
@@ -142,7 +142,7 @@
 		barName = initialBarName;
 		description = initialDescription;
 		address = initialAddress;
-		placeSelectionId = previousFormData?.placeSelectionId;
+		venueSelection = { placeSelectionId: previousFormData?.placeSelectionId };
 		slug = initialSlug;
 		slugEdited =
 			mode === 'edit' || (initialSlug !== '' && initialSlug !== generateSlug(initialBarName));
@@ -224,11 +224,11 @@
 
 	function selectVenue(suggestion: PlaceSuggestion) {
 		address = suggestion.address;
-		placeSelectionId = suggestion.placeSelectionId;
+		venueSelection = suggestion;
 	}
 
 	function clearVenueSelection() {
-		placeSelectionId = undefined;
+		venueSelection = {};
 	}
 </script>
 
@@ -240,7 +240,6 @@
 		<div>
 			<label for="bar-name" class="field-label mb-2">Barens namn</label>
 			<VenueNameField
-				enabled={mode === 'create' || bar?.publicationStatus === 'draft'}
 				inputClass="field {hasError('bar-name') ? 'border-red-500! ring-2 ring-red-100' : ''}"
 				invalid={hasError('bar-name')}
 				describedBy={hasError('bar-name') ? 'bar-name-error' : undefined}
@@ -331,6 +330,7 @@
 		{getFieldErrorMessage}
 		{nearbyComparison}
 		{address}
+		selectedPosition={venueSelection.position}
 	/>
 	<!-- Avancerade inställningar -->
 	<div class="glass-panel p-6 sm:p-8">
@@ -367,8 +367,8 @@
 		<input type="hidden" name="id" value={bar._id} />
 		<input type="hidden" name="version" value={new Date(bar.updatedAt).getTime()} />
 	{/if}
-	{#if placeSelectionId}
-		<input type="hidden" name="place-selection-id" value={placeSelectionId} />
+	{#if venueSelection.placeSelectionId}
+		<input type="hidden" name="place-selection-id" value={venueSelection.placeSelectionId} />
 	{/if}
 
 	<button type="submit" class="btn btn-primary min-h-12 w-full">

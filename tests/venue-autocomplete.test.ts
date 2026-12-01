@@ -1,13 +1,19 @@
 import { expect, type Page } from '@playwright/test';
-import { login, nextWizardStep } from './fixtures/browser';
+import { fillNewReviewSlug, login, nextWizardStep } from './fixtures/browser';
 import {
+	bars,
 	decoySlug,
 	fixtureImagePath,
 	isolatedQuota,
 	loginRateLimits,
+	mapGeocodes,
 	publisherPassword,
 	publisherUsername,
-	test
+	reviewRequestRateLimits,
+	shortAddress,
+	shortTitle,
+	test,
+	venueWizardSlug
 } from './fixtures/reviews';
 
 const selectionId = '00d1b0f4-736f-4abb-bc52-28f104b76cc4';
@@ -139,6 +145,100 @@ test('an older search cannot replace the current suggestions and manual entry su
 	await address.fill('Manuell gata 1');
 	await expect(address).toHaveValue('Manuell gata 1');
 	await expect(page.locator('input[name="place-selection-id"]')).toHaveCount(0);
+});
+
+test('autocomplete debounces pauses and waits for Retry-After before sending the latest query', async ({
+	page
+}) => {
+	await signIn(page);
+	const queries: string[] = [];
+	let throttledAt = 0;
+	let resumedAt = 0;
+	await page.route(searchPath, async (route) => {
+		const { query } = route.request().postDataJSON();
+		queries.push(query);
+		if (query === 'Andra') {
+			throttledAt = Date.now();
+			await route.fulfill({ status: 429, headers: { 'Retry-After': '2' } });
+		} else {
+			resumedAt = Date.now();
+			await route.fulfill({ json: { suggestions: [venue] } });
+		}
+	});
+	await page.goto('/admin/reviews/create');
+	const name = page.getByRole('combobox', { name: 'Barens namn' });
+	await page.clock.install();
+	await page.clock.pauseAt(new Date(Date.now() + 1_000));
+	await name.fill('Första');
+	await page.clock.runFor(450);
+	await name.fill('Andra');
+	await page.clock.resume();
+	await expect(page.getByText('Vänta en stund och försök igen', { exact: false })).toBeVisible();
+	await name.fill('Tredje');
+	await name.fill('Sista');
+	await expect(page.getByRole('option', { name: /Sökbaren/ })).toBeVisible();
+	expect(queries).toEqual(['Andra', 'Sista']);
+	expect(resumedAt - throttledAt).toBeGreaterThanOrEqual(1_900);
+});
+
+test('uses the selected venue for nearby guidance and publishes and corrects its pin', async ({
+	page,
+	request
+}) => {
+	test.skip(Boolean(process.env.PLAYWRIGHT_TEST_BASE_URL), 'Requires the local venue mock.');
+	await signIn(page);
+	const neighbour = await mapGeocodes.findOneAndUpdate(
+		{ addressKey: shortAddress.toLowerCase() },
+		{ $set: { latitude: 57.699, longitude: 11.954 } }
+	);
+	if (!neighbour) throw new Error('Missing nearby review fixture');
+	const mapPin = async () => {
+		const { markers } = await (await request.get('/api/v1/map')).json();
+		return markers.find(({ slug }: { slug: string }) => slug === venueWizardSlug);
+	};
+	try {
+		await isolatedQuota(reviewRequestRateLimits, async () => {
+			await page.goto('/admin/reviews/create/wizard');
+			await page.locator('#image').setInputFiles(fixtureImagePath);
+			await nextWizardStep(page);
+			const name = page.getByRole('combobox', { name: 'Barens namn' });
+			await name.fill('Sökbaren');
+			await page.getByRole('option', { name: /Sökbaren/ }).click();
+			await fillNewReviewSlug(page, venueWizardSlug);
+			await nextWizardStep(page);
+			await page.getByLabel('Pris för en stor stark').fill('65');
+			await nextWizardStep(page);
+			for (let aspect = 0; aspect < 7; aspect += 1) await nextWizardStep(page);
+			const guidance = page.getByRole('region', { name: 'Recenserade barer i närheten' });
+			await expect(guidance.getByRole('link', { name: shortTitle })).toBeVisible();
+			await nextWizardStep(page);
+			await nextWizardStep(page);
+			await page.getByLabel('Recension', { exact: true }).fill('En stor stark i Göteborg.');
+			await nextWizardStep(page);
+			await page.getByRole('button', { name: 'Spara utkast' }).click();
+			await page.waitForURL(`**/${venueWizardSlug}`);
+			expect(await bars.findOne({ slug: venueWizardSlug })).toMatchObject({
+				publicationStatus: 'draft',
+				mapPosition: { latitude: 57.699, longitude: 11.953 }
+			});
+			expect(await mapPin()).toBeUndefined();
+
+			await page.getByRole('button', { name: 'Publicera recension', exact: true }).click();
+			await expect.poll(mapPin).toMatchObject({ latitude: 57.699, longitude: 11.953 });
+
+			await page.goto(`/${venueWizardSlug}/edit`);
+			await name.fill('Sökbare');
+			await page.getByRole('option', { name: /Sökbaren.*OpenStreetMap/ }).click();
+			await expect(
+				page.getByText('Jämförelsen utgår från den valda barens position.', { exact: false })
+			).toBeVisible();
+			await expect(page.getByLabel('Adress', { exact: true })).toHaveValue(venue.address);
+			await page.getByRole('button', { name: 'Uppdatera recension', exact: true }).click();
+			await expect.poll(mapPin).toMatchObject({ latitude: 57.701, longitude: 11.953 });
+		});
+	} finally {
+		await mapGeocodes.replaceOne({ _id: neighbour._id }, neighbour);
+	}
 });
 
 test('the web suggestion route rejects anonymous and cross-origin requests', async ({

@@ -7,7 +7,6 @@
 
 	interface Props {
 		value: string;
-		enabled: boolean;
 		inputClass?: string;
 		invalid?: boolean;
 		describedBy?: string;
@@ -16,25 +15,24 @@
 
 	let {
 		value = $bindable(),
-		enabled,
 		inputClass = 'field',
 		invalid,
 		describedBy,
 		onSelect
 	}: Props = $props();
 
-	let ready = $state(false);
+	let autocompleteEnabled = $state(false);
 	let suggestions = $state<PlaceSuggestion[]>([]);
 	let highlighted = $state(-1);
 	let status = $state<'idle' | 'loading' | 'results' | 'empty' | 'error' | 'limited'>('idle');
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let pending: AbortController | undefined;
+	let retryAt = 0;
 	let field: HTMLDivElement;
-	const autocompleteEnabled = $derived(ready && enabled);
 	const expanded = $derived(autocompleteEnabled && suggestions.length > 0);
 
 	onMount(() => {
-		ready = true;
+		autocompleteEnabled = true;
 		return cancelSearch;
 	});
 
@@ -54,7 +52,9 @@
 		const query = sanitizePlainText((event.currentTarget as HTMLInputElement).value);
 		const length = [...query].length;
 		if (length < 3 || length > 120) return;
-		timer = setTimeout(() => void search(query), 400);
+		const retryDelay = retryAt - Date.now();
+		if (retryDelay > 0) status = 'limited';
+		timer = setTimeout(() => void search(query), Math.max(600, retryDelay));
 	}
 
 	async function search(query: string) {
@@ -70,6 +70,10 @@
 			});
 			if (controller.signal.aborted) return;
 			if (response.status === 429) {
+				const retryAfter = Number(response.headers.get('Retry-After'));
+				if (Number.isSafeInteger(retryAfter) && retryAfter > 0) {
+					retryAt = Date.now() + Math.min(retryAfter * 1_000, 2_147_483_647);
+				}
 				status = 'limited';
 				return;
 			}
@@ -177,6 +181,11 @@
 						>
 							<span class="block font-semibold break-words text-slate-900">{suggestion.name}</span>
 							<span class="block text-sm break-words text-slate-700">{suggestion.address}</span>
+							{#if suggestion.source}
+								<span class="block text-xs text-slate-600">
+									{suggestion.source === 'publishedReview' ? 'Tidigare recension' : 'OpenStreetMap'}
+								</span>
+							{/if}
 						</button>
 					</li>
 				{/each}
