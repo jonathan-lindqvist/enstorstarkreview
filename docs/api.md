@@ -49,6 +49,14 @@ It returns 204.
 Unlike the web action, it requires a current strong `If-Match`, with the same 428/412 rules as PUT, so a client never deletes a version it has not seen; the stored version is checked again inside the deletion, and a race returns 409 `concurrent_update`.
 Unknown and already deleted reviews return 404.
 
+`POST /place-suggestions` requires a bearer token and accepts a bounded JSON body containing `query`.
+It returns up to five suggestions with `name`, `address` and, when available, a `placeSelectionId` valid for 24 hours.
+Search uses published reviews and Photon's OpenStreetMap data, including venues outside Sweden.
+The quota is 30 searches per account per minute.
+Photon has a separate shared quota of two calls per second, so published matches can still be returned when it is exhausted.
+An exhausted account quota or a throttled Photon lookup without published matches returns 429 with `Retry-After`.
+An unavailable lookup without published matches returns 503.
+
 `GET /nearby-reviews?address=…&exclude=<slug>` gives the native wizard the web form's nearby comparison beside the barhop rating: cumulative counts within 250, 500 and 1,000 metres and the five nearest reviews within 1,000 metres.
 It reuses `loadNearbyReviewComparison` and `getNearbyReviewSummary`, so the numbers match the web.
 The center is the saved position of a review with the same normalized address; the server never geocodes and never accepts a device location, so unlike the web there is no position fallback.

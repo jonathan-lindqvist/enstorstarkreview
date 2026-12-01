@@ -24,7 +24,7 @@ const config: PlaywrightTestConfig = {
 		? undefined
 		: [
 				{
-					command: 'node tests/fixtures/discord-webhook-server.js',
+					command: 'node tests/fixtures/external-services-server.js',
 					port: webhookPort
 				},
 				{
@@ -35,7 +35,9 @@ const config: PlaywrightTestConfig = {
 						NODE_ENV: 'production',
 						...(mongoUri ? { MONGO_URI: mongoUri } : {}),
 						REVIEW_IMAGE_DIR: reviewImageDirectory,
-						REVIEW_REQUEST_DISCORD_WEBHOOK_URL: `http://127.0.0.1:${webhookPort}/webhook`
+						REVIEW_REQUEST_DISCORD_WEBHOOK_URL: `http://127.0.0.1:${webhookPort}/webhook`,
+						PHOTON_SEARCH_URL: `http://127.0.0.1:${webhookPort}/photon`,
+						NOMINATIM_SEARCH_URL: `http://127.0.0.1:${webhookPort}/nominatim`
 					}
 				}
 			],
