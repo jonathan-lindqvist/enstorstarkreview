@@ -680,7 +680,7 @@ test('wizard accepts and saves an optional serving size', async ({ page }, testI
 	await page.goto('/admin/reviews/create/wizard');
 	await page.locator('#image').setInputFiles(fixtureImagePath);
 	await nextWizardStep(page);
-	await page.getByRole('textbox', { name: 'Barens namn' }).fill(`Volymwizard ${runId}`);
+	await page.getByLabel('Barens namn', { exact: true }).fill(`Volymwizard ${runId}`);
 	slugs.push(`volymwizard-${runId}`);
 	await page.getByLabel('Adress', { exact: true }).fill('Volymgatan 1');
 	await nextWizardStep(page);

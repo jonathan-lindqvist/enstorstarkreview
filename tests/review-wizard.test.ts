@@ -27,7 +27,7 @@ const walkToTextStep = async (page: Page, title: string, slug?: string) => {
 	await page.goto(wizardPath);
 	await page.locator('#image').setInputFiles(fixtureImagePath);
 	await nextWizardStep(page);
-	await page.getByRole('textbox', { name: 'Barens namn' }).fill(title);
+	await page.getByLabel('Barens namn', { exact: true }).fill(title);
 	await page.getByLabel('Adress').fill('Wizardgatan 2');
 	if (slug !== undefined) await fillNewReviewSlug(page, slug);
 	await nextWizardStep(page);
@@ -111,8 +111,8 @@ test.describe.serial('review wizard', () => {
 		// Each step checks its own fields before the next one opens.
 		await nextWizardStep(page);
 		await expect(page.getByText('Skriv barens namn.')).toBeVisible();
-		await expect(page.getByRole('textbox', { name: 'Barens namn' })).toBeFocused();
-		await page.getByRole('textbox', { name: 'Barens namn' }).fill(wizardTitle);
+		await expect(page.getByLabel('Barens namn', { exact: true })).toBeFocused();
+		await page.getByLabel('Barens namn', { exact: true }).fill(wizardTitle);
 		await page.getByLabel('Adress').fill('Wizardgatan 1');
 		await page.getByRole('checkbox', { name: 'Quiz', exact: true }).check();
 		await page.getByRole('checkbox', { name: 'Karaoke', exact: true }).check();
@@ -147,7 +147,7 @@ test.describe.serial('review wizard', () => {
 
 		// Earlier steps keep their values.
 		await page.getByRole('button', { name: 'Steg 2 av 6, Bar' }).click();
-		await expect(page.getByRole('textbox', { name: 'Barens namn' })).toHaveValue(wizardTitle);
+		await expect(page.getByLabel('Barens namn', { exact: true })).toHaveValue(wizardTitle);
 		await page.getByRole('button', { name: 'Steg 6 av 6, Vem' }).click();
 		await page.getByRole('button', { name: 'Spara utkast' }).click();
 		await page.waitForURL(`**/${wizardSlug}`);

@@ -92,6 +92,7 @@ Do not include drafts in either cache, even for authenticated visitors.
 
 ### Venue address suggestions
 
+Both web creation forms and draft editing let a reviewer type a bar name in the normal text field and choose a venue.
 The server searches published review names and Photon worldwide, with a bias toward Göteborg.
 Swedish suggestions use the format `Gata 1, 411 01 Göteborg`; foreign addresses include the country.
 Manual entry stays available.
