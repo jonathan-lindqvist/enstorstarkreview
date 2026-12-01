@@ -180,6 +180,66 @@ test('native client API: sign in, create, edit, publish, read', async ({ request
 	expect((await request.get(body.image.url)).status()).toBe(200);
 });
 
+test('place suggestions require bearer authentication and keep published matches during throttling', async ({
+	request
+}) => {
+	test.skip(Boolean(process.env.PLAYWRIGHT_TEST_BASE_URL), 'Requires the local venue mock.');
+	const path = '/api/v1/place-suggestions';
+	await expectProblem(
+		await request.post(path, { headers: json, data: { query: 'Sökbaren' } }),
+		401,
+		'unauthorized'
+	);
+	await expectProblem(
+		await request.post(path, { headers: { ...json, ...auth }, data: { query: '   ' } }),
+		422,
+		'validation_failed'
+	);
+	await expectProblem(
+		await request.post(path, { headers: { ...json, ...auth }, data: { query: 'x'.repeat(2_048) } }),
+		413,
+		'payload_too_large'
+	);
+	await isolatedQuota(reviewRequestRateLimits, async () => {
+		const search = await request.post(path, {
+			headers: { ...json, ...auth },
+			data: { query: 'Sökbaren' }
+		});
+		expect(search.status()).toBe(200);
+		const result = await search.json();
+		expectSchema('PlaceSuggestions', result);
+		const [suggestion] = result.suggestions;
+		expect(suggestion).toMatchObject({
+			name: 'Sökbaren',
+			address: 'Söktorget 28, 413 30 Göteborg',
+			placeSelectionId: expect.any(String)
+		});
+		const published = await bars.findOne({ slug: legacySlug });
+		const recent = new Date(Date.now() + 60_000);
+		await reviewRequestRateLimits.updateOne(
+			{ scope: 'place_search_global' },
+			{ $set: { attempts: [recent, recent] } }
+		);
+		const publishedMatches = await request.post(path, {
+			headers: { ...json, ...auth },
+			data: { query: published!.title }
+		});
+		expect(publishedMatches.status()).toBe(200);
+		expect((await publishedMatches.json()).suggestions).toContainEqual({
+			name: published!.title,
+			address: published!.location
+		});
+		await expectProblem(
+			await request.post(path, {
+				headers: { ...json, ...auth },
+				data: { query: 'Okänt sökord utan träff' }
+			}),
+			429,
+			'rate_limited'
+		);
+	});
+});
+
 test('public API response bodies conform to the contract', async ({ request }) => {
 	for (const [path, schema] of [
 		['/review-metadata', 'ReviewMetadata'],

@@ -90,6 +90,15 @@ Do not add separate publication timestamp/user fields: the change log and audit 
 `server/review-statistics.ts` and `server/review-map.ts` cache public-only data in-process for 24 hours; invalidate the relevant cache after a successful publication or edit to a published review.
 Do not include drafts in either cache, even for authenticated visitors.
 
+### Venue address suggestions
+
+The server searches published review names and Photon worldwide, with a bias toward Göteborg.
+Swedish suggestions use the format `Gata 1, 411 01 Göteborg`; foreign addresses include the country.
+Search requires an authenticated editor, and the browser route checks the origin.
+The account quota governs all searches, and the shared Photon quota governs external calls.
+Published review matches remain available when the shared quota is exhausted.
+It returns at most five suggestions and records only the provider positions associated with those suggestions for 24 hours.
+
 ## Serving volume and value
 
 `beerVolumeCl` is optional and nullable: missing/null means unknown, never an assumed 50 cl.

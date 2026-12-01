@@ -103,6 +103,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/place-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find a venue and address while editing a review.
+         * @description Search worldwide with a bias toward Göteborg. Results may include published review addresses
+         *     and OpenStreetMap data. When the shared OpenStreetMap quota is exhausted, published review
+         *     matches can still be returned. If there are none, the response is 429.
+         */
+        post: operations["searchPlaceSuggestions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/push-devices": {
         parameters: {
             query?: never;
@@ -486,6 +508,21 @@ export interface components {
         OverallRatingThreshold: {
             minimumWeightedScore: number;
             rating: number;
+        };
+        PlaceSuggestion: {
+            address: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description Optional reference to a verified position. Valid for 24 hours and only for the associated address.
+             */
+            placeSelectionId?: string;
+        };
+        PlaceSuggestions: {
+            suggestions: components["schemas"]["PlaceSuggestion"][];
+        };
+        PlaceSuggestionSearch: {
+            query: string;
         };
         PriceComparisonPoint: {
             beerPriceKr: number;
@@ -1021,6 +1058,38 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    searchPlaceSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceSuggestionSearch"];
+            };
+        };
+        responses: {
+            /** @description Up to five suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlaceSuggestions"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            500: components["responses"]["InternalError"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };

@@ -1,3 +1,4 @@
+import { env } from '$env/dynamic/private';
 import { mapGeocodes } from '$lib/db/map-geocodes';
 import { listPublicReviews } from './reviews/queries';
 import { createMarkerLoader } from './map/markers';
@@ -10,7 +11,7 @@ import { invalidateRegionalReviewStatisticsCache } from './review-statistics';
 const service = createReviewMapService({
 	markers: createMarkerLoader(listPublicReviews, mapGeocodes),
 	geocodes: createGeocodeStore(mapGeocodes),
-	findCoordinates: createNominatimClient().findCoordinates,
+	findCoordinates: createNominatimClient({ searchUrl: env.NOMINATIM_SEARCH_URL }).findCoordinates,
 	onGeocodeResolved: invalidateRegionalReviewStatisticsCache
 });
 export const {

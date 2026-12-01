@@ -15,6 +15,7 @@ export type ApiRequestSchemaName = keyof Pick<
 	| 'ReviewUpdateRequest'
 	| 'PushDeviceRegistration'
 	| 'PushDeviceRemoval'
+	| 'PlaceSuggestionSearch'
 >;
 
 /** The contract in openapi/v1.yaml, inlined at build time. */
