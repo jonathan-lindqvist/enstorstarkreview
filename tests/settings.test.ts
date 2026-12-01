@@ -108,7 +108,10 @@ test('a settings consent choice dismisses the banner and survives client navigat
 	await page.getByRole('radio', { name: 'Avböj analyscookies' }).check();
 	await expect(page.getByRole('button', { name: 'Avböj', exact: true })).toHaveCount(0);
 	await page.getByRole('link', { name: 'FAQ', exact: true }).click();
-	await page.getByRole('link', { name: 'Inställningar', exact: true }).click();
+	await page
+		.getByRole('navigation', { name: 'Huvudmeny' })
+		.getByRole('link', { name: 'Inställningar', exact: true })
+		.click();
 	await expect(page.getByRole('radio', { name: 'Avböj analyscookies' })).toBeChecked();
 	await expect(page.getByRole('button', { name: 'Godkänn', exact: true })).toHaveCount(0);
 });

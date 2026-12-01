@@ -27,7 +27,7 @@ const walkToRating = async (page: Page, aspect = 3) => {
 	await expect(page.getByRole('list', { name: 'Steg', exact: true })).toBeVisible();
 	await page.locator('#image').setInputFiles(fixtureImagePath);
 	await nextWizardStep(page);
-	await page.getByRole('textbox', { name: 'Barens namn' }).fill(`Stämpelcykel ${aspect} ${runId}`);
+	await page.getByLabel('Barens namn', { exact: true }).fill(`Stämpelcykel ${aspect} ${runId}`);
 	await page.getByLabel('Adress').fill('Stämpelgatan 1');
 	await nextWizardStep(page);
 	await page.getByLabel('Pris för en stor stark').fill('65');
@@ -149,8 +149,9 @@ test('keeps decoded artwork in sync when the browser cannot cache mug responses'
 			}
 		}
 	} finally {
+		// A held image request can already be canceled by the browser when the test ends.
+		await page.unrouteAll({ behavior: 'ignoreErrors' });
 		release();
-		await page.unrouteAll({ behavior: 'wait' });
 	}
 });
 
