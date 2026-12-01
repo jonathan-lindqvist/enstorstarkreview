@@ -4,15 +4,14 @@
 	import VenueNameField from '../review-form/VenueNameField.svelte';
 	import { MAX_SHORT_TEXT, MAX_SLUG_LENGTH } from '$lib/constants';
 	import type { BarAttributeKey } from '$lib/types/bar-attributes';
-	import type { PlaceSuggestion } from '$lib/types/place-suggestion';
+	import type { PlaceSuggestion, VenueSelection } from '$lib/types/place-suggestion';
 
 	interface Props {
 		mode: 'create' | 'edit';
 		previewUrl: string;
 		barName: string;
 		address: string;
-		placeSelectionId: string | undefined;
-		venueSearchEnabled: boolean;
+		venueSelection: VenueSelection;
 		slug: string;
 		slugEdited: boolean;
 		attributes: BarAttributeKey[];
@@ -25,8 +24,7 @@
 		previewUrl,
 		barName = $bindable(),
 		address = $bindable(),
-		placeSelectionId = $bindable(),
-		venueSearchEnabled,
+		venueSelection = $bindable(),
 		slug = $bindable(),
 		slugEdited = $bindable(),
 		attributes = $bindable(),
@@ -38,11 +36,11 @@
 
 	function selectVenue(suggestion: PlaceSuggestion) {
 		address = suggestion.address;
-		placeSelectionId = suggestion.placeSelectionId;
+		venueSelection = suggestion;
 	}
 
 	function clearVenueSelection() {
-		placeSelectionId = undefined;
+		venueSelection = {};
 	}
 </script>
 
@@ -67,7 +65,6 @@
 		<div>
 			<label for="bar-name" class="field-label mb-2">Barens namn</label>
 			<VenueNameField
-				enabled={venueSearchEnabled}
 				inputClass="field min-h-14 text-xl font-semibold"
 				invalid={Boolean(problems['/bar-name'])}
 				describedBy={problems['/bar-name'] ? 'bar-name-error' : undefined}
@@ -102,8 +99,8 @@
 			{/if}
 		</div>
 	</div>
-	{#if placeSelectionId}
-		<input type="hidden" name="place-selection-id" value={placeSelectionId} />
+	{#if venueSelection.placeSelectionId}
+		<input type="hidden" name="place-selection-id" value={venueSelection.placeSelectionId} />
 	{/if}
 
 	<AttributeSelection bind:attributes />

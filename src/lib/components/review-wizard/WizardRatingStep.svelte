@@ -1,6 +1,7 @@
 <script lang="ts">
 	import NearbyReviewGuidance from '../NearbyReviewGuidance.svelte';
 	import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
+	import type { Coordinates } from '$lib/types/review-location';
 	import PriceValueHint from '../review-form/PriceValueHint.svelte';
 	import { REVIEW_RATING_METRICS } from '$lib/review-metadata';
 	import { ratingWord } from '$lib/review-wizard';
@@ -9,6 +10,7 @@
 
 	interface Props {
 		address: string;
+		selectedPosition?: Coordinates;
 		nearbyComparison?: NearbyReviewComparison;
 		ratings: ReviewRatingValues;
 		/** The aspect on screen. Without scripts every aspect shows. */
@@ -21,6 +23,7 @@
 
 	let {
 		address,
+		selectedPosition,
 		nearbyComparison,
 		ratings = $bindable(),
 		index = $bindable(),
@@ -133,7 +136,7 @@
 					<p id="{metric.key}-error" class="field-error mt-4 text-center">{error}</p>
 				{/if}
 				{#if metric.key === 'barhopPotential'}
-					<NearbyReviewGuidance {address} comparison={nearbyComparison} />
+					<NearbyReviewGuidance {address} {selectedPosition} comparison={nearbyComparison} />
 				{/if}
 			</fieldset>
 		{/each}

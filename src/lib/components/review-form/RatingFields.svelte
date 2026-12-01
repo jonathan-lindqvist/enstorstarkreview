@@ -3,12 +3,14 @@
 	import RatingGlass from '../RatingGlass.svelte';
 	import PriceValueHint from './PriceValueHint.svelte';
 	import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
+	import type { Coordinates } from '$lib/types/review-location';
 	import { REVIEW_RATING_METRICS } from '$lib/review-metadata';
 	import type { ReviewRatingKey, ReviewRatingValues } from '$lib/types/bar-review';
 	import type { PriceValueSuggestion } from '$lib/utils/price-value';
 	import { calculateOverallRating } from '$lib/utils/ratings';
 	interface Props {
 		address: string;
+		selectedPosition?: Coordinates;
 		nearbyComparison?: NearbyReviewComparison;
 		hasError: (field: string) => boolean;
 		getFieldErrorMessage: (field: string, fallback: string) => string;
@@ -18,6 +20,7 @@
 	}
 	let {
 		address,
+		selectedPosition,
 		nearbyComparison,
 		hasError,
 		getFieldErrorMessage,
@@ -73,7 +76,7 @@
 					<PriceValueHint suggestion={priceValueSuggestion} class="mt-1" />
 				{/if}
 				{#if metric.key === 'barhopPotential'}
-					<NearbyReviewGuidance {address} comparison={nearbyComparison} />
+					<NearbyReviewGuidance {address} {selectedPosition} comparison={nearbyComparison} />
 				{/if}
 			</div>
 		{/each}

@@ -4,7 +4,9 @@ const port = Number(process.env.PLAYWRIGHT_WEBHOOK_PORT ?? 4174);
 const server = createServer((request, response) => {
 	const url = new URL(request.url ?? '/', 'http://localhost');
 	if (url.pathname === '/photon') {
-		const matches = 'sökbaren'.startsWith(url.searchParams.get('q')?.toLowerCase() ?? '-');
+		const query = url.searchParams.get('q')?.toLowerCase() ?? '-';
+		const matches = 'sökbaren'.startsWith(query);
+		const latitude = query === 'sökbare' ? 57.701 : 57.699;
 		response.writeHead(200, { 'content-type': 'application/json' });
 		response.end(
 			JSON.stringify({
@@ -23,7 +25,7 @@ const server = createServer((request, response) => {
 									osm_key: 'amenity',
 									osm_value: 'bar'
 								},
-								geometry: { type: 'Point', coordinates: [11.953, 57.699] }
+								geometry: { type: 'Point', coordinates: [11.953, latitude] }
 							}
 						]
 					: []
