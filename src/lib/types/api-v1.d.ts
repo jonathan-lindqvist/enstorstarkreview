@@ -89,8 +89,8 @@ export interface paths {
         /**
          * Count reviewed bars near an address, for the barhop rating.
          * @description The same comparison as the web review form, beside the barhop rating. The center is the
-         *     saved position of another review with the same address (compared case-insensitively
-         *     after whitespace cleanup); the server never geocodes a new address and never accepts a
+         *     selected venue's verified position, when supplied, or a saved position for the same
+         *     normalized address. The server never geocodes a new address and never accepts a
          *     device location. Counts include drafts, so the endpoint requires a token. When editing,
          *     pass the review's slug as `exclude`: that review is left out of the counts, but its own
          *     saved address can still be the center. Distances are approximate, as the crow flies.
@@ -523,6 +523,11 @@ export interface components {
                 latitude: number;
                 longitude: number;
             };
+            /**
+             * @description Distinguishes suggestions that have the same name and address but different positions.
+             * @enum {string}
+             */
+            source?: "publishedReview" | "openStreetMap";
         };
         PlaceSuggestions: {
             suggestions: components["schemas"]["PlaceSuggestion"][];
@@ -655,7 +660,7 @@ export interface components {
             overallRating?: number;
             /**
              * Format: uuid
-             * @description Optional selection from place suggestions for a draft. An unavailable reference leaves the address eligible for lookup on publication.
+             * @description Optional place selection for the supplied address when creating or editing a review. An expired or mismatched reference leaves the existing position unchanged if the address still matches.
              */
             placeSelectionId?: string;
             ratings: components["schemas"]["RatingsInput"];
@@ -1050,6 +1055,8 @@ export interface operations {
                 address: string;
                 /** @description Slug of the review being edited. Give it at most once. */
                 exclude?: string;
+                /** @description Venue selection for this address. Give it at most once. Expired or mismatched references fall back to the saved address position. */
+                placeSelectionId?: string;
             };
             header?: never;
             path?: never;

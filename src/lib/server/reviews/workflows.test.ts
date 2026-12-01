@@ -73,6 +73,42 @@ describe('review write workflows', () => {
 		expect(deps.invalidatePublicViews).not.toHaveBeenCalled();
 	});
 
+	it.each(['published', undefined] as const)(
+		'corrects a public %s review position at the same address only with a valid selection',
+		async (publicationStatus) => {
+			const deps = dependencies();
+			const address = 'Järntorgsgatan 2, 413 30 Göteborg';
+			const oldPoint = { addressKey: address.toLowerCase(), latitude: 57.7, longitude: 11.95 };
+			const existing = createExistingReview({
+				location: address,
+				publicationStatus,
+				mapPosition: oldPoint
+			});
+			deps.findReview.mockResolvedValue(existing);
+			deps.uploadImage.mockResolvedValue({ ok: true, upload: null });
+			const data = createValidReviewForm({ address });
+			data.set('id', existing._id.toHexString());
+			const selectionId = '55e6d438-9981-4a56-bda8-01ad3ec2bd39';
+			data.set('place-selection-id', selectionId);
+			const newPoint = { ...oldPoint, latitude: 57.71 };
+			deps.loadPlaceSelection.mockResolvedValue(newPoint);
+
+			expect(await editReview(data, existing.slug, context, deps)).toMatchObject({ ok: true });
+			expect(deps.updateReview).toHaveBeenLastCalledWith(
+				existing._id,
+				expect.objectContaining({ mapPosition: newPoint }),
+				existing.updatedAt
+			);
+			expect(deps.invalidatePublicViews).toHaveBeenCalledOnce();
+
+			for (const position of [null, { ...newPoint, addressKey: 'en annan gata' }]) {
+				deps.loadPlaceSelection.mockResolvedValue(position);
+				expect(await editReview(data, existing.slug, context, deps)).toMatchObject({ ok: true });
+				expect(deps.updateReview.mock.lastCall?.[1]).not.toHaveProperty('mapPosition');
+			}
+		}
+	);
+
 	it('persists trusted upload dimensions on create and replacement, ignoring form dimensions', async () => {
 		const deps = dependencies();
 		const dimensions = { width: 1200, height: 800 };

@@ -216,6 +216,15 @@ test('place suggestions require bearer authentication and publish the chosen add
 			placeSelectionId: expect.any(String),
 			position: { latitude: 57.699, longitude: 11.953 }
 		});
+		const params = new URLSearchParams({
+			address: suggestion.address,
+			placeSelectionId: suggestion.placeSelectionId
+		});
+		const comparison = await request.get(`/api/v1/nearby-reviews?${params}`, { headers: auth });
+		expect(comparison.status()).toBe(200);
+		const nearby = await comparison.json();
+		expectSchema('NearbyReviews', nearby);
+		expect(nearby.addressKnown).toBe(true);
 		const published = await bars.findOne({ slug: legacySlug });
 		const recent = new Date(Date.now() + 60_000);
 		await reviewRequestRateLimits.updateOne(

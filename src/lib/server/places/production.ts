@@ -19,7 +19,7 @@ export const findPlaceSuggestions = (query: string) =>
 		saveSelections: savePlaceSelections,
 		loadPublished: (name) =>
 			listVisibleReviews({ title: literalReviewSearchPattern(name) }, false, {
-				projection: { _id: 0, title: 1, location: 1 },
+				projection: { _id: 0, title: 1, location: 1, mapPosition: 1 },
 				sort: { updatedAt: -1, _id: 1 },
 				limit: 10,
 				timeoutMS: 1_000

@@ -7,9 +7,9 @@ import { reviewFailure, reviewProblem, type ReviewWriteResult } from './workflow
 import type { BarReviewUpdate } from '$lib/types/bar-review';
 import { buildReviewFormData } from './form';
 import { buildReviewChangeLog } from './history';
-import { getReviewPublicationStatus, isDraftReview } from '$lib/server/review-publication';
+import { getReviewPublicationStatus } from '$lib/server/review-publication';
 import { normalizeMapAddress } from '$lib/utils/map-address';
-import { resolveDraftMapPosition } from './map-position';
+import { resolveSelectedMapPosition } from './map-position';
 import type { EditReviewContext, EditReviewDependencies } from './write-dependencies';
 
 const CONCURRENT_UPDATE_MESSAGE = 'Recensionen ändrades samtidigt. Ladda om sidan och försök igen.';
@@ -170,13 +170,15 @@ export const editReview = async (
 		update.imageDimensions = imageUpload.upload.dimensions;
 	}
 
-	const mapPosition = isDraftReview(existingBar)
-		? await resolveDraftMapPosition(
-				formData.address,
-				formData.placeSelectionId,
-				deps.loadPlaceSelection
-			)
-		: undefined;
+	const publicationStatus = getReviewPublicationStatus(existingBar);
+	const mapPosition =
+		publicationStatus === 'published' || publicationStatus === 'draft'
+			? await resolveSelectedMapPosition(
+					formData.address,
+					formData.placeSelectionId,
+					deps.loadPlaceSelection
+				)
+			: undefined;
 	if (mapPosition) update.mapPosition = mapPosition;
 	else if (
 		existingBar.mapPosition &&
@@ -233,7 +235,7 @@ export const editReview = async (
 		return reviewFailure(409, CONCURRENT_UPDATE_MESSAGE, '/', formData, 'concurrent_update');
 	}
 
-	if (getReviewPublicationStatus(existingBar) === 'published') {
+	if (publicationStatus === 'published') {
 		deps.invalidatePublicViews();
 	}
 

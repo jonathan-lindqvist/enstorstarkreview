@@ -6,7 +6,7 @@ import { isDuplicateSlugError } from './errors';
 import { reviewFailure, reviewProblem, type ReviewWriteResult } from './workflow-result';
 import { REVIEW_RATING_FIELD_NAMES } from '$lib/review-metadata';
 import type { ReviewEditorContext, CreateReviewDependencies } from './write-dependencies';
-import { resolveDraftMapPosition } from './map-position';
+import { resolveSelectedMapPosition } from './map-position';
 
 export const createDraftReview = async (
 	data: FormData,
@@ -99,7 +99,7 @@ export const createDraftReview = async (
 
 	const now = deps.now();
 	const reviewId = new ObjectId();
-	const mapPosition = await resolveDraftMapPosition(
+	const mapPosition = await resolveSelectedMapPosition(
 		formData.address,
 		formData.placeSelectionId,
 		deps.loadPlaceSelection

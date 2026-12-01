@@ -2,6 +2,11 @@ import { MAX_SHORT_TEXT } from '$lib/constants';
 import { apiHandler, jsonResponse, requireUser } from '$lib/server/api/http';
 import { toApiNearbyReviews } from '$lib/server/api/nearby-reviews';
 import { notFoundProblem, problem } from '$lib/server/api/problem';
+import { loadPlaceSelection } from '$lib/server/places/selections';
+import {
+	parsePlaceSelectionId,
+	resolveSelectedMapPosition
+} from '$lib/server/reviews/map-position';
 import { findActiveReviewIdBySlug } from '$lib/server/reviews/queries';
 import { loadNearbyReviewComparison } from '$lib/server/reviews/nearby-comparison';
 import { parseRouteSlug } from '$lib/server/reviews/route-slug';
@@ -16,10 +21,15 @@ export const GET = apiHandler(async (event) => {
 	const params = event.url.searchParams;
 	const addresses = params.getAll('address');
 	const excludes = params.getAll('exclude');
+	const selections = params.getAll('placeSelectionId');
 	if (addresses.length !== 1 || !addresses[0].trim() || addresses[0].length > MAX_SHORT_TEXT) {
 		return badRequest('Ange en adress på högst 300 tecken.');
 	}
 	if (excludes.length > 1) return badRequest('Ange högst en recension att utesluta.');
+	const selectionId = parsePlaceSelectionId(selections[0]);
+	if (selections.length > 1 || (selections.length === 1 && !selectionId)) {
+		return badRequest('Ogiltigt adressförslag.');
+	}
 
 	let excludeId;
 	if (excludes.length === 1) {
@@ -33,5 +43,6 @@ export const GET = apiHandler(async (event) => {
 	if (!comparison.available) {
 		return problem(503, 'service_unavailable', 'Jämförelsen kunde inte laddas just nu.');
 	}
-	return jsonResponse(toApiNearbyReviews(addresses[0], comparison));
+	const position = await resolveSelectedMapPosition(addresses[0], selectionId, loadPlaceSelection);
+	return jsonResponse(toApiNearbyReviews(addresses[0], comparison, position));
 });

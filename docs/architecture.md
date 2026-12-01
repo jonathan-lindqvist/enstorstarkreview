@@ -381,8 +381,10 @@ Native application code is unchanged.
 Authenticated create/edit loaders compose `server/reviews/nearby-comparison.ts`: active reviews are projected to ID, title, slug and address, enriched through the existing read-only coordinate loader, and serialized as minimal `types/nearby-reviews.ts` data.
 Address normalization is shared with the browser through `utils/map-address.ts`; the server map module reexports it for existing callers.
 Self-exclusion happens after obtaining the edited review's saved center.
+Other reviews keep their individual coordinates for the comparison, and conflicting points for one address are excluded from address-only center lookup.
 
 `NearbyReviewGuidance.svelte` is shared by both rating-control components.
+The nearby API and review writes resolve the opaque selection against the submitted address before using its coordinates.
 The pure `utils/nearby-reviews.ts` owns cumulative radius counts, coverage, distance/title ordering and nearest-five selection.
 Browser position is opt-in, memory-only, reset on address changes, and stopped on the first success/error and teardown.
 No new route or geocoding operation exists.

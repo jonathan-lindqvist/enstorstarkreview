@@ -53,14 +53,22 @@ describe('authenticated nearby comparison loader', () => {
 			reviews: []
 		});
 	});
-	it('uses the edited review as the center when reviews share an address', async () => {
+	it('keeps individual points at an ambiguous address and only uses the edited review as the saved center', async () => {
 		const otherPoint = { latitude: 59.3, longitude: 18 };
-		mocks.toArray.mockResolvedValueOnce([documents[0], { ...documents[1], location: 'Gatan 1' }]);
-		mocks.coordinates.mockResolvedValueOnce({
+		mocks.toArray.mockResolvedValue([documents[0], { ...documents[1], location: 'Gatan 1' }]);
+		mocks.coordinates.mockResolvedValue({
 			[id.toString()]: center,
 			[otherId.toString()]: otherPoint
 		});
 
+		const fromAddress = await loadNearbyReviewComparison();
+		expect(fromAddress.coordinatesByAddress).toEqual({});
+		expect(fromAddress).toMatchObject({
+			reviews: [
+				{ id: id.toString(), coordinates: center },
+				{ id: otherId.toString(), coordinates: otherPoint }
+			]
+		});
 		await expect(loadNearbyReviewComparison(id)).resolves.toMatchObject({
 			coordinatesByAddress: { 'gatan 1': center },
 			reviews: [{ id: otherId.toString(), coordinates: otherPoint }]

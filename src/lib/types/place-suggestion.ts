@@ -8,6 +8,7 @@ export interface VenueSelection {
 export interface PlaceSuggestion extends VenueSelection {
 	name: string;
 	address: string;
+	source?: 'publishedReview' | 'openStreetMap';
 }
 
 export type LocatedVenue = Coordinates & Pick<PlaceSuggestion, 'name' | 'address'>;
