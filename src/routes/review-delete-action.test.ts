@@ -24,7 +24,10 @@ vi.mock('$lib/server/review-images', () => ({
 vi.mock('$lib/server/review-statistics', () => ({
 	invalidatePublicReviewStatisticsCache: mocks.statistics
 }));
-vi.mock('$lib/server/review-map', () => ({ invalidatePublicReviewMapCache: mocks.map }));
+vi.mock('$lib/server/review-map', () => ({
+	invalidatePublicReviewMapCache: mocks.map,
+	preparePublishedReviewMapMarker: vi.fn()
+}));
 
 import { actions } from './[slug]/+page.server';
 

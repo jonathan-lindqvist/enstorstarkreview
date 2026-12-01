@@ -25,6 +25,8 @@ Home/detail distances and review guidance reuse saved coordinates through the re
 Missing coordinates can omit a marker without making the review invalid.
 
 On first publication, the verified point already stored on the review becomes visible.
+If a lookup is needed, the service queues the newly public address behind any active geocoding work.
+The stored review stays published if the lookup fails.
 
 ## Resolve one address
 
