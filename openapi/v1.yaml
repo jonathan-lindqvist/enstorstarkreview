@@ -1350,6 +1350,20 @@ components:
           type: string
           format: uuid
           description: Optional reference to a verified position. Valid for 24 hours and only for the associated address.
+        position:
+          type: object
+          additionalProperties: false
+          required: [latitude, longitude]
+          description: Preview coordinates for the associated placeSelectionId.
+          properties:
+            latitude:
+              type: number
+              minimum: -90
+              maximum: 90
+            longitude:
+              type: number
+              minimum: -180
+              maximum: 180
 
     ReviewFields:
       type: object

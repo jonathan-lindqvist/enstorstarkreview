@@ -50,7 +50,8 @@ Unlike the web action, it requires a current strong `If-Match`, with the same 42
 Unknown and already deleted reviews return 404.
 
 `POST /place-suggestions` requires a bearer token and accepts a bounded JSON body containing `query`.
-It returns up to five suggestions with `name`, `address` and, when available, a `placeSelectionId` valid for 24 hours.
+It returns up to five suggestions with `name` and `address`.
+When a verified point is available, the suggestion includes its preview coordinates as `position` and a `placeSelectionId` valid for 24 hours.
 Search uses published reviews and Photon's OpenStreetMap data, including venues outside Sweden.
 The quota is 30 searches per account per minute.
 Photon has a separate shared quota of two calls per second, so published matches can still be returned when it is exhausted.

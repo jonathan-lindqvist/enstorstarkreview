@@ -517,6 +517,11 @@ export interface components {
              * @description Optional reference to a verified position. Valid for 24 hours and only for the associated address.
              */
             placeSelectionId?: string;
+            /** @description Preview coordinates for the associated placeSelectionId. */
+            position?: {
+                latitude: number;
+                longitude: number;
+            };
         };
         PlaceSuggestions: {
             suggestions: components["schemas"]["PlaceSuggestion"][];

@@ -1,9 +1,7 @@
-import type { Coordinates } from '$lib/types/review-location';
+import type { LocatedVenue } from '$lib/types/place-suggestion';
 import { MAX_SHORT_TEXT } from '$lib/constants';
 import { isValidCoordinates } from '$lib/utils/review-distance';
 import { sanitizePlainText } from '$lib/utils/review-text';
-
-export type PhotonVenue = Coordinates & { name: string; address: string };
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 const VENUE_TAGS = new Set([
@@ -27,7 +25,7 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
 const text = (value: unknown): string =>
 	typeof value === 'string' ? sanitizePlainText(value) : '';
 
-const parseVenue = (value: unknown): PhotonVenue | null => {
+const parseVenue = (value: unknown): LocatedVenue | null => {
 	const feature = record(value);
 	const properties = record(feature?.properties);
 	const geometry = record(feature?.geometry);
@@ -87,7 +85,7 @@ const readFeatures = async (response: Response): Promise<unknown[]> => {
 
 export const createPhotonClient =
 	(fetchImplementation: typeof fetch = (...args) => fetch(...args), searchUrl = PHOTON_URL) =>
-	async (query: string): Promise<PhotonVenue[]> => {
+	async (query: string): Promise<LocatedVenue[]> => {
 		const url = new URL(searchUrl);
 		url.searchParams.set('q', query);
 		url.searchParams.set('lat', '57.7089');
