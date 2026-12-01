@@ -212,7 +212,8 @@ test('place suggestions require bearer authentication and keep published matches
 		expect(suggestion).toMatchObject({
 			name: 'Sökbaren',
 			address: 'Söktorget 28, 413 30 Göteborg',
-			placeSelectionId: expect.any(String)
+			placeSelectionId: expect.any(String),
+			position: { latitude: 57.699, longitude: 11.953 }
 		});
 		const published = await bars.findOne({ slug: legacySlug });
 		const recent = new Date(Date.now() + 60_000);

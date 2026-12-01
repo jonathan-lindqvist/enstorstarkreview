@@ -1,14 +1,13 @@
 import { MAX_SHORT_TEXT } from '$lib/constants';
-import type { PlaceSuggestion } from '$lib/types/place-suggestion';
+import type { LocatedVenue, PlaceSuggestion } from '$lib/types/place-suggestion';
 import { normalizeMapAddress } from '$lib/utils/map-address';
 import { sanitizePlainText } from '$lib/utils/review-text';
-import type { PhotonVenue } from './photon';
 import type { ReviewRequestRateLimitResult } from '$lib/server/review-request-rate-limit';
 
 interface SearchDependencies {
 	loadPublished(query: string): Promise<{ title: string; location: string }[]>;
-	findVenues(query: string): Promise<PhotonVenue[]>;
-	saveSelections(venues: PhotonVenue[]): Promise<PlaceSuggestion[]>;
+	findVenues(query: string): Promise<LocatedVenue[]>;
+	saveSelections(venues: LocatedVenue[]): Promise<PlaceSuggestion[]>;
 	consumeProviderQuota(): Promise<
 		Pick<ReviewRequestRateLimitResult, 'allowed' | 'retryAfterSeconds'>
 	>;

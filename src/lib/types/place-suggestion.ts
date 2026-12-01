@@ -1,10 +1,16 @@
 import type { Coordinates } from './review-location';
 
-export interface PlaceSuggestion {
+export interface VenueSelection {
+	placeSelectionId?: string;
+	position?: Coordinates;
+}
+
+export interface PlaceSuggestion extends VenueSelection {
 	name: string;
 	address: string;
-	placeSelectionId?: string;
 }
+
+export type LocatedVenue = Coordinates & Pick<PlaceSuggestion, 'name' | 'address'>;
 
 export interface VerifiedMapPosition extends Coordinates {
 	addressKey: string;

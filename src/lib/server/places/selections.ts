@@ -1,14 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import db from '$lib/db/db';
-import type { PlaceSuggestion, VerifiedMapPosition } from '$lib/types/place-suggestion';
+import type {
+	LocatedVenue,
+	PlaceSuggestion,
+	VerifiedMapPosition
+} from '$lib/types/place-suggestion';
 import { normalizeMapAddress } from '$lib/utils/map-address';
-import type { PhotonVenue } from './photon';
 
 type PlaceSelection = VerifiedMapPosition & { _id: string; expiresAt: Date };
 const selections = db.collection<PlaceSelection>('place_selections');
 const SELECTION_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
-export const savePlaceSelections = async (venues: PhotonVenue[]): Promise<PlaceSuggestion[]> => {
+export const savePlaceSelections = async (venues: LocatedVenue[]): Promise<PlaceSuggestion[]> => {
 	if (!venues.length) return [];
 	const expiresAt = new Date(Date.now() + SELECTION_LIFETIME_MS);
 	const rows = venues.map(({ address, latitude, longitude }) => ({
@@ -19,10 +22,11 @@ export const savePlaceSelections = async (venues: PhotonVenue[]): Promise<PlaceS
 		expiresAt
 	}));
 	await selections.insertMany(rows, { timeoutMS: 2_000 });
-	return venues.map(({ name, address }, index) => ({
+	return venues.map(({ name, address, latitude, longitude }, index) => ({
 		name,
 		address,
-		placeSelectionId: rows[index]._id
+		placeSelectionId: rows[index]._id,
+		position: { latitude, longitude }
 	}));
 };
 
