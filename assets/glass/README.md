@@ -1,16 +1,12 @@
-# Rating glass
+# Glass
 
-Blender source for the beer-mug rating icons.
-Run from this folder:
+Generates the glass SVGs for the logo and the rating glasses.
 
-```
-make render
-```
+- `make build` writes the glasses in `variants.mjs` and `logo.svg` to `output/`.
+- `make verify` checks the output against `SHA256SUMS`.
+- `make lock` updates `SHA256SUMS`.
 
-Renders `glass.blend` with Blender in Docker to `output/0.png` (empty) … `3.png` (full), the same names as `static/rating-glass/`, so the files can be copied over as they are:
+The font is Comic Relief, see [fonts/README.md](fonts/README.md).
 
-```
-cp output/*.png ../../static/rating-glass/
-```
-
-Optional: `SAMPLES=256 RESOLUTION=1024`.
+After a build, `node scripts/generate-images.js` from the repository root renders the web, iOS and Android images, and `node mobile/ios/scripts/android-icon.mjs` the Android launcher icons.
+The web and iOS use the SVGs as they are; Android, the social image and the favicon fallback get PNGs.
