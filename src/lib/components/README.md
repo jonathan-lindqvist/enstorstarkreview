@@ -29,8 +29,8 @@ The image picker owns its temporary object URLs and revokes them on replacement 
 The component supports edit mode, but no web route currently uses that mode.
 
 [RatingGlass.svelte](RatingGlass.svelte) shares the logo mug across cards, review detail and the wizard's overall-rating control.
-Its positive `rating` selects aligned transparent WebP artwork in `static/rating-glass/`; zero renders only its accessible label.
-`class` sets its display size, `sizes` describes that size for density selection, and `decorative` suppresses its accessible label when the containing badge or button already names the rating.
+Its positive `rating` selects aligned transparent SVG artwork in `static/rating-glass/`; zero renders only its accessible label.
+`class` sets its display size and `decorative` suppresses its accessible label when the containing badge or button already names the rating.
 Derivative generation and photo delivery are documented in the [SEO guide](../../../docs/seo.md#assets-photos-and-csp).
 Only positive ratings render a mug; zero retains a screen-reader description without an image.
 Individual overall scores are icon-only across cards, detail, map, history and editors.
@@ -52,11 +52,7 @@ Cards omit descriptions.
 `ReviewDescription` renders the full review and the wizard's text preview with the existing Markdown formatting.
 The detail mug is overlaid inside the photo's top-right corner, inset 12px and sized 64px on phones / 80px from `sm` upward.
 
-The artwork was edited with the built-in imagegen tool from `static/logo.png`.
-The shared prompt was to preserve the original mug, left handle, black contour, white keyline and illustrated style; remove all lettering, ribbon and background; reconstruct the obscured base; keep the same framing and actual alpha transparency.
-The four state prompts were: overflowing golden lager with cream foam (3), entirely empty clear glass with no beer or foam (0), then the empty glass filled to one-third (1) and three-quarters (2), with a thin internal head and no overflow.
-The empty version was derived from the overflowing master; both intermediate versions used those two references.
-The delivered PNGs share a 384 × 384 canvas and preserve room for the foam at every score.
+The mugs and the logo are generated from [assets/glass](../../../assets/glass/README.md).
 
 [ReviewImage.svelte](ReviewImage.svelte) starts with server-provided previews for stored photos.
 Callers supply layout sizes, and stored upload dimensions support crop-aware selection in the initial HTML.
