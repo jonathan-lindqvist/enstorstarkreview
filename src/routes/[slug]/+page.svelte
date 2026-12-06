@@ -138,7 +138,6 @@
 					/>
 					<RatingGlass
 						rating={data.bar.rating}
-						sizes="(min-width: 640px) 80px, 64px"
 						class="pointer-events-none absolute right-3 top-3 size-16 sm:size-20"
 					/>
 				</a>
