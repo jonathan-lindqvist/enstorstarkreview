@@ -39,3 +39,10 @@ test('the logo has no text or fonts, only outlines, and prefixed ids', () => {
 test('the logo renders the same bytes every time', () => {
 	assert.equal(renderLogo(fonts), renderLogo(fonts));
 });
+
+test('the sticker has no drop shadow and no backing between the title and the foam', () => {
+	const svg = renderLogo(fonts);
+	assert.doesNotMatch(svg, /logo-shadow|opacity=/);
+	const backing = svg.slice(svg.indexOf('class="logo-backing"'), svg.indexOf('class="glass-body"'));
+	assert.doesNotMatch(backing, / A\d/);
+});

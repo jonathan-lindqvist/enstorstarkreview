@@ -7,7 +7,6 @@ const ID = 'logo';
 const GLASS_AT = { x: 108, y: 100 };
 const BANNER_AT = { x: 48, y: 432, scale: 0.85 };
 const BACKING_WIDTH = 30;
-const SHADOW = { x: 2, y: 5, color: '#000', opacity: 0.16 };
 
 const TITLE = { text: 'En Stor Stark', size: 64, cx: 320, cy: 585, r: 460, tracking: 0.9 };
 // The banner's middle line, in canvas units, follows the curve of its face.
@@ -42,7 +41,7 @@ function arcGlyphs(font, { text, size, cx, cy, r, tracking }) {
 			`translate(${n(-half)} 0)`,
 			`scale(${fine(scale)} ${fine(-scale)})`
 		].join(' ');
-		return [{ transform, d: glyph.d, scale, angle }];
+		return [{ transform, d: glyph.d, scale }];
 	});
 }
 
@@ -54,22 +53,6 @@ const at = ({ x, y, scale }, lines) => [
 	...indent(lines),
 	'</g>'
 ];
-
-// Fills the gap between the title and the foam, so the sticker is one piece.
-function titleBridge(title, { cx, cy, r }) {
-	const point = (angle, radius) =>
-		`${n(cx + radius * Math.sin(angle))} ${n(cy - radius * Math.cos(angle))}`;
-	const first = title[1].angle;
-	const last = title.at(-2).angle;
-	const outer = r - 10;
-	const inner = r - 50;
-	return [
-		`M${point(first, outer)}`,
-		`A${outer} ${outer} 0 0 1 ${point(last, outer)}`,
-		`L${point(last, inner)}`,
-		`A${inner} ${inner} 0 0 0 ${point(first, inner)} Z`
-	].join(' ');
-}
 
 /**
  * @param {{ regular: ReturnType<import('./font.mjs').parseFont>, bold: ReturnType<import('./font.mjs').parseFont> }} fonts
@@ -89,14 +72,10 @@ export function renderLogo({ regular, bold }) {
 			`<path d="${BANNER_LEFT_TAIL}" stroke-width="${n(BACKING_WIDTH / BANNER_AT.scale)}"/>`,
 			`<path d="${BANNER_RIGHT_TAIL}" stroke-width="${n(BACKING_WIDTH / BANNER_AT.scale)}"/>`,
 			`<path d="${BANNER_FACE}" stroke-width="${n(BACKING_WIDTH / BANNER_AT.scale)}"/>`
-		]),
-		`<path d="${titleBridge(title, TITLE)}" stroke-width="${BACKING_WIDTH}"/>`
+		])
 	];
 
 	const lines = [
-		`<g class="logo-shadow" transform="translate(${SHADOW.x} ${SHADOW.y})" fill="${SHADOW.color}" stroke="${SHADOW.color}" stroke-linejoin="round" opacity="${SHADOW.opacity}">`,
-		...indent(sticker.map((line) => line.replaceAll(PAPER, SHADOW.color))),
-		'</g>',
 		`<g class="logo-backing" fill="${PAPER}" stroke="${PAPER}" stroke-linejoin="round">`,
 		...indent(sticker),
 		'</g>',

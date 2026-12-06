@@ -129,3 +129,12 @@ test('the glass has an oval rim, tapered panel lines and a solid foot under the 
 	assert.ok(middle[2] > outer[2], 'the middle panel ends lower, on the front of the floor');
 	assert.ok(ends[1][0] - ends[0][0] < ends[2][0] - ends[1][0], 'panels crowd towards the sides');
 });
+
+test('the beer has rising bubbles inside the liquid and the full foam has pores', () => {
+	const liquid = glassLayers({ fill: 0.5, id: 'g' }).liquid.join('\n');
+	const bubbles = liquid.slice(liquid.indexOf('url(#g-level)'));
+	assert.ok([...bubbles.matchAll(/<circle class="bubble"/g)].length >= 12);
+	const foam = glassLayers({ fill: 1, id: 'g' }).foamOverflow.join('\n');
+	assert.ok([...foam.matchAll(/<ellipse class="foam-pore"/g)].length >= 8);
+	assert.doesNotMatch(renderGlass({ fill: 0.5, id: 'g' }), /foam-pore/);
+});

@@ -34,6 +34,37 @@ const HEAD_BUMPS = [
 	-0.03
 ];
 const HEAD_LUMPS = [5, 3, 6, 4, 6, 3, 5, 4];
+// Small bubbles scattered by a fixed seed, thinning out towards the floor.
+const BUBBLES = (() => {
+	let seed = 7;
+	const random = () => {
+		seed = (seed * 16807) % 2147483647;
+		return seed / 2147483647;
+	};
+	return Array.from({ length: 46 }, () => [
+		n(118 + random() * 188),
+		n(132 + random() ** 1.7 * 268),
+		n(0.9 + random() * 1.4)
+	]);
+})();
+const BUBBLE = '#ffd98a';
+// Pores in the overflowing foam as [x, y, rx, ry].
+const FOAM_PORES = [
+	[124, 116, 4, 3],
+	[146, 100, 3, 2.5],
+	[172, 121, 5, 3.5],
+	[204, 92, 3.5, 3],
+	[231, 114, 4.5, 3],
+	[262, 92, 3, 2.5],
+	[291, 113, 5, 3.5],
+	[313, 96, 3, 2.5],
+	[248, 132, 3, 2],
+	[180, 182, 3.5, 3],
+	[171, 236, 3, 2.5],
+	[238, 158, 3, 2.5],
+	[205, 199, 2.5, 2]
+];
+const FOAM_PORE = '#f4dc9e';
 const FOAM_SIDE = '#fbe3a0';
 const FOAM_SHADE = '#f2d58c';
 const FOAM_TOP = '#fffaea';
@@ -143,7 +174,11 @@ function liquid(id) {
 	return group(`class="liquid" clip-path="url(#${id}-interior)"`, [
 		...group(`clip-path="url(#${id}-level)"`, [
 			`<path d="${GLASS_SHAPE}" fill="${BEER}"/>`,
-			`<path d="M115 132 L143 141 V408 Q143 431 171 445 Q115 436 115 415 Z" fill="${BEER_SHADE}"/>`
+			`<path d="M115 132 L143 141 V408 Q143 431 171 445 Q115 436 115 415 Z" fill="${BEER_SHADE}"/>`,
+			...group(
+				`class="bubbles" fill="${BUBBLE}"`,
+				BUBBLES.map(([x, y, r]) => `<circle class="bubble" cx="${x}" cy="${y}" r="${r}"/>`)
+			)
 		])
 	]);
 }
@@ -215,6 +250,12 @@ function foamBacking() {
 function foamOverflow() {
 	return group(`class="foam-overflow" stroke="${INK}" stroke-width="9" stroke-linejoin="round"`, [
 		`<path d="${FOAM_SHAPE}" fill="${FOAM}"/>`,
+		...group(
+			`class="foam-pores" fill="${FOAM_PORE}" stroke="none"`,
+			FOAM_PORES.map(
+				([x, y, rx, ry]) => `<ellipse class="foam-pore" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`
+			)
+		),
 		'<path d="M112 92 C125 67 153 62 180 72 M193 66 C211 48 247 45 265 60" fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round"/>'
 	]);
 }
