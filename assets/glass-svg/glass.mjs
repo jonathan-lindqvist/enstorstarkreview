@@ -3,7 +3,7 @@
 const WIDTH = 360;
 const HEIGHT = 480;
 
-const LIQUID = { x: 110, top: 114, width: 204, bottom: 453 };
+const LIQUID = { x: 110, top: 114, width: 204, bottom: 416 };
 
 const INK = '#191411';
 const PAPER = '#fffdf8';
@@ -19,8 +19,9 @@ const GLASS_SHAPE =
 const RIM_FRONT = 'M106 117 C108 136 316 138 318 116';
 const RIM_INSIDE = 'M120 116 C121 107 304 105 305 115 C305 126 121 128 120 116 Z';
 const RIM_INSIDE_FILL = '#efe8d9';
-const BASE_TOP = 'M114 398 Q212 420 310 398';
-const BASE_FRONT = 'M110 415 Q212 439 314 415';
+// The liquid sits on a curved floor; the solid glass foot is below it.
+const FLOOR = { side: 405, middle: 416 };
+const FOOT = 'M118 412 Q212 434 306 412 Q306 438 212 444 Q118 438 118 412 Z';
 const PANELS = [
 	{ x: 136, top: 140, bottom: 396, bow: -3, width: 3 },
 	{ x: 174, top: 136, bottom: 398, bow: -1, width: 3 },
@@ -92,10 +93,23 @@ function panelPath({ x, top, bottom, bow, width }) {
 	].join(' ');
 }
 
+// The front of the floor ellipse, from the right wall back to the left.
+function floorEdge() {
+	const { side, middle } = FLOOR;
+	return `V${side} Q212 ${2 * middle - side} ${LIQUID.x} ${side}`;
+}
+
+// A tapered line along the floor, like the panels.
+function floorPath() {
+	const { side, middle } = FLOOR;
+	const control = 2 * middle - side;
+	return `M114 ${side} Q212 ${control - 4} 310 ${side} Q212 ${control + 4} 114 ${side} Z`;
+}
+
 function details() {
 	return group(`class="glass-details" fill="none" stroke="${INK}" stroke-linecap="round"`, [
-		`<path class="base" d="${BASE_TOP}" stroke-width="4"/>`,
-		`<path class="base" d="${BASE_FRONT}" stroke-width="7"/>`,
+		`<path class="foot" d="${FOOT}" fill="${RIM_INSIDE_FILL}" stroke="none"/>`,
+		`<path class="floor" d="${floorPath()}" fill="${INK}" stroke="none"/>`,
 		`<path class="rim" d="${RIM_FRONT}" stroke-width="7"/>`,
 		`<path class="rim-inside" d="${RIM_INSIDE}" fill="${RIM_INSIDE_FILL}" stroke-width="4"/>`,
 		...PANELS.map(
@@ -209,7 +223,7 @@ function defs(fill, id) {
 			`  <path d="${GLASS_SHAPE}"/>`,
 			'</clipPath>',
 			`<clipPath id="${id}-level">`,
-			`  <rect x="${n(LIQUID.x)}" y="${n(top)}" width="${n(LIQUID.width)}" height="${n(LIQUID.bottom - top)}"/>`,
+			`  <path d="M${n(LIQUID.x)} ${n(top)} H${n(LIQUID.x + LIQUID.width)} ${floorEdge()} Z"/>`,
 			'</clipPath>',
 			...(fill < 1 ? foamDefs(id) : [])
 		]),

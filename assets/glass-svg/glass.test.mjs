@@ -35,15 +35,16 @@ test('a full glass has the overflowing foam and its backing instead of a head', 
 	assert.doesNotMatch(svg, /class="foam-head"/);
 });
 
-test('the liquid rises from the glass bottom in proportion to the fill', () => {
+test('the liquid rises from the curved glass floor in proportion to the fill', () => {
 	assert.match(
 		renderGlass({ fill: 1, id: 'g' }),
-		/<rect x="110" y="114" width="204" height="339"\/>/
+		/<path d="M110 114 H314 V405 Q212 427 110 405 Z"\/>/
 	);
 	assert.match(
 		renderGlass({ fill: 0.5, id: 'g' }),
-		/<rect x="110" y="283.5" width="204" height="169.5"\/>/
+		/<path d="M110 265 H314 V405 Q212 427 110 405 Z"\/>/
 	);
+	assert.match(renderGlass({ fill: 0, id: 'g' }), /class="floor"/);
 });
 
 test('every id is prefixed, so several glasses can share one HTML page', () => {
@@ -71,7 +72,7 @@ test('the foam head is one shape that only moves with the liquid surface', () =>
 			.foamHead.join('\n')
 			.replace(/translate\(0 [\d.]+\)/, 'translate(0 Y)');
 	assert.equal(shape(0.2), shape(0.8));
-	assert.match(glassLayers({ fill: 0.5, id: 'g' }).foamHead.join(''), /translate\(0 283.5\)/);
+	assert.match(glassLayers({ fill: 0.5, id: 'g' }).foamHead.join(''), /translate\(0 265\)/);
 });
 
 test('the handle stays clear until the glass is full, then gets the original beer tint', () => {
@@ -110,12 +111,14 @@ test('the foam head is seen in perspective like the rim, without an ink outline'
 	assert.match(defs, /<clipPath id="g-foam-top">/);
 });
 
-test('the glass has an oval rim, tapered panel lines and a heavy base', () => {
+test('the glass has an oval rim, tapered panel lines and a solid foot under the floor', () => {
 	const details = glassLayers({ fill: 0.5, id: 'g' }).details.join('\n');
 	assert.match(details, /class="rim"/);
 	assert.match(details, /class="rim-inside"[^>]*fill="#efe8d9"/);
 	assert.equal([...details.matchAll(/class="panel"/g)].length, 5);
 	assert.match(details, /class="panel"[^>]*fill="#191411"/);
-	assert.equal([...details.matchAll(/class="base"/g)].length, 2);
+	assert.match(details, /class="foot"[^>]*fill="#efe8d9"/);
+	assert.match(details, /class="floor"[^>]*fill="#191411"/);
+	assert.doesNotMatch(details, /class="base"/);
 	assert.doesNotMatch(details, /M155 306 V396/);
 });
