@@ -20,10 +20,11 @@ const admitted = (job, eventName, draft) => {
 	);
 };
 
-test('mobile checks run for app and contract changes on PRs to main and on main', () => {
+test('mobile checks run for app and contract changes on any PR, stacked ones too, and on main', () => {
+	assert.equal(workflow.on.pull_request.branches, undefined);
+	assert.deepEqual(workflow.on.push.branches, ['main']);
 	for (const eventName of ['pull_request', 'push']) {
 		const trigger = workflow.on[eventName];
-		assert.deepEqual(trigger.branches, ['main'], eventName);
 		for (const path of ['mobile/**', 'openapi/**', '.github/workflows/mobile.yml']) {
 			assert.ok(trigger.paths.includes(path), `${eventName}: ${path}`);
 		}

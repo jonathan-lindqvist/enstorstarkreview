@@ -12,7 +12,7 @@ const jobs = Object.entries(workflow.jobs);
 
 const triggered = (eventName, action, branch = 'main') => {
 	const trigger = workflow.on[eventName];
-	if (!trigger || !trigger.branches.includes(branch)) return false;
+	if (!trigger || (trigger.branches && !trigger.branches.includes(branch))) return false;
 	return (
 		eventName !== 'pull_request' ||
 		(trigger.types ?? ['opened', 'synchronize', 'reopened']).includes(action)
@@ -70,10 +70,9 @@ test('conversion back to draft cancels the previous run without starting jobs', 
 	assert.equal(group(false), group(true));
 });
 
-test('main pushes still run all jobs without a PR payload; other branches do not trigger', () => {
+test('main pushes still run all jobs without a PR payload; pushes to other branches do not', () => {
 	assert.equal(triggered('push'), true);
 	assert.equal(triggered('push', undefined, 'feature'), false);
-	assert.equal(triggered('pull_request', 'opened', 'feature'), false);
 	for (const [name, job] of jobs) assert.equal(admitted(job, 'push'), true, name);
 });
 
@@ -116,4 +115,10 @@ test('make ci on GitHub can cache the CI image in the Actions cache', () => {
 	);
 	assert.ok(buildx >= 0 && buildx < makeCi, 'buildx is set up before make ci');
 	assert.ok(runtime >= 0 && runtime < makeCi, 'the cache token is exported before make ci');
+});
+
+test('CI runs on pull requests stacked on other branches, but pushes only on main', () => {
+	assert.equal(triggered('pull_request', 'opened', 'glass/generator'), true);
+	assert.equal(triggered('push', undefined, 'glass/generator'), false);
+	assert.equal(triggered('push', undefined, 'main'), true);
 });
