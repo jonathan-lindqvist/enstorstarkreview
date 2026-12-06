@@ -1,4 +1,3 @@
-// Runs in the pinned Node image: make test
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { glassLayers, renderGlass } from './glass.mjs';
@@ -99,11 +98,16 @@ test('the ink details belong to the glass and are drawn over the foam head', () 
 	assert.ok(order.indexOf('details') < order.indexOf('outline'));
 });
 
-test('the foam head is soft cream without an ink outline, shaded where it meets the beer', () => {
+test('the foam head is seen in perspective like the rim, without an ink outline', () => {
 	const head = glassLayers({ fill: 0.5, id: 'g' }).foamHead.join('\n');
 	assert.doesNotMatch(head, /#191411/);
-	assert.match(head, /fill="#fff0bf"/);
-	assert.match(head, /fill="#f2d58c"/);
+	assert.match(head, /class="foam-side" d="[^"]+" fill="#fbe3a0"/);
+	assert.match(head, /class="foam-band" d="[^"]+" fill="#f2d58c" clip-path="url\(#g-foam-band\)"/);
+	assert.match(head, /class="foam-top" d="[^"]+" fill="#fffaea"/);
+	assert.match(head, /class="foam-top-shade" [^>]*clip-path="url\(#g-foam-top\)"/);
+	const defs = glassLayers({ fill: 0.5, id: 'g' }).defs.join('\n');
+	assert.match(defs, /<clipPath id="g-foam-band">/);
+	assert.match(defs, /<clipPath id="g-foam-top">/);
 });
 
 test('the glass has an oval rim, tapered panel lines and a heavy base', () => {

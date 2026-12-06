@@ -1,5 +1,4 @@
 IMAGE = enstorstark-glass-svg
-# No network, read-only sources, the host user and a fixed environment: the build sees nothing else.
 RUN = docker run --rm --network none --user $(shell id -u):$(shell id -g) \
 	-v '$(CURDIR)':/src:ro -v '$(CURDIR)/output':/out $(IMAGE)
 

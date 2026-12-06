@@ -1,13 +1,11 @@
-// Runs inside the pinned Node image (see Makefile): node build.mjs <out_dir>
-// Writes one SVG per variant and SHA256SUMS, which hashes the inputs and every output.
-// Hashing the inputs too means a source change without `make lock` fails `make verify`.
+// node build.mjs <out_dir>
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderGlass } from './glass.mjs';
 import { variants } from './variants.mjs';
 
-// Every file that can change the output. Add new sources here.
+// Hashed into SHA256SUMS.
 const INPUTS = [
 	'Dockerfile',
 	'build.mjs',

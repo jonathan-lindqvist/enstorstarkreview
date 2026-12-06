@@ -1,14 +1,8 @@
-// The glass drawing. Pure: the same options always give the same bytes.
-// reference/glass-full.svg is the original drawing; the handle and foam still come from it.
-// The glass layers never depend on the fill, so every fill level has exactly the same glass.
-// - Format computed numbers with `n()`, so floating point never leaks into the output.
-// - No text or fonts, no dates, no randomness, no environment lookups.
-// - Prefix every id with the caller's `id`, so several glasses can share one HTML page.
+// The glass drawing. The glass layers never depend on the fill.
 
 const WIDTH = 360;
 const HEIGHT = 480;
 
-// The liquid fills this box from the bottom; at fill 1 it reaches the rim.
 const LIQUID = { x: 110, top: 114, width: 204, bottom: 453 };
 
 const INK = '#191411';
@@ -20,17 +14,13 @@ const BEER_THROUGH_GLASS = '#ffe1a0';
 
 const HANDLE_SHAPE =
 	'M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z';
-// A rustic paneled mug: a slightly uneven oval rim with a lip, straight sides and a rounded foot.
 const GLASS_SHAPE =
 	'M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z';
 const RIM_FRONT = 'M106 117 C108 136 316 138 318 116';
-// The inner edge of the rim, which shows how thick the glass is; filled as the shaded opening.
 const RIM_INSIDE = 'M120 116 C121 107 304 105 305 115 C305 126 121 128 120 116 Z';
 const RIM_INSIDE_FILL = '#efe8d9';
-// The heavy glass foot: its top edge and its front edge.
 const BASE_TOP = 'M114 398 Q212 420 310 398';
 const BASE_FRONT = 'M110 415 Q212 439 314 415';
-// Tapered panel lines, bowing outward towards the sides.
 const PANELS = [
 	{ x: 136, top: 140, bottom: 396, bow: -3, width: 3 },
 	{ x: 174, top: 136, bottom: 398, bow: -1, width: 3 },
@@ -41,15 +31,18 @@ const PANELS = [
 const FOAM_SHAPE =
 	'M107 137 C91 132 89 114 96 99 C96 68 129 38 181 57 C211 27 255 27 281 55 C309 47 331 65 328 95 C338 108 335 125 322 133 C312 139 291 136 277 139 C263 142 267 153 268 162 C271 179 254 192 240 182 C228 173 218 168 215 178 C213 184 223 188 224 202 C225 209 220 213 213 213 C198 214 200 239 195 251 C191 267 180 275 168 266 C155 258 158 235 157 218 L155 161 C154 143 141 146 107 137 Z';
 
-// The foam head for partial fills, drawn with y 0 at the liquid surface and moved there whole.
-// Soft cream with round tops and no ink outline, and a darker band where it meets the beer.
-// It overhangs the glass sides, and the interior clip trims it.
-const HEAD_SHAPE =
-	'M100 28 L100 0 C110 -14 132 -16 142 -4 C152 -18 180 -18 190 -4 C200 -16 226 -16 236 -4 C246 -18 274 -18 284 -4 C294 -14 316 -14 324 0 L324 28 Z';
-const HEAD_SHADE = 'M100 18 C150 24 180 14 212 20 C250 26 280 14 324 18 L324 30 L100 30 Z';
+// Partial-fill foam in perspective like the rim, y 0 at the front of the liquid surface.
+const HEAD = { cx: 212, rx: 104, ry: 17, height: 14, band: 6 };
+const HEAD_BUMPS = [
+	0.02, -0.03, 0.03, -0.02, 0.04, -0.03, 0.02, -0.04, 0.03, -0.02, 0.03, -0.03, 0.02, -0.02, 0.04,
+	-0.03
+];
+const HEAD_LUMPS = [5, 3, 6, 4, 6, 3, 5, 4];
+const FOAM_SIDE = '#fbe3a0';
 const FOAM_SHADE = '#f2d58c';
+const FOAM_TOP = '#fffaea';
+const FOAM_TOP_SHADE = '#f6e2a6';
 
-/** Rounds to two decimals and drops trailing zeros and negative zero. */
 export function n(value) {
 	const rounded = Math.round(value * 100) / 100;
 	return String(Object.is(rounded, -0) ? 0 : rounded);
@@ -62,7 +55,6 @@ const group = (attributes, children) => [
 ];
 const indent = (lines) => lines.map((line) => `  ${line}`);
 
-/** The sticker-style white outline behind the glass. */
 function backing() {
 	return group(
 		`class="glass-backing" fill="${PAPER}" stroke="${PAPER}" stroke-width="27" stroke-linejoin="round"`,
@@ -70,12 +62,10 @@ function backing() {
 	);
 }
 
-/** The handle as clear glass; the beer tint goes on top of it, the outline over both. */
 function handle() {
 	return [`<path class="handle" d="${HANDLE_SHAPE}" fill="${PAPER}"/>`];
 }
 
-/** The beer seen through the handle: the whole handle is tinted only when the glass is full. */
 function handleTint() {
 	return [`<path class="handle-tint" d="${HANDLE_SHAPE}" fill="${BEER_THROUGH_GLASS}"/>`];
 }
@@ -86,15 +76,10 @@ function handleFront() {
 	];
 }
 
-/** The empty inside of the glass, drawn under the liquid. */
 function body() {
 	return [`<path class="glass-body" d="${GLASS_SHAPE}" fill="${PAPER}"/>`];
 }
 
-/**
- * A tapered brush stroke: a lens from (x, top) to (x, bottom), `width` at its widest,
- * bowing sideways by `bow` so the panels curve with the glass.
- */
 function panelPath({ x, top, bottom, bow, width }) {
 	const y1 = top + (bottom - top) / 3;
 	const y2 = top + ((bottom - top) * 2) / 3;
@@ -107,7 +92,6 @@ function panelPath({ x, top, bottom, bow, width }) {
 	].join(' ');
 }
 
-/** The rim, panels and heavy base: drawn over the liquid and the foam head, as part of the glass. */
 function details() {
 	return group(`class="glass-details" fill="none" stroke="${INK}" stroke-linecap="round"`, [
 		`<path class="base" d="${BASE_TOP}" stroke-width="4"/>`,
@@ -126,7 +110,6 @@ function outline() {
 	];
 }
 
-/** The white glint on the handle, only on a full glass. The panels replace the glass's glint. */
 function shine() {
 	return [
 		'<path class="shine" d="M100 178 C63 173 45 197 44 252 C43 304 49 335 60 345" fill="none" stroke="#fff9dc" stroke-width="6" stroke-linecap="round"/>'
@@ -146,13 +129,61 @@ function liquid(id) {
 	]);
 }
 
+// An uneven ellipse through quadratic curves, like the rim.
+function foamTop() {
+	const { cx, rx, ry, height } = HEAD;
+	const points = HEAD_BUMPS.map((bump, i) => {
+		const a = (i / HEAD_BUMPS.length) * 2 * Math.PI;
+		return [cx + Math.cos(a) * rx * (1 + bump / 3), -height + Math.sin(a) * ry * (1 + bump * 2)];
+	});
+	const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+	const start = mid(points.at(-1), points[0]);
+	const curves = points.map((p, i) => {
+		const m = mid(p, points[(i + 1) % points.length]);
+		return `Q${n(p[0])} ${n(p[1])} ${n(m[0])} ${n(m[1])}`;
+	});
+	return `M${n(start[0])} ${n(start[1])} ${curves.join(' ')} Z`;
+}
+
+// The lumpy front half of the ellipse at depth y, left to right.
+function frontEdge(y) {
+	const { cx, rx, ry } = HEAD;
+	const at = (t, lift = 0) => {
+		const a = Math.PI - t * Math.PI;
+		return `${n(cx + Math.cos(a) * rx)} ${n(y + Math.sin(a) * ry + lift)}`;
+	};
+	const k = HEAD_LUMPS.length;
+	const curves = HEAD_LUMPS.map((lump, i) => `Q${at((i + 0.5) / k, lump)} ${at((i + 1) / k)}`);
+	return `M${at(0)} ${curves.join(' ')}`;
+}
+
+function foamSide() {
+	const { cx, rx, height } = HEAD;
+	return `M${cx - rx} ${-height} L${frontEdge(0).slice(1)} L${cx + rx} ${-height} Z`;
+}
+
 function foamHead(fill, id) {
+	const { cx, rx, ry, height } = HEAD;
 	return group(`class="foam-head" clip-path="url(#${id}-interior)"`, [
 		...group(`transform="translate(0 ${n(liquidTop(fill))})"`, [
-			`<path d="${HEAD_SHAPE}" fill="${FOAM}"/>`,
-			`<path d="${HEAD_SHADE}" fill="${FOAM_SHADE}"/>`
+			`<path class="foam-side" d="${foamSide()}" fill="${FOAM_SIDE}"/>`,
+			`<path class="foam-band" d="${foamSide()}" fill="${FOAM_SHADE}" clip-path="url(#${id}-foam-band)"/>`,
+			`<path class="foam-top" d="${foamTop()}" fill="${FOAM_TOP}"/>`,
+			`<ellipse class="foam-top-shade" cx="${cx}" cy="${n(-height - ry * 0.9)}" rx="${n(rx * 1.2)}" ry="${ry}" fill="${FOAM_TOP_SHADE}" clip-path="url(#${id}-foam-top)"/>`
 		])
 	]);
+}
+
+function foamDefs(id) {
+	const { cx, rx, band } = HEAD;
+	return [
+		`<clipPath id="${id}-foam-band">`,
+		`  <path d="${frontEdge(-band)} L${cx + rx + 10} 40 L${cx - rx - 10} 40 Z"/>`,
+		'</clipPath>',
+		`<clipPath id="${id}-foam-top">`,
+		`  <path d="${foamTop()}"/>`,
+		'</clipPath>'
+	];
 }
 
 function foamBacking() {
@@ -179,7 +210,8 @@ function defs(fill, id) {
 			'</clipPath>',
 			`<clipPath id="${id}-level">`,
 			`  <rect x="${n(LIQUID.x)}" y="${n(top)}" width="${n(LIQUID.width)}" height="${n(LIQUID.bottom - top)}"/>`,
-			'</clipPath>'
+			'</clipPath>',
+			...(fill < 1 ? foamDefs(id) : [])
 		]),
 		'</defs>'
 	];
@@ -191,11 +223,7 @@ function check({ fill, id }) {
 		throw new TypeError(`id must match [a-z][a-z0-9-]*, got ${id}`);
 }
 
-/**
- * Every layer, bottom to top, as lines of SVG. Empty layers are empty arrays.
- * The glass layers (backing, handle, handleFront, body, details, outline) are the same at every fill.
- * @param {{ fill: number, id: string }} options fill 0-1; id prefixes every SVG id
- */
+// Layers bottom to top; empty layers are [].
 export function glassLayers({ fill, id }) {
 	check({ fill, id });
 	const full = fill === 1;
@@ -216,10 +244,6 @@ export function glassLayers({ fill, id }) {
 	};
 }
 
-/**
- * @param {{ fill: number, id: string }} options
- * @returns {string} A complete SVG document ending in a newline.
- */
 export function renderGlass(options) {
 	const layers = glassLayers(options);
 	const lines = Object.values(layers).flat();
