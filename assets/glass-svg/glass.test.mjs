@@ -1,0 +1,82 @@
+// Runs in the pinned Node image: make test
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { glassLayers, renderGlass } from './glass.mjs';
+
+const fills = [0, 0.1, 1 / 3, 0.5, 2 / 3, 0.99, 1];
+
+test('the glass geometry is byte-identical at every fill level', () => {
+	const [first, ...rest] = fills.map((fill) => glassLayers({ fill, id: 'g' }));
+	for (const layers of rest) {
+		assert.deepEqual(layers.backing, first.backing);
+		assert.deepEqual(layers.handle, first.handle);
+		assert.deepEqual(layers.handleFront, first.handleFront);
+		assert.deepEqual(layers.body, first.body);
+		assert.deepEqual(layers.front, first.front);
+	}
+});
+
+test('an empty glass has no liquid and no foam', () => {
+	const svg = renderGlass({ fill: 0, id: 'g' });
+	assert.doesNotMatch(svg, /class="(liquid|foam-head|foam-overflow|foam-backing)"/);
+});
+
+test('a partly filled glass has a foam head on the liquid but no overflowing foam', () => {
+	const svg = renderGlass({ fill: 0.5, id: 'g' });
+	assert.match(svg, /class="liquid"/);
+	assert.match(svg, /class="foam-head"/);
+	assert.doesNotMatch(svg, /class="(foam-overflow|foam-backing)"/);
+});
+
+test('a full glass has the overflowing foam and its backing instead of a head', () => {
+	const svg = renderGlass({ fill: 1, id: 'g' });
+	assert.match(svg, /class="foam-overflow"/);
+	assert.match(svg, /class="foam-backing"/);
+	assert.doesNotMatch(svg, /class="foam-head"/);
+});
+
+test('the liquid rises from the glass bottom in proportion to the fill', () => {
+	assert.match(
+		renderGlass({ fill: 1, id: 'g' }),
+		/<rect x="110" y="114" width="204" height="339"\/>/
+	);
+	assert.match(
+		renderGlass({ fill: 0.5, id: 'g' }),
+		/<rect x="110" y="283.5" width="204" height="169.5"\/>/
+	);
+});
+
+test('every id is prefixed, so several glasses can share one HTML page', () => {
+	const svg = renderGlass({ fill: 0.5, id: 'rating-2' });
+	const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
+	assert.ok(ids.length > 0);
+	for (const id of ids) assert.ok(id.startsWith('rating-2-'), id);
+	for (const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), ref);
+});
+
+test('rendering is deterministic', () => {
+	assert.equal(renderGlass({ fill: 2 / 3, id: 'g' }), renderGlass({ fill: 2 / 3, id: 'g' }));
+});
+
+test('fill outside 0-1 and unsafe ids are rejected', () => {
+	for (const fill of [-0.1, 1.1, Number.NaN]) {
+		assert.throws(() => renderGlass({ fill, id: 'g' }), RangeError);
+	}
+	assert.throws(() => renderGlass({ fill: 1, id: 'a"b' }), TypeError);
+});
+
+test('the foam head is one shape that only moves with the liquid surface', () => {
+	const shape = (fill) =>
+		glassLayers({ fill, id: 'g' })
+			.foamHead.join('\n')
+			.replace(/translate\(0 [\d.]+\)/, 'translate(0 Y)');
+	assert.equal(shape(0.2), shape(0.8));
+	assert.match(glassLayers({ fill: 0.5, id: 'g' }).foamHead.join(''), /translate\(0 283.5\)/);
+});
+
+test('the handle stays clear until the glass is full, then gets the original beer tint', () => {
+	const tint = (fill) => glassLayers({ fill, id: 'g' }).handleTint.join('\n');
+	for (const fill of [0, 0.1, 0.5, 0.99]) assert.equal(tint(fill), '', `fill ${fill}`);
+	assert.doesNotMatch(glassLayers({ fill: 0.5, id: 'g' }).handle.join(''), /#ffe1a0/);
+	assert.match(tint(1), /<path class="handle-tint" d="M118 165 [^"]+" fill="#ffe1a0"\/>/);
+});

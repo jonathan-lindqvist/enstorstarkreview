@@ -1,0 +1,2 @@
+# The image only needs Node; sources are mounted read-only at run time.
+*
