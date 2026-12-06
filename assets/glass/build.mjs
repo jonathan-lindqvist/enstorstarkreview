@@ -50,4 +50,4 @@ writeFileSync(join(outDir, 'logo.svg'), logo);
 sums.push(`${sha256(logo)}  output/logo.svg`);
 
 writeFileSync(join(outDir, 'SHA256SUMS'), sums.join('\n') + '\n');
-console.log(`glass-svg: wrote ${variants.length} SVGs to ${outDir}`);
+console.log(`glass: wrote ${variants.length} SVGs to ${outDir}`);

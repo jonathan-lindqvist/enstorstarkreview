@@ -1,2 +1,2 @@
-# The image only needs Blender; files are mounted at run time.
+# The image only needs Node; sources are mounted read-only at run time.
 *

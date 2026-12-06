@@ -1,11 +1,11 @@
-// Renders the glass and logo SVGs from assets/glass-svg/output to every app image.
-// Run `make -C assets/glass-svg build` first, then `node scripts/generate-images.js`.
+// Renders the glass and logo SVGs from assets/glass/output to every app image.
+// Run `make -C assets/glass build` first, then `node scripts/generate-images.js`.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const root = (path) => fileURLToPath(new URL(`../${path}`, import.meta.url));
-const svg = (name) => readFileSync(root(`assets/glass-svg/output/${name}.svg`));
+const svg = (name) => readFileSync(root(`assets/glass/output/${name}.svg`));
 const ios = 'mobile/ios/Sources/EnStorStark/Resources/Module.xcassets';
 const android = 'mobile/android/app/src/main/res/drawable-nodpi';
 const clear = { r: 0, g: 0, b: 0, alpha: 0 };

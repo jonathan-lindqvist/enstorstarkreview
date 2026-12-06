@@ -1,14 +1,33 @@
-IMAGE = enstorstark-glass-blender
-SAMPLES ?= 128
-RESOLUTION ?= 768
+IMAGE = enstorstark-glass
+RUN = docker run --rm --network none --user $(shell id -u):$(shell id -g) \
+	-v '$(CURDIR)':/src:ro -v '$(CURDIR)/output':/out $(IMAGE)
 
 .PHONY: help
 help:
-	@echo 'make render  render glass.blend to output/0.png … 3.png'
-	@echo '             (SAMPLES=$(SAMPLES) RESOLUTION=$(RESOLUTION); override like SAMPLES=256)'
+	@echo 'make test    run the generator tests'
+	@echo 'make build   test, then generate output/*.svg and output/SHA256SUMS'
+	@echo 'make verify  rebuild and fail unless it matches the committed SHA256SUMS'
+	@echo 'make lock    rebuild and commit the result as the new SHA256SUMS'
 
-.PHONY: render
-render:
-	docker build -t $(IMAGE) .
-	docker run --rm --user $(shell id -u):$(shell id -g) -v '$(CURDIR)':/work $(IMAGE) \
-		/work/glass.blend --python /work/render_in_blender.py -- /work/output $(SAMPLES) $(RESOLUTION)
+.PHONY: image
+image:
+	docker build -q -t $(IMAGE) . >/dev/null
+
+.PHONY: test
+test: image
+	mkdir -p output
+	$(RUN) --test /src/glass.test.mjs /src/logo.test.mjs
+
+.PHONY: build
+build: test
+	rm -rf output && mkdir output
+	$(RUN) /src/build.mjs /out
+
+.PHONY: verify
+verify: build
+	diff -u SHA256SUMS output/SHA256SUMS
+	@echo 'glass: output matches SHA256SUMS'
+
+.PHONY: lock
+lock: build
+	cp output/SHA256SUMS SHA256SUMS

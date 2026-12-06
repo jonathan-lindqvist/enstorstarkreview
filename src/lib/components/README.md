@@ -52,7 +52,7 @@ Cards omit descriptions.
 `ReviewDescription` renders the full review and the wizard's text preview with the existing Markdown formatting.
 The detail mug is overlaid inside the photo's top-right corner, inset 12px and sized 64px on phones / 80px from `sm` upward.
 
-The mugs and the logo are generated from [assets/glass-svg](../../../assets/glass-svg/README.md).
+The mugs and the logo are generated from [assets/glass](../../../assets/glass/README.md).
 
 [ReviewImage.svelte](ReviewImage.svelte) starts with server-provided previews for stored photos.
 Callers supply layout sizes, and stored upload dimensions support crop-aware selection in the initial HTML.
