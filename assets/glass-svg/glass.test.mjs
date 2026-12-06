@@ -29,9 +29,9 @@ test('a partly filled glass has a foam head on the liquid but no overflowing foa
 });
 
 test('a full glass has the overflowing foam and its backing instead of a head', () => {
+	assert.match(glassLayers({ fill: 1, id: 'g' }).foamBacking.join(''), /class="foam-backing"/);
 	const svg = renderGlass({ fill: 1, id: 'g' });
 	assert.match(svg, /class="foam-overflow"/);
-	assert.match(svg, /class="foam-backing"/);
 	assert.doesNotMatch(svg, /class="foam-head"/);
 });
 
@@ -137,4 +137,10 @@ test('the beer has rising bubbles inside the liquid and the full foam has pores'
 	const foam = glassLayers({ fill: 1, id: 'g' }).foamOverflow.join('\n');
 	assert.ok([...foam.matchAll(/<ellipse class="foam-pore"/g)].length >= 8);
 	assert.doesNotMatch(renderGlass({ fill: 0.5, id: 'g' }), /foam-pore/);
+});
+
+test('the rating glasses have no white sticker border', () => {
+	for (const fill of [0, 0.5, 1]) {
+		assert.doesNotMatch(renderGlass({ fill, id: 'g' }), /class="(glass|foam)-backing"/);
+	}
 });

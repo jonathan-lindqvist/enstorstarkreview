@@ -304,8 +304,9 @@ export function glassLayers({ fill, id }) {
 	};
 }
 
+// The rating glasses, without the sticker border the logo uses.
 export function renderGlass(options) {
-	const layers = glassLayers(options);
+	const { backing: _backing, foamBacking: _foamBacking, ...layers } = glassLayers(options);
 	const lines = Object.values(layers).flat();
 	return [
 		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">`,

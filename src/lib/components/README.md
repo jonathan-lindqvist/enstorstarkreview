@@ -52,11 +52,7 @@ Cards omit descriptions.
 `ReviewDescription` renders the full review and the wizard's text preview with the existing Markdown formatting.
 The detail mug is overlaid inside the photo's top-right corner, inset 12px and sized 64px on phones / 80px from `sm` upward.
 
-The artwork was edited with the built-in imagegen tool from `static/logo.png`.
-The shared prompt was to preserve the original mug, left handle, black contour, white keyline and illustrated style; remove all lettering, ribbon and background; reconstruct the obscured base; keep the same framing and actual alpha transparency.
-The four state prompts were: overflowing golden lager with cream foam (3), entirely empty clear glass with no beer or foam (0), then the empty glass filled to one-third (1) and three-quarters (2), with a thin internal head and no overflow.
-The empty version was derived from the overflowing master; both intermediate versions used those two references.
-The delivered PNGs share a 384 × 384 canvas and preserve room for the foam at every score.
+The mugs and the logo are generated from [assets/glass-svg](../../../assets/glass-svg/README.md).
 
 [ReviewImage.svelte](ReviewImage.svelte) starts with server-provided previews for stored photos.
 Callers supply layout sizes, and stored upload dimensions support crop-aware selection in the initial HTML.

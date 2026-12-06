@@ -7,3 +7,5 @@ Generates the glass SVGs for the logo and the rating glasses.
 - `make lock` updates `SHA256SUMS`.
 
 The font is Comic Relief, see [fonts/README.md](fonts/README.md).
+
+After a build, `node scripts/generate-images.js` from the repository root renders the web, iOS and Android images, and `node mobile/ios/scripts/android-icon.mjs` the Android launcher icons.

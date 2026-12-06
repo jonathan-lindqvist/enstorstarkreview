@@ -81,14 +81,13 @@ Persisted null/unknown states remain unknown when serialized and cannot become p
 
 ## Assets, photos and CSP
 
-`static/logo.png` remains the master.
+The logo, rating mugs, favicon and app images are generated from [assets/glass-svg](../assets/glass-svg/README.md) with `node scripts/generate-images.js`.
 Navigation/footer use `logo-128.webp` (128 pixels, lossless, under 20 KB); `favicon.png` is 32 pixels and `logo-social.png` is a 512-pixel social fallback.
-Regenerate these derivatives with the installed Sharp dependency, retaining alpha, using `resize(128).webp({ lossless: true })`, `resize(32).png()`, and `resize(512).png()` respectively.
 Archivo and IBM Plex Sans are served locally from the licensed Latin and Latin Extended WOFF2 subsets in `src/lib/fonts/`.
 The layout preloads the two Latin font resources, with `font-display: swap` and the original weight ranges.
 Font CSS and files are fingerprinted by Vite; no external font stylesheet is needed to render text.
 
-Rating mugs use transparent lossless WebP derivatives at 128, 256, 512 and 768 pixels, generated from the PNG masters with `node scripts/generate-rating-glass.js`.
+Rating mugs use transparent lossless WebP derivatives at 128, 256, 512 and 768 pixels, derived from the 768-pixel PNG masters.
 Each usage supplies its displayed size so the browser can select a sharp source for the device density.
 The 128-pixel card artwork is below 15 KB per state; a pixel regression compares every derivative with the resized master on light and dark backgrounds.
 The wizard still decodes all three mounted states before enabling cycling.

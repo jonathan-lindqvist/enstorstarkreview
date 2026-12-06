@@ -8,7 +8,7 @@ const GLASS_AT = { x: 108, y: 100 };
 const BANNER_AT = { x: 48, y: 432, scale: 0.85 };
 const BACKING_WIDTH = 30;
 
-const TITLE = { text: 'En Stor Stark', size: 64, cx: 320, cy: 585, r: 460, tracking: 0.9 };
+const TITLE = { text: 'En Stor Stark', size: 64, cx: 320, cy: 574, r: 460, tracking: 0.9 };
 // The banner's middle line, in canvas units, follows the curve of its face.
 const SUBTITLE = { text: 'Review', size: 62, cx: 320, cy: 1166, r: 653, tracking: 1, weight: 1.6 };
 
@@ -86,11 +86,11 @@ export function renderLogo({ regular, bold }) {
 		...at(BANNER_AT, [
 			`<g class="banner" stroke="${INK}" stroke-width="9" stroke-linejoin="round">`,
 			...indent([
-				`<path d="${BANNER_LEFT_TAIL}" fill="#f3d9a3"/>`,
-				`<path d="${BANNER_RIGHT_TAIL}" fill="#f3d9a3"/>`,
-				`<path d="${BANNER_FOLDS}" fill="#ba894b"/>`,
-				`<path d="${BANNER_FACE}" fill="#fff2ce"/>`,
-				'<path d="M112 70 Q320 12 528 70" fill="none" stroke="#fffaf0" stroke-width="6" stroke-linecap="round"/>'
+				`<path d="${BANNER_LEFT_TAIL}" fill="#f1e8d5"/>`,
+				`<path d="${BANNER_RIGHT_TAIL}" fill="#f1e8d5"/>`,
+				`<path d="${BANNER_FOLDS}" fill="#d6c6a4"/>`,
+				`<path d="${BANNER_FACE}" fill="#fdf9f0"/>`,
+				'<path d="M112 70 Q320 12 528 70" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>'
 			]),
 			'</g>'
 		]),
