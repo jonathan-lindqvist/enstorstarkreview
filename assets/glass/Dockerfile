@@ -1,19 +1,5 @@
-# Headless Blender for rendering the rating-glass icons. Used by the Makefile.
-FROM ubuntu:24.04
+FROM node:22.12.0-alpine3.21@sha256:51eff88af6dff26f59316b6e356188ffa2c422bd3c3b76f2556a2e7e89d080bd
 
-ARG BLENDER_VERSION=5.2.0
-ARG BLENDER_SERIES=5.2
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl xz-utils \
-        libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 \
-        libsm6 libice6 libgl1 libegl1 libgomp1 \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN curl -fsSL "https://download.blender.org/release/Blender${BLENDER_SERIES}/blender-${BLENDER_VERSION}-linux-x64.tar.xz" \
-        | tar -xJ -C /opt \
-    && ln -s "/opt/blender-${BLENDER_VERSION}-linux-x64/blender" /usr/local/bin/blender
-
-ENV HOME=/tmp
-WORKDIR /work
-ENTRYPOINT ["blender", "-b"]
+ENV TZ=UTC LC_ALL=C NODE_OPTIONS=
+WORKDIR /src
+ENTRYPOINT ["node"]

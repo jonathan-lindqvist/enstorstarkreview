@@ -1,16 +1,9 @@
-# Rating glass
+# Glass
 
-Blender source for the beer-mug rating icons.
-Run from this folder:
+Generates the glass SVGs for the logo and the rating glasses.
 
-```
-make render
-```
+- `make build` writes the glasses in `variants.mjs` and `logo.svg` to `output/`.
+- `make verify` checks the output against `SHA256SUMS`.
+- `make lock` updates `SHA256SUMS`.
 
-Renders `glass.blend` with Blender in Docker to `output/0.png` (empty) … `3.png` (full), the same names as `static/rating-glass/`, so the files can be copied over as they are:
-
-```
-cp output/*.png ../../static/rating-glass/
-```
-
-Optional: `SAMPLES=256 RESOLUTION=1024`.
+The font is Comic Relief, see [fonts/README.md](fonts/README.md).
