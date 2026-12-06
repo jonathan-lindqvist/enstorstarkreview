@@ -1,4 +1,5 @@
-// The glass drawing, from reference/glass-full.svg. Pure: the same options always give the same bytes.
+// The glass drawing. Pure: the same options always give the same bytes.
+// reference/glass-full.svg is the original drawing; the handle and foam still come from it.
 // The glass layers never depend on the fill, so every fill level has exactly the same glass.
 // - Format computed numbers with `n()`, so floating point never leaks into the output.
 // - No text or fonts, no dates, no randomness, no environment lookups.
@@ -19,7 +20,24 @@ const BEER_THROUGH_GLASS = '#ffe1a0';
 
 const HANDLE_SHAPE =
 	'M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z';
-const GLASS_SHAPE = 'M110 114 H314 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 Z';
+// A rustic paneled mug: a slightly uneven oval rim with a lip, straight sides and a rounded foot.
+const GLASS_SHAPE =
+	'M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z';
+const RIM_FRONT = 'M106 117 C108 136 316 138 318 116';
+// The inner edge of the rim, which shows how thick the glass is; filled as the shaded opening.
+const RIM_INSIDE = 'M120 116 C121 107 304 105 305 115 C305 126 121 128 120 116 Z';
+const RIM_INSIDE_FILL = '#efe8d9';
+// The heavy glass foot: its top edge and its front edge.
+const BASE_TOP = 'M114 398 Q212 420 310 398';
+const BASE_FRONT = 'M110 415 Q212 439 314 415';
+// Tapered panel lines, bowing outward towards the sides.
+const PANELS = [
+	{ x: 136, top: 140, bottom: 396, bow: -3, width: 3 },
+	{ x: 174, top: 136, bottom: 398, bow: -1, width: 3 },
+	{ x: 212, top: 135, bottom: 400, bow: 0, width: 3 },
+	{ x: 250, top: 136, bottom: 398, bow: 1, width: 3 },
+	{ x: 288, top: 140, bottom: 396, bow: 3, width: 3 }
+];
 const FOAM_SHAPE =
 	'M107 137 C91 132 89 114 96 99 C96 68 129 38 181 57 C211 27 255 27 281 55 C309 47 331 65 328 95 C338 108 335 125 322 133 C312 139 291 136 277 139 C263 142 267 153 268 162 C271 179 254 192 240 182 C228 173 218 168 215 178 C213 184 223 188 224 202 C225 209 220 213 213 213 C198 214 200 239 195 251 C191 267 180 275 168 266 C155 258 158 235 157 218 L155 161 C154 143 141 146 107 137 Z';
 
@@ -73,11 +91,32 @@ function body() {
 	return [`<path class="glass-body" d="${GLASS_SHAPE}" fill="${PAPER}"/>`];
 }
 
-/** The ink lines inside the glass and the top of its base, drawn over the foam head. */
+/**
+ * A tapered brush stroke: a lens from (x, top) to (x, bottom), `width` at its widest,
+ * bowing sideways by `bow` so the panels curve with the glass.
+ */
+function panelPath({ x, top, bottom, bow, width }) {
+	const y1 = top + (bottom - top) / 3;
+	const y2 = top + ((bottom - top) * 2) / 3;
+	const right = x + bow + width;
+	const left = x + bow - width;
+	return [
+		`M${n(x)} ${n(top)}`,
+		`C${n(right)} ${n(y1)} ${n(right)} ${n(y2)} ${n(x)} ${n(bottom)}`,
+		`C${n(left)} ${n(y2)} ${n(left)} ${n(y1)} ${n(x)} ${n(top)} Z`
+	].join(' ');
+}
+
+/** The rim, panels and heavy base: drawn over the liquid and the foam head, as part of the glass. */
 function details() {
 	return group(`class="glass-details" fill="none" stroke="${INK}" stroke-linecap="round"`, [
-		'<path d="M155 306 V396 M242 269 V396" stroke-width="6"/>',
-		'<path d="M110 415 Q212 439 314 415" stroke-width="7"/>'
+		`<path class="base" d="${BASE_TOP}" stroke-width="4"/>`,
+		`<path class="base" d="${BASE_FRONT}" stroke-width="7"/>`,
+		`<path class="rim" d="${RIM_FRONT}" stroke-width="7"/>`,
+		`<path class="rim-inside" d="${RIM_INSIDE}" fill="${RIM_INSIDE_FILL}" stroke-width="4"/>`,
+		...PANELS.map(
+			(panel) => `<path class="panel" d="${panelPath(panel)}" fill="${INK}" stroke="none"/>`
+		)
 	]);
 }
 
@@ -87,12 +126,11 @@ function outline() {
 	];
 }
 
-/** The white glints on the glass and the handle, only on a full glass. */
+/** The white glint on the handle, only on a full glass. The panels replace the glass's glint. */
 function shine() {
-	return group(`class="shine" fill="none" stroke-linecap="round"`, [
-		'<path d="M289 153 V402" stroke="#fff0ad" stroke-width="7"/>',
-		'<path d="M100 178 C63 173 45 197 44 252 C43 304 49 335 60 345" stroke="#fff9dc" stroke-width="6"/>'
-	]);
+	return [
+		'<path class="shine" d="M100 178 C63 173 45 197 44 252 C43 304 49 335 60 345" fill="none" stroke="#fff9dc" stroke-width="6" stroke-linecap="round"/>'
+	];
 }
 
 function liquidTop(fill) {

@@ -82,13 +82,13 @@ test('the handle stays clear until the glass is full, then gets the original bee
 	assert.match(tint(1), /<path class="handle-tint" d="M118 165 [^"]+" fill="#ffe1a0"\/>/);
 });
 
-test('the white shine is only on a full glass', () => {
+test('the only white shine is the handle glint on a full glass', () => {
 	const shine = /#fff0ad|#fff9dc|#fffaf0/;
 	for (const fill of [0, 0.1, 0.5, 0.99]) {
 		assert.doesNotMatch(renderGlass({ fill, id: 'g' }), shine, `fill ${fill}`);
 	}
 	const full = glassLayers({ fill: 1, id: 'g' }).shine.join('\n');
-	assert.match(full, /M289 153 V402/);
+	assert.doesNotMatch(full, /#fff0ad/);
 	assert.match(full, /M100 178 C63 173/);
 });
 
@@ -104,4 +104,14 @@ test('the foam head is soft cream without an ink outline, shaded where it meets 
 	assert.doesNotMatch(head, /#191411/);
 	assert.match(head, /fill="#fff0bf"/);
 	assert.match(head, /fill="#f2d58c"/);
+});
+
+test('the glass has an oval rim, tapered panel lines and a heavy base', () => {
+	const details = glassLayers({ fill: 0.5, id: 'g' }).details.join('\n');
+	assert.match(details, /class="rim"/);
+	assert.match(details, /class="rim-inside"[^>]*fill="#efe8d9"/);
+	assert.equal([...details.matchAll(/class="panel"/g)].length, 5);
+	assert.match(details, /class="panel"[^>]*fill="#191411"/);
+	assert.equal([...details.matchAll(/class="base"/g)].length, 2);
+	assert.doesNotMatch(details, /M155 306 V396/);
 });
