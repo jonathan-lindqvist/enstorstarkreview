@@ -29,8 +29,8 @@ The image picker owns its temporary object URLs and revokes them on replacement 
 The component supports edit mode, but no web route currently uses that mode.
 
 [RatingGlass.svelte](RatingGlass.svelte) shares the logo mug across cards, review detail and the wizard's overall-rating control.
-Its positive `rating` selects aligned transparent WebP artwork in `static/rating-glass/`; zero renders only its accessible label.
-`class` sets its display size, `sizes` describes that size for density selection, and `decorative` suppresses its accessible label when the containing badge or button already names the rating.
+Its positive `rating` selects aligned transparent SVG artwork in `static/rating-glass/`; zero renders only its accessible label.
+`class` sets its display size and `decorative` suppresses its accessible label when the containing badge or button already names the rating.
 Derivative generation and photo delivery are documented in the [SEO guide](../../../docs/seo.md#assets-photos-and-csp).
 Only positive ratings render a mug; zero retains a screen-reader description without an image.
 Individual overall scores are icon-only across cards, detail, map, history and editors.

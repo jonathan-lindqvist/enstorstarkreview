@@ -46,3 +46,10 @@ test('the sticker has no drop shadow and no backing between the title and the fo
 	const backing = svg.slice(svg.indexOf('class="logo-backing"'), svg.indexOf('class="glass-body"'));
 	assert.doesNotMatch(backing, / A\d/);
 });
+
+test('each letter outline is defined once and reused', () => {
+	const svg = renderLogo(fonts);
+	const defined = [...svg.matchAll(/<path id="logo-glyph-\d+" d="/g)].length;
+	assert.equal(defined, new Set('EnStorStarkReview').size);
+	assert.ok(Buffer.byteLength(svg) < 20000);
+});

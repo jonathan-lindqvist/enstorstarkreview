@@ -14,7 +14,11 @@
       "layers": [
         {
           "glass": false,
-          "image-name": "logo.png",
+          "image-name": "logo.svg",
+          "position": {
+            "scale": 1.25,
+            "translation-in-points": [0, 0]
+          },
           "name": "logo"
         }
       ],

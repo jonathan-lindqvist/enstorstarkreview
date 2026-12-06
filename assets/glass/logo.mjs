@@ -2,7 +2,7 @@
 import { glassLayers, INK, n, PAPER } from './glass.mjs';
 
 const WIDTH = 640;
-const HEIGHT = 590;
+const HEIGHT = 644;
 const ID = 'logo';
 const GLASS_AT = { x: 108, y: 100 };
 const BANNER_AT = { x: 48, y: 432, scale: 0.85 };
@@ -45,8 +45,18 @@ function arcGlyphs(font, { text, size, cx, cy, r, tracking }) {
 	});
 }
 
+// Each distinct outline once, as defs that the glyphs reuse.
+function glyphDefs(glyphs) {
+	const ids = new Map();
+	for (const glyph of glyphs) {
+		if (!ids.has(glyph.d)) ids.set(glyph.d, `${ID}-glyph-${ids.size}`);
+		glyph.href = ids.get(glyph.d);
+	}
+	return [...ids].map(([d, id]) => `<path id="${id}" d="${d}"/>`);
+}
+
 const glyphPath = (glyph, attributes) =>
-	`<path ${attributes} transform="${glyph.transform}" d="${glyph.d}"/>`;
+	`<use ${attributes ? `${attributes} ` : ''}href="#${glyph.href}" transform="${glyph.transform}"/>`;
 
 const at = ({ x, y, scale }, lines) => [
 	`<g transform="translate(${x} ${y})${scale ? ` scale(${scale})` : ''}">`,
@@ -63,11 +73,13 @@ export function renderLogo({ regular, bold }) {
 	const { backing, foamBacking, ...front } = glass;
 	const title = arcGlyphs(bold, TITLE);
 	const subtitle = arcGlyphs(regular, SUBTITLE);
-	const backingStroke = (glyph) => n(BACKING_WIDTH / glyph.scale);
+	const defs = glyphDefs([...title, ...subtitle]);
 
 	const sticker = [
 		...at(GLASS_AT, [...backing, ...foamBacking]),
-		...title.map((glyph) => glyphPath(glyph, `stroke-width="${backingStroke(glyph)}"`)),
+		`<g stroke-width="${n(BACKING_WIDTH / title[0].scale)}">`,
+		...indent(title.map((glyph) => glyphPath(glyph))),
+		'</g>',
 		...at(BANNER_AT, [
 			`<path d="${BANNER_LEFT_TAIL}" stroke-width="${n(BACKING_WIDTH / BANNER_AT.scale)}"/>`,
 			`<path d="${BANNER_RIGHT_TAIL}" stroke-width="${n(BACKING_WIDTH / BANNER_AT.scale)}"/>`,
@@ -76,6 +88,9 @@ export function renderLogo({ regular, bold }) {
 	];
 
 	const lines = [
+		'<defs>',
+		...indent(defs),
+		'</defs>',
 		`<g class="logo-backing" fill="${PAPER}" stroke="${PAPER}" stroke-linejoin="round">`,
 		...indent(sticker),
 		'</g>',

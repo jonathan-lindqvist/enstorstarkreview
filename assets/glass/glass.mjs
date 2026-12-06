@@ -177,7 +177,7 @@ function liquid(id) {
 			`<path d="M115 132 L143 141 V408 Q143 431 171 445 Q115 436 115 415 Z" fill="${BEER_SHADE}"/>`,
 			...group(
 				`class="bubbles" fill="${BUBBLE}"`,
-				BUBBLES.map(([x, y, r]) => `<circle class="bubble" cx="${x}" cy="${y}" r="${r}"/>`)
+				BUBBLES.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`)
 			)
 		])
 	]);
@@ -252,9 +252,7 @@ function foamOverflow() {
 		`<path d="${FOAM_SHAPE}" fill="${FOAM}"/>`,
 		...group(
 			`class="foam-pores" fill="${FOAM_PORE}" stroke="none"`,
-			FOAM_PORES.map(
-				([x, y, rx, ry]) => `<ellipse class="foam-pore" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`
-			)
+			FOAM_PORES.map(([x, y, rx, ry]) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`)
 		),
 		'<path d="M112 92 C125 67 153 62 180 72 M193 66 C211 48 247 45 265 60" fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round"/>'
 	]);

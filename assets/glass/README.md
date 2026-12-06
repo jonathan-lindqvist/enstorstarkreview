@@ -9,3 +9,4 @@ Generates the glass SVGs for the logo and the rating glasses.
 The font is Comic Relief, see [fonts/README.md](fonts/README.md).
 
 After a build, `node scripts/generate-images.js` from the repository root renders the web, iOS and Android images, and `node mobile/ios/scripts/android-icon.mjs` the Android launcher icons.
+The web and iOS use the SVGs as they are; Android, the social image and the favicon fallback get PNGs.

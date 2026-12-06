@@ -65,7 +65,7 @@ for (const width of [375, 1280]) {
 					});
 					await expect(page.locator('img[src^="/rating-glass/0"]')).toHaveCount(0);
 					if (review.rating > 0) {
-						await expect(glass).toHaveAttribute('src', `/rating-glass/${review.rating}-128.webp`);
+						await expect(glass).toHaveAttribute('src', `/rating-glass/${review.rating}.svg`);
 						await expect
 							.poll(() => glass.evaluate((image: HTMLImageElement) => image.naturalWidth))
 							.toBeGreaterThan(0);
