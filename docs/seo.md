@@ -81,7 +81,7 @@ Persisted null/unknown states remain unknown when serialized and cannot become p
 
 ## Assets, photos and CSP
 
-The logo, rating mugs and favicon are generated from [assets/glass](../assets/glass/README.md) with `node scripts/generate-images.js`.
+The logo, rating mugs, favicon and app images are generated from [assets/glass](../assets/glass/README.md) with `node scripts/generate-images.js`.
 Navigation and footer use `logo.svg` (under 20 KB) and the favicon is `favicon.svg`; PNGs remain only where SVG is unsupported: `favicon.png` (32 pixels) as a fallback and `logo-social.png` (512 pixels) for social previews.
 Archivo and IBM Plex Sans are served locally from the licensed Latin and Latin Extended WOFF2 subsets in `src/lib/fonts/`.
 The layout preloads the two Latin font resources, with `font-display: swap` and the original weight ranges.
