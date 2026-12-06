@@ -16,7 +16,7 @@ image:
 .PHONY: test
 test: image
 	mkdir -p output
-	$(RUN) --test /src/glass.test.mjs
+	$(RUN) --test /src/glass.test.mjs /src/logo.test.mjs
 
 .PHONY: build
 build: test

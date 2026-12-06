@@ -5,8 +5,8 @@ const HEIGHT = 480;
 
 const LIQUID = { x: 110, top: 114, width: 204, bottom: 416 };
 
-const INK = '#191411';
-const PAPER = '#fffdf8';
+export const INK = '#191411';
+export const PAPER = '#fffdf8';
 const BEER = '#ffbe24';
 const BEER_SHADE = '#dc8a10';
 const FOAM = '#fff0bf';
@@ -22,13 +22,8 @@ const RIM_INSIDE_FILL = '#efe8d9';
 // The liquid sits on a curved floor; the solid glass foot is below it.
 const FLOOR = { side: 405, middle: 416 };
 const FOOT = 'M118 412 Q212 434 306 412 Q306 438 212 444 Q118 438 118 412 Z';
-const PANELS = [
-	{ x: 136, top: 140, bottom: 396, bow: -3, width: 3 },
-	{ x: 174, top: 136, bottom: 398, bow: -1, width: 3 },
-	{ x: 212, top: 135, bottom: 400, bow: 0, width: 3 },
-	{ x: 250, top: 136, bottom: 398, bow: 1, width: 3 },
-	{ x: 288, top: 140, bottom: 396, bow: 3, width: 3 }
-];
+// Panel angles around the front of the glass, in degrees.
+const PANEL_ANGLES = [-48, -24, 0, 24, 48];
 const FOAM_SHAPE =
 	'M107 137 C91 132 89 114 96 99 C96 68 129 38 181 57 C211 27 255 27 281 55 C309 47 331 65 328 95 C338 108 335 125 322 133 C312 139 291 136 277 139 C263 142 267 153 268 162 C271 179 254 192 240 182 C228 173 218 168 215 178 C213 184 223 188 224 202 C225 209 220 213 213 213 C198 214 200 239 195 251 C191 267 180 275 168 266 C155 258 158 235 157 218 L155 161 C154 143 141 146 107 137 Z';
 
@@ -81,15 +76,27 @@ function body() {
 	return [`<path class="glass-body" d="${GLASS_SHAPE}" fill="${PAPER}"/>`];
 }
 
-function panelPath({ x, top, bottom, bow, width }) {
+// The front halves of the rim and floor ellipses, so the panels follow the 3D shape.
+function rimFront(x) {
+	return 117 + 15 * Math.sqrt(1 - ((x - 212) / 106) ** 2);
+}
+
+function floorFront(x) {
+	const { side, middle } = FLOOR;
+	return side + (middle - side) * (1 - ((x - 212) / 102) ** 2);
+}
+
+// A tapered stroke, 3 wide at its middle, from under the rim to the floor.
+function panelPath(angle) {
+	const x = 212 + 102 * Math.sin((angle * Math.PI) / 180);
+	const top = rimFront(x) + 14;
+	const bottom = floorFront(x) - 14;
 	const y1 = top + (bottom - top) / 3;
 	const y2 = top + ((bottom - top) * 2) / 3;
-	const right = x + bow + width;
-	const left = x + bow - width;
 	return [
 		`M${n(x)} ${n(top)}`,
-		`C${n(right)} ${n(y1)} ${n(right)} ${n(y2)} ${n(x)} ${n(bottom)}`,
-		`C${n(left)} ${n(y2)} ${n(left)} ${n(y1)} ${n(x)} ${n(top)} Z`
+		`C${n(x + 3)} ${n(y1)} ${n(x + 3)} ${n(y2)} ${n(x)} ${n(bottom)}`,
+		`C${n(x - 3)} ${n(y2)} ${n(x - 3)} ${n(y1)} ${n(x)} ${n(top)} Z`
 	].join(' ');
 }
 
@@ -99,21 +106,19 @@ function floorEdge() {
 	return `V${side} Q212 ${2 * middle - side} ${LIQUID.x} ${side}`;
 }
 
-// A tapered line along the floor, like the panels.
 function floorPath() {
 	const { side, middle } = FLOOR;
-	const control = 2 * middle - side;
-	return `M114 ${side} Q212 ${control - 4} 310 ${side} Q212 ${control + 4} 114 ${side} Z`;
+	return `M114 ${side} Q212 ${2 * middle - side} 310 ${side}`;
 }
 
 function details() {
 	return group(`class="glass-details" fill="none" stroke="${INK}" stroke-linecap="round"`, [
 		`<path class="foot" d="${FOOT}" fill="${RIM_INSIDE_FILL}" stroke="none"/>`,
-		`<path class="floor" d="${floorPath()}" fill="${INK}" stroke="none"/>`,
+		`<path class="floor" d="${floorPath()}" stroke-width="4"/>`,
 		`<path class="rim" d="${RIM_FRONT}" stroke-width="7"/>`,
 		`<path class="rim-inside" d="${RIM_INSIDE}" fill="${RIM_INSIDE_FILL}" stroke-width="4"/>`,
-		...PANELS.map(
-			(panel) => `<path class="panel" d="${panelPath(panel)}" fill="${INK}" stroke="none"/>`
+		...PANEL_ANGLES.map(
+			(angle) => `<path class="panel" d="${panelPath(angle)}" fill="${INK}" stroke="none"/>`
 		)
 	]);
 }

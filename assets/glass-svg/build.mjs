@@ -2,7 +2,9 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseFont } from './font.mjs';
 import { renderGlass } from './glass.mjs';
+import { renderLogo } from './logo.mjs';
 import { variants } from './variants.mjs';
 
 // Hashed into SHA256SUMS.
@@ -10,6 +12,8 @@ const INPUTS = [
 	'Dockerfile',
 	'build.mjs',
 	'glass.mjs',
+	'font.mjs',
+	'logo.mjs',
 	'variants.mjs',
 	'fonts/ComicRelief-Regular.ttf',
 	'fonts/ComicRelief-Bold.ttf',
@@ -36,6 +40,14 @@ for (const variant of variants) {
 	writeFileSync(join(outDir, file), svg);
 	sums.push(`${sha256(svg)}  output/${file}`);
 }
+
+const fonts = {
+	regular: parseFont(readFileSync(join(here, 'fonts/ComicRelief-Regular.ttf'))),
+	bold: parseFont(readFileSync(join(here, 'fonts/ComicRelief-Bold.ttf')))
+};
+const logo = Buffer.from(renderLogo(fonts), 'utf8');
+writeFileSync(join(outDir, 'logo.svg'), logo);
+sums.push(`${sha256(logo)}  output/logo.svg`);
 
 writeFileSync(join(outDir, 'SHA256SUMS'), sums.join('\n') + '\n');
 console.log(`glass-svg: wrote ${variants.length} SVGs to ${outDir}`);

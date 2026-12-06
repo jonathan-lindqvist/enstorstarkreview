@@ -116,9 +116,16 @@ test('the glass has an oval rim, tapered panel lines and a solid foot under the 
 	assert.match(details, /class="rim"/);
 	assert.match(details, /class="rim-inside"[^>]*fill="#efe8d9"/);
 	assert.equal([...details.matchAll(/class="panel"/g)].length, 5);
-	assert.match(details, /class="panel"[^>]*fill="#191411"/);
+	assert.match(details, /class="panel" d="M[^"]+ Z" fill="#191411" stroke="none"\/>/);
 	assert.match(details, /class="foot"[^>]*fill="#efe8d9"/);
-	assert.match(details, /class="floor"[^>]*fill="#191411"/);
+	assert.match(details, /class="floor" d="M\S+ \S+ Q\S+ \S+ \S+ \S+" stroke-width="4"\/>/);
 	assert.doesNotMatch(details, /class="base"/);
 	assert.doesNotMatch(details, /M155 306 V396/);
+	const ends = [
+		...details.matchAll(/class="panel" d="M(\S+) (\S+) C\S+ \S+ \S+ \S+ \S+ (\S+)/g)
+	].map((m) => m.slice(1).map(Number));
+	const [outer, , middle] = ends;
+	assert.ok(middle[1] > outer[1], 'the middle panel starts lower, under the front of the rim');
+	assert.ok(middle[2] > outer[2], 'the middle panel ends lower, on the front of the floor');
+	assert.ok(ends[1][0] - ends[0][0] < ends[2][0] - ends[1][0], 'panels crowd towards the sides');
 });
