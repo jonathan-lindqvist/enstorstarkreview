@@ -100,9 +100,25 @@ const monochromeOf = async (logo) => {
 	return sharp(out, { raw: info }).png().toBuffer();
 };
 
-const logo = await placedLogo(join(assets, 'logo.png'));
-// The source logo already has the margins of the iOS icon, which suit square icons.
-const squareLogo = await sharp(join(assets, 'logo.png')).resize(MASTER, MASTER).png().toBuffer();
+// The logo layer as icon.json places it: its SVG scaled by 1.25 points per unit, centred.
+const LOGO_SCALE = 1.25;
+const iconLogo = async () => {
+	const source = join(assets, 'logo.svg');
+	const { width, height } = await sharp(source).metadata();
+	const drawn = await sharp(source, { density: 72 * LOGO_SCALE })
+		.resize(Math.round(width * LOGO_SCALE), Math.round(height * LOGO_SCALE))
+		.png()
+		.toBuffer();
+	return sharp({
+		create: { width: MASTER, height: MASTER, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } }
+	})
+		.composite([{ input: drawn, gravity: 'centre' }])
+		.png()
+		.toBuffer();
+};
+
+const squareLogo = await iconLogo();
+const logo = await placedLogo(squareLogo);
 const glow = await sharp(join(assets, 'glow.png'))
 	.resize(MASTER, MASTER)
 	.ensureAlpha()

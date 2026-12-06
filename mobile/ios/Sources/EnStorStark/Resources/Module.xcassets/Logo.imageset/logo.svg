@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 644" width="640" height="644">
+  <defs>
+    <path id="logo-glyph-0" d="M293 1504 Q276 1506 255 1507 Q195 1506 176.5 1490 Q158 1474 139 1458 Q120 1442 119 1387 L86 98 Q84 38 118 1 Q153 -38 215 -39 L228 -39 Q241 -40 254 -40 L1007 -37 Q1087 -36 1138 -4 Q1189 27 1187 91 Q1185 162 1134 200 Q1083 237 1000 237 L376 234 L390 703 L952 705 Q1038 705 1090 738 Q1140 770 1138 833 Q1136 904 1110.5 923 Q1085 942 1059.5 960.5 Q1034 979 944 979 L397 976 L405 1232 Q697 1234 1069 1236 Q1149 1236 1174.5 1252 Q1200 1268 1225.5 1283.5 Q1251 1299 1249 1363 Q1247 1434 1221.5 1453 Q1196 1472 1170.5 1491 Q1145 1510 1062 1510 L315 1506 Q304 1505 293 1504 Z"/>
+    <path id="logo-glyph-1" d="M215 1094 Q158 1094 141 1076 Q124 1058 106.5 1039.5 Q89 1021 87 967 L66 106 Q65 45 96 6 Q130 -37 186 -38 Q248 -39 289 1 Q333 44 335 110 L352 646 Q506 779 632 771 Q699 767 716 739 Q733 711 750 683 Q767 655 763 527 L750 105 Q748 38 766.5 16 Q785 -6 803.5 -28 Q822 -50 878 -51 Q889 -51 901 -50 Q961 -44 977 -20.5 Q993 3 1009 26 Q1025 49 1026 112 L1034 574 Q1037 796 988 855.5 Q939 915 890 974.5 Q841 1034 619 1035 Q471 1035 359 977 Q353 1030 309 1063 Q268 1094 215 1094 Z"/>
+    <path id="logo-glyph-2" d="M135 909 Q174 759 299 691 Q430 619 654 622 Q856 625 908 610.5 Q960 596 1011.5 581.5 Q1063 567 1078 520 Q1113 413 984 308 Q919 255 720 225 Q610 209 475 235 Q377 254 316 302 Q209 386 131 366 Q92 356 80.5 341.5 Q69 327 57.5 312 Q46 297 40 257 Q29 180 126 99 Q192 46 274 13 Q413 -43 623 -42 Q893 -41 1100 59 Q1370 191 1386 461 Q1396 630 1257 764 Q1145 872 888 879 Q623 886 558 894 Q486 903 472 920 Q458 937 444 953.5 Q430 970 438 1042 Q446 1109 536 1168 Q623 1226 793 1235 Q903 1241 1049 1193 Q1090 1179 1119 1172 Q1147 1166 1161.5 1166 Q1176 1166 1190 1165.5 Q1204 1165 1226 1175 Q1264 1193 1274.5 1207.5 Q1285 1222 1295.5 1236.5 Q1306 1251 1304 1287 Q1302 1335 1257 1371 Q1207 1411 1128 1443 Q1010 1491 832 1497 Q651 1503 465 1430 Q272 1353 190 1228 Q91 1075 135 909 Z"/>
+    <path id="logo-glyph-3" d="M495 1610 Q432 1610 413 1591.5 Q394 1573 375 1554.5 Q356 1536 355 1475 L344 1044 Q247 1043 165 1043 Q109 1043 93 1023.5 Q77 1004 60.5 984.5 Q44 965 44 900 Q44 838 75 798 Q105 759 157 759 L337 759 L319 98 Q318 39 354 1 Q390 -42 455 -43 Q527 -44 570 -4 Q613 33 614 95 L630 759 L796 759 Q858 759 877.5 778.5 Q897 798 916 817 Q935 836 935 870 Q935 904 935 938 Q935 972 915 991 Q895 1010 875 1028.5 Q855 1047 790 1046 L638 1045 Q644 1239 646 1468 Q646 1533 625.5 1552.5 Q605 1572 584 1591 Q563 1610 495 1610 Z"/>
+    <path id="logo-glyph-4" d="M577 800 Q662 802 685 769 Q708 736 730.5 703 Q753 670 756 514 Q756 503 756 491 Q755 319 682 246 Q615 180 518 180 Q436 180 370 246 Q304 312 304 452 Q305 600 403 726 Q459 797 577 800 Z M177 874 Q47 700 47 475 Q47 236 158 102 Q284 -48 496 -49 Q782 -51 904 106 Q1010 235 1011 475 Q1012 751 961 825 Q910 899 858.5 973 Q807 1047 572 1049 Q316 1051 177 874 Z"/>
+    <path id="logo-glyph-5" d="M247 1094 Q189 1094 153 1070 Q117 1044 116 1001 L94 68 Q93 14 125 -15 Q154 -42 217 -43 Q282 -44 321 -16 Q367 17 369 64 L388 670 Q489 736 568 752 Q669 773 742 727 Q798 692 811 688 Q846 678 877 694 Q909 711 931 757 Q939 772 955 820 Q991 923 816 1004 Q725 1047 583 1045 Q499 1043 392 997 Q380 1050 336 1075 Q302 1094 247 1094 Z"/>
+    <path id="logo-glyph-6" d="M832 31 Q855 -23 901 -45 Q945 -68 1001 -55 Q1048 -45 1071 -8 Q1094 26 1085 74 Q1078 112 1049 162 Q1002 245 1005 456 Q1010 731 1030 843 Q1042 915 1026.5 940.5 Q1011 966 995.5 991 Q980 1016 912 1032 Q854 1047 809 1026 Q522 1097 265 908 Q61 737 64 428 Q65 192 180 68 Q296 -56 548 -56 Q643 -55 832 31 Z M501 165 Q413 171 391 203.5 Q369 236 347 268 Q325 300 323 442 Q332 656 500 773 Q539 801 608 817 Q686 835 759 802 Q721 631 753 250 Q680 194 653 185 Q583 160 501 165 Z"/>
+    <path id="logo-glyph-7" d="M256 1610 Q195 1609 176.5 1591 Q158 1573 139.5 1554.5 Q121 1536 120 1475 L87 104 Q85 41 119 1 Q155 -42 216 -43 Q282 -44 326 -4 Q373 39 375 106 L382 322 L532 454 L811 41 Q851 -16 912 -35 Q966 -51 1024 -14 Q1039 -4 1055 12 Q1086 43 1091 76 Q1096 112 1082 148 Q1071 177 1038 222 L739 633 L995 862 Q1048 909 1053 957 Q1059 1009 1014 1058 Q983 1093 963 1096.5 Q943 1100 922.5 1103 Q902 1106 862 1089 Q798 1061 770 1035 L392 682 L412 1468 Q414 1533 368 1572 Q323 1610 256 1610 Z"/>
+    <path id="logo-glyph-8" d="M1105 20 L1105 20 L1105 20 Q1236 90 1120 198 L671 616 Q851 660 916 732 Q1112 950 1006 1218 Q902 1482 541 1509 Q415 1519 298 1508 Q280 1512 257 1512 Q166 1512 164 1424 L130 49 Q128 -53 218 -55 Q326 -57 328 47 L340 581 Q365 578 395 580 Q412 581 428 582 L922 92 Q1033 -19 1105 20 Z M356 1317 Q426 1316 496 1314 Q731 1312 810 1179 Q894 1038 793 891 Q685 734 344 770 L356 1317 Z"/>
+    <path id="logo-glyph-9" d="M259 433 L931 530 Q1038 545 1042 668 Q1047 821 924 941 Q794 1069 563 1055 Q341 1041 201 840 Q89 679 89 473 Q89 223 267 77 Q410 -41 601 -43 Q861 -45 1021 97 Q1112 178 1065 271 Q1045 311 997 301 Q954 292 887 217 Q817 139 613 137 Q473 136 361 235 Q264 320 259 433 Z M281 598 Q309 697 353 752 Q453 875 591 875 Q690 876 778 820 Q854 771 869 684 L281 598 Z"/>
+    <path id="logo-glyph-10" d="M119 1046 Q34 1010 82 884 L397 64 Q440 -45 518 -45 Q594 -45 636 64 L951 884 Q999 1010 914 1046 Q815 1088 769 961 L516 260 L264 961 Q218 1088 119 1046 Z"/>
+    <path id="logo-glyph-11" d="M305 1047 Q204 1049 201 916 L184 77 Q181 -49 288 -50 Q382 -50 384 85 L398 917 Q400 1045 305 1047 Z M312 1501 Q278 1501 250 1483 Q224 1465 207 1436 Q191 1408 191 1376 Q191 1342 208 1313 Q225 1285 252 1269 Q278 1253 309 1252 Q312 1252 315 1252 Q346 1251 371 1264 Q395 1275 415 1301 Q437 1330 440 1366 Q440 1371 440 1376 Q440 1407 426 1434 Q410 1466 379 1484 Q350 1501 316 1501 Q314 1501 312 1501 Z"/>
+    <path id="logo-glyph-12" d="M817 915 Q795 1046 715 1046 Q647 1046 605 915 L383 221 L266 915 Q242 1059 154 1045 Q62 1031 86 905 L244 72 Q267 -50 370 -50 Q453 -50 496 72 L689 621 L795 72 Q818 -50 921 -50 Q1005 -50 1047 72 L1336 905 Q1379 1029 1275 1045 Q1201 1056 1156 915 L934 221 L817 915 Z"/>
+  </defs>
+  <g class="logo-backing" fill="#fffdf8" stroke="#fffdf8" stroke-linejoin="round">
+    <g transform="translate(108 100)">
+      <g class="glass-backing" fill="#fffdf8" stroke="#fffdf8" stroke-width="27" stroke-linejoin="round">
+        <path d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z"/>
+        <path d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z"/>
+      </g>
+      <g class="foam-backing" fill="#fffdf8" stroke="#fffdf8" stroke-width="27" stroke-linejoin="round">
+        <path d="M107 137 C91 132 89 114 96 99 C96 68 129 38 181 57 C211 27 255 27 281 55 C309 47 331 65 328 95 C338 108 335 125 322 133 C312 139 291 136 277 139 C263 142 267 153 268 162 C271 179 254 192 240 182 C228 173 218 168 215 178 C213 184 223 188 224 202 C225 209 220 213 213 213 C198 214 200 239 195 251 C191 267 180 275 168 266 C155 258 158 235 157 218 L155 161 C154 143 141 146 107 137 Z"/>
+      </g>
+    </g>
+    <g stroke-width="960">
+      <use href="#logo-glyph-0" transform="translate(143.17 149.35) rotate(-22.61) translate(-19.98 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-1" transform="translate(174.12 137.74) rotate(-18.49) translate(-16.75 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-2" transform="translate(232.12 122.47) rotate(-11.01) translate(-22.19 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-3" transform="translate(265.24 117.27) rotate(-6.84) translate(-15.08 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-4" transform="translate(293.84 114.74) rotate(-3.26) translate(-16.83 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-5" transform="translate(322.81 114.01) rotate(0.35) translate(-15.37 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-2" transform="translate(381.41 118.12) rotate(7.67) translate(-22.19 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-3" transform="translate(414.46 123.8) rotate(11.85) translate(-15.08 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-6" transform="translate(443.18 130.8) rotate(15.53) translate(-17.78 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-5" transform="translate(471.66 139.72) rotate(19.25) translate(-15.37 0) scale(0.03125 -0.03125)"/>
+      <use href="#logo-glyph-7" transform="translate(499.07 150.29) rotate(22.91) translate(-17.28 0) scale(0.03125 -0.03125)"/>
+    </g>
+    <g transform="translate(48 432) scale(0.85)">
+      <path d="M122 77 Q74 91 22 105 L58 132 L20 170 Q87 173 154 155 L155 88 Z" stroke-width="35.29"/>
+      <path d="M518 77 Q566 91 618 105 L582 132 L620 170 Q553 173 486 155 L485 88 Z" stroke-width="35.29"/>
+      <path d="M94 61 Q320 -7 546 61 L532 141 Q320 79 108 141 Z" stroke-width="35.29"/>
+    </g>
+  </g>
+  <g transform="translate(108 100)">
+    <defs>
+      <clipPath id="logo-interior">
+        <path d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z"/>
+      </clipPath>
+      <clipPath id="logo-level">
+        <path d="M110 114 H314 V405 Q212 427 110 405 Z"/>
+      </clipPath>
+    </defs>
+    <path class="handle" d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z" fill="#fffdf8"/>
+    <path class="handle-tint" d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z" fill="#ffe1a0"/>
+    <path class="handle-front" d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z" fill="none" stroke="#191411" stroke-width="9" stroke-linejoin="round"/>
+    <path class="glass-body" d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z" fill="#fffdf8"/>
+    <g class="liquid" clip-path="url(#logo-interior)">
+      <g clip-path="url(#logo-level)">
+        <path d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z" fill="#ffbe24"/>
+        <path d="M115 132 L143 141 V408 Q143 431 171 445 Q115 436 115 415 Z" fill="#dc8a10"/>
+        <g class="bubbles" fill="#ffd98a">
+          <circle cx="118.01" cy="364.91" r="1.3"/>
+          <circle cx="157.58" cy="288.73" r="1.65"/>
+          <circle cx="179.91" cy="297.1" r="1.96"/>
+          <circle cx="220.06" cy="272.7" r="1.79"/>
+          <circle cx="271.55" cy="156.02" r="1.42"/>
+          <circle cx="251.09" cy="277.46" r="0.98"/>
+          <circle cx="246.57" cy="205.69" r="2.19"/>
+          <circle cx="269.79" cy="139.59" r="1.62"/>
+          <circle cx="291.56" cy="274.09" r="1.8"/>
+          <circle cx="226.56" cy="361.15" r="2.17"/>
+          <circle cx="187.98" cy="173.84" r="2.07"/>
+          <circle cx="180.46" cy="142.97" r="1.32"/>
+          <circle cx="198.55" cy="165.61" r="2.21"/>
+          <circle cx="222.79" cy="288.69" r="2.13"/>
+          <circle cx="129.02" cy="161.58" r="1.68"/>
+          <circle cx="213.65" cy="193.69" r="1.17"/>
+          <circle cx="288.89" cy="133.93" r="1.41"/>
+          <circle cx="182.7" cy="265.75" r="2.19"/>
+          <circle cx="214.79" cy="144.6" r="1.47"/>
+          <circle cx="171.32" cy="180.19" r="1.49"/>
+          <circle cx="180.52" cy="223.56" r="1.76"/>
+          <circle cx="161.85" cy="358.81" r="1.54"/>
+          <circle cx="280.25" cy="255.88" r="1.79"/>
+          <circle cx="215.05" cy="215.88" r="1.86"/>
+          <circle cx="294.64" cy="187.66" r="1.89"/>
+          <circle cx="165.21" cy="240.3" r="1.39"/>
+          <circle cx="180.15" cy="186.41" r="2.01"/>
+          <circle cx="282.98" cy="138.39" r="2.05"/>
+          <circle cx="132.61" cy="190.09" r="1.12"/>
+          <circle cx="132.64" cy="398.27" r="1.21"/>
+          <circle cx="236.88" cy="141.97" r="1.54"/>
+          <circle cx="229.47" cy="141.22" r="2.19"/>
+          <circle cx="284.3" cy="352.08" r="2.14"/>
+          <circle cx="288.66" cy="300.5" r="1.29"/>
+          <circle cx="119.97" cy="157.09" r="1.01"/>
+          <circle cx="118.3" cy="249.88" r="1.22"/>
+          <circle cx="257.34" cy="211.53" r="1.86"/>
+          <circle cx="162.75" cy="348.52" r="1.23"/>
+          <circle cx="188.3" cy="353.63" r="1.07"/>
+          <circle cx="209.98" cy="132.01" r="2.18"/>
+          <circle cx="237.74" cy="365.49" r="0.93"/>
+          <circle cx="287.21" cy="147.66" r="2.26"/>
+          <circle cx="224.27" cy="270.91" r="1.27"/>
+          <circle cx="159.88" cy="150.71" r="1.69"/>
+          <circle cx="127.84" cy="303.64" r="1.88"/>
+          <circle cx="252.25" cy="213.98" r="0.95"/>
+        </g>
+      </g>
+    </g>
+    <g class="glass-details" fill="none" stroke="#191411" stroke-linecap="round">
+      <path class="foot" d="M118 412 Q212 434 306 412 Q306 438 212 444 Q118 438 118 412 Z" fill="#efe8d9" stroke="none"/>
+      <path class="floor" d="M114 405 Q212 427 310 405" stroke-width="4"/>
+      <path class="rim" d="M106 117 C108 136 316 138 318 116" stroke-width="7"/>
+      <path class="rim-inside" d="M120 116 C121 107 304 105 305 115 C305 126 121 128 120 116 Z" fill="#efe8d9" stroke-width="4"/>
+      <path class="panel" d="M136.2 141.49 C139.2 226.3 139.2 311.11 136.2 395.93 C133.2 311.11 133.2 226.3 136.2 141.49 Z" fill="#191411" stroke="none"/>
+      <path class="panel" d="M170.51 144.8 C173.51 229.93 173.51 315.05 170.51 400.18 C167.51 315.05 167.51 229.93 170.51 144.8 Z" fill="#191411" stroke="none"/>
+      <path class="panel" d="M212 146 C215 231.33 215 316.67 212 402 C209 316.67 209 231.33 212 146 Z" fill="#191411" stroke="none"/>
+      <path class="panel" d="M253.49 144.8 C256.49 229.93 256.49 315.05 253.49 400.18 C250.49 315.05 250.49 229.93 253.49 144.8 Z" fill="#191411" stroke="none"/>
+      <path class="panel" d="M287.8 141.49 C290.8 226.3 290.8 311.11 287.8 395.93 C284.8 311.11 284.8 226.3 287.8 141.49 Z" fill="#191411" stroke="none"/>
+    </g>
+    <path class="glass-outline" d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z" fill="none" stroke="#191411" stroke-width="9" stroke-linejoin="round"/>
+    <path class="shine" d="M100 178 C63 173 45 197 44 252 C43 304 49 335 60 345" fill="none" stroke="#fff9dc" stroke-width="6" stroke-linecap="round"/>
+    <g class="foam-overflow" stroke="#191411" stroke-width="9" stroke-linejoin="round">
+      <path d="M107 137 C91 132 89 114 96 99 C96 68 129 38 181 57 C211 27 255 27 281 55 C309 47 331 65 328 95 C338 108 335 125 322 133 C312 139 291 136 277 139 C263 142 267 153 268 162 C271 179 254 192 240 182 C228 173 218 168 215 178 C213 184 223 188 224 202 C225 209 220 213 213 213 C198 214 200 239 195 251 C191 267 180 275 168 266 C155 258 158 235 157 218 L155 161 C154 143 141 146 107 137 Z" fill="#fff0bf"/>
+      <g class="foam-pores" fill="#f4dc9e" stroke="none">
+        <ellipse cx="124" cy="116" rx="4" ry="3"/>
+        <ellipse cx="146" cy="100" rx="3" ry="2.5"/>
+        <ellipse cx="172" cy="121" rx="5" ry="3.5"/>
+        <ellipse cx="204" cy="92" rx="3.5" ry="3"/>
+        <ellipse cx="231" cy="114" rx="4.5" ry="3"/>
+        <ellipse cx="262" cy="92" rx="3" ry="2.5"/>
+        <ellipse cx="291" cy="113" rx="5" ry="3.5"/>
+        <ellipse cx="313" cy="96" rx="3" ry="2.5"/>
+        <ellipse cx="248" cy="132" rx="3" ry="2"/>
+        <ellipse cx="180" cy="182" rx="3.5" ry="3"/>
+        <ellipse cx="171" cy="236" rx="3" ry="2.5"/>
+        <ellipse cx="238" cy="158" rx="3" ry="2.5"/>
+        <ellipse cx="205" cy="199" rx="2.5" ry="2"/>
+      </g>
+      <path d="M112 92 C125 67 153 62 180 72 M193 66 C211 48 247 45 265 60" fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g class="title" fill="#191411">
+    <use class="title-glyph" href="#logo-glyph-0" transform="translate(143.17 149.35) rotate(-22.61) translate(-19.98 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-1" transform="translate(174.12 137.74) rotate(-18.49) translate(-16.75 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-2" transform="translate(232.12 122.47) rotate(-11.01) translate(-22.19 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-3" transform="translate(265.24 117.27) rotate(-6.84) translate(-15.08 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-4" transform="translate(293.84 114.74) rotate(-3.26) translate(-16.83 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-5" transform="translate(322.81 114.01) rotate(0.35) translate(-15.37 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-2" transform="translate(381.41 118.12) rotate(7.67) translate(-22.19 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-3" transform="translate(414.46 123.8) rotate(11.85) translate(-15.08 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-6" transform="translate(443.18 130.8) rotate(15.53) translate(-17.78 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-5" transform="translate(471.66 139.72) rotate(19.25) translate(-15.37 0) scale(0.03125 -0.03125)"/>
+    <use class="title-glyph" href="#logo-glyph-7" transform="translate(499.07 150.29) rotate(22.91) translate(-17.28 0) scale(0.03125 -0.03125)"/>
+  </g>
+  <g transform="translate(48 432) scale(0.85)">
+    <g class="banner" stroke="#191411" stroke-width="9" stroke-linejoin="round">
+      <path d="M122 77 Q74 91 22 105 L58 132 L20 170 Q87 173 154 155 L155 88 Z" fill="#f1e8d5"/>
+      <path d="M518 77 Q566 91 618 105 L582 132 L620 170 Q553 173 486 155 L485 88 Z" fill="#f1e8d5"/>
+      <path d="M108 141 L154 155 L155 111 Z M532 141 L486 155 L485 111 Z" fill="#d6c6a4"/>
+      <path d="M94 61 Q320 -7 546 61 L532 141 Q320 79 108 141 Z" fill="#fdf9f0"/>
+      <path d="M112 70 Q320 12 528 70" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+    </g>
+  </g>
+  <g class="subtitle" fill="#191411">
+    <use class="banner-glyph" stroke="#191411" stroke-width="52.85" stroke-linejoin="round" href="#logo-glyph-8" transform="translate(241.25 517.77) rotate(-6.93) translate(-19.48 0) scale(0.03027 -0.03027)"/>
+    <use class="banner-glyph" stroke="#191411" stroke-width="52.85" stroke-linejoin="round" href="#logo-glyph-9" transform="translate(277.56 514.38) rotate(-3.73) translate(-16.98 0) scale(0.03027 -0.03027)"/>
+    <use class="banner-glyph" stroke="#191411" stroke-width="52.85" stroke-linejoin="round" href="#logo-glyph-10" transform="translate(309.59 513.08) rotate(-0.91) translate(-15.08 0) scale(0.03027 -0.03027)"/>
+    <use class="banner-glyph" stroke="#191411" stroke-width="52.85" stroke-linejoin="round" href="#logo-glyph-11" transform="translate(333.35 513.14) rotate(1.17) translate(-8.69 0) scale(0.03027 -0.03027)"/>
+    <use class="banner-glyph" stroke="#191411" stroke-width="52.85" stroke-linejoin="round" href="#logo-glyph-9" transform="translate(359 514.17) rotate(3.42) translate(-16.98 0) scale(0.03027 -0.03027)"/>
+    <use class="banner-glyph" stroke="#191411" stroke-width="52.85" stroke-linejoin="round" href="#logo-glyph-12" transform="translate(397.03 517.56) rotate(6.77) translate(-21.21 0) scale(0.03027 -0.03027)"/>
+  </g>
+</svg>
