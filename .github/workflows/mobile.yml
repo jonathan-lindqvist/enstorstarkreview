@@ -4,7 +4,6 @@ name: Mobile
 # themselves: not a required check. Release workflows come separately; this one reads no secret.
 on:
   pull_request:
-    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths: ['mobile/**', 'openapi/**', '.github/workflows/mobile.yml']
   push:
