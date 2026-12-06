@@ -12,7 +12,8 @@ test('the glass geometry is byte-identical at every fill level', () => {
 		assert.deepEqual(layers.handle, first.handle);
 		assert.deepEqual(layers.handleFront, first.handleFront);
 		assert.deepEqual(layers.body, first.body);
-		assert.deepEqual(layers.front, first.front);
+		assert.deepEqual(layers.details, first.details);
+		assert.deepEqual(layers.outline, first.outline);
 	}
 });
 
@@ -79,4 +80,28 @@ test('the handle stays clear until the glass is full, then gets the original bee
 	for (const fill of [0, 0.1, 0.5, 0.99]) assert.equal(tint(fill), '', `fill ${fill}`);
 	assert.doesNotMatch(glassLayers({ fill: 0.5, id: 'g' }).handle.join(''), /#ffe1a0/);
 	assert.match(tint(1), /<path class="handle-tint" d="M118 165 [^"]+" fill="#ffe1a0"\/>/);
+});
+
+test('the white shine is only on a full glass', () => {
+	const shine = /#fff0ad|#fff9dc|#fffaf0/;
+	for (const fill of [0, 0.1, 0.5, 0.99]) {
+		assert.doesNotMatch(renderGlass({ fill, id: 'g' }), shine, `fill ${fill}`);
+	}
+	const full = glassLayers({ fill: 1, id: 'g' }).shine.join('\n');
+	assert.match(full, /M289 153 V402/);
+	assert.match(full, /M100 178 C63 173/);
+});
+
+test('the ink details belong to the glass and are drawn over the foam head', () => {
+	const order = Object.keys(glassLayers({ fill: 0.5, id: 'g' }));
+	assert.ok(order.indexOf('liquid') < order.indexOf('foamHead'));
+	assert.ok(order.indexOf('foamHead') < order.indexOf('details'));
+	assert.ok(order.indexOf('details') < order.indexOf('outline'));
+});
+
+test('the foam head is soft cream without an ink outline, shaded where it meets the beer', () => {
+	const head = glassLayers({ fill: 0.5, id: 'g' }).foamHead.join('\n');
+	assert.doesNotMatch(head, /#191411/);
+	assert.match(head, /fill="#fff0bf"/);
+	assert.match(head, /fill="#f2d58c"/);
 });

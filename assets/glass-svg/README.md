@@ -14,11 +14,12 @@ This runs the tests, then writes one SVG per entry in `variants.mjs` to `output/
 ## Drawing
 
 `reference/glass-full.svg` is the hand-drawn original at 100 %, and `glass.mjs` reproduces it at fill 1.
-The layers, bottom to top, are the white backing, the foam backing, the clear handle, the beer tint in the handle, the handle outline, the glass body, the liquid, the foam head, the glass front, and the overflowing foam.
+The layers, bottom to top, are the white backing, the foam backing, the clear handle, the beer tint in the handle, the handle outline, the glass body, the liquid, the foam head, the ink details, the glass outline, the white shine, and the overflowing foam.
 The glass layers never depend on the fill, and `make test` checks that they are byte-identical at every level.
 The liquid is clipped to the glass interior and rises from the bottom, 339 units at fill 1.
 The handle stays clear glass until fill 1, where it gets the original beer tint over the whole handle.
-Only fill 1 gets the overflowing foam; a partial fill gets a foam head on the liquid instead, and fill 0 gets neither.
+Only fill 1 gets the overflowing foam; a partial fill gets a soft foam head without an ink outline instead, and fill 0 gets neither.
+The white shine on the glass and the handle is only on a full glass.
 Every id is prefixed per variant, so several glasses can be inlined on one HTML page.
 
 ## Reproducibility

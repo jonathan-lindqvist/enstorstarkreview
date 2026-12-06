@@ -24,35 +24,12 @@ const FOAM_SHAPE =
 	'M107 137 C91 132 89 114 96 99 C96 68 129 38 181 57 C211 27 255 27 281 55 C309 47 331 65 328 95 C338 108 335 125 322 133 C312 139 291 136 277 139 C263 142 267 153 268 162 C271 179 254 192 240 182 C228 173 218 168 215 178 C213 184 223 188 224 202 C225 209 220 213 213 213 C198 214 200 239 195 251 C191 267 180 275 168 266 C155 258 158 235 157 218 L155 161 C154 143 141 146 107 137 Z';
 
 // The foam head for partial fills, drawn with y 0 at the liquid surface and moved there whole.
-// Bubbly top above the surface, a wavy bottom with two drips; it overhangs the glass sides,
-// and the interior clip trims it.
-const HEAD_SHAPE = [
-	'M100 6',
-	'C102 -16 132 -20 134 2',
-	'C136 -26 170 -22 172 7',
-	'C174 -12 204 -18 206 1',
-	'C208 -26 244 -22 246 6',
-	'C248 -16 282 -18 284 3',
-	'C286 -18 322 -16 324 6',
-	'L324 28',
-	'C304 34 290 24 272 28',
-	'C262 30 258 31 256 38',
-	'C254 47 242 47 241 38',
-	'C240 31 230 27 212 29',
-	'C194 31 184 25 168 28',
-	'C160 30 158 33 156 41',
-	'C154 50 142 50 141 41',
-	'C140 33 132 27 118 29',
-	'C110 30 104 27 100 28 Z'
-].join(' ');
-const HEAD_SHINE = 'M144 -6 C150 -14 160 -15 166 -11 M216 -7 C223 -15 235 -15 241 -10';
-const HEAD_PORES = [
-	[128, 18, 3],
-	[160, 22, 2],
-	[190, 15, 3.5],
-	[230, 20, 2.5],
-	[280, 17, 3]
-];
+// Soft cream with round tops and no ink outline, and a darker band where it meets the beer.
+// It overhangs the glass sides, and the interior clip trims it.
+const HEAD_SHAPE =
+	'M100 28 L100 0 C110 -14 132 -16 142 -4 C152 -18 180 -18 190 -4 C200 -16 226 -16 236 -4 C246 -18 274 -18 284 -4 C294 -14 316 -14 324 0 L324 28 Z';
+const HEAD_SHADE = 'M100 18 C150 24 180 14 212 20 C250 26 280 14 324 18 L324 30 L100 30 Z';
+const FOAM_SHADE = '#f2d58c';
 
 /** Rounds to two decimals and drops trailing zeros and negative zero. */
 export function n(value) {
@@ -86,10 +63,9 @@ function handleTint() {
 }
 
 function handleFront() {
-	return group(`class="handle-front"`, [
-		`<path d="${HANDLE_SHAPE}" fill="none" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>`,
-		'<path d="M100 178 C63 173 45 197 44 252 C43 304 49 335 60 345" fill="none" stroke="#fff9dc" stroke-width="6" stroke-linecap="round"/>'
-	]);
+	return [
+		`<path class="handle-front" d="${HANDLE_SHAPE}" fill="none" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>`
+	];
 }
 
 /** The empty inside of the glass, drawn under the liquid. */
@@ -97,16 +73,26 @@ function body() {
 	return [`<path class="glass-body" d="${GLASS_SHAPE}" fill="${PAPER}"/>`];
 }
 
-function front() {
-	return group(
-		`class="glass-front" fill="none" stroke="${INK}" stroke-width="9" stroke-linejoin="round"`,
-		[
-			`<path d="${GLASS_SHAPE}"/>`,
-			'<path d="M289 153 V402" stroke="#fff0ad" stroke-width="7" stroke-linecap="round"/>',
-			'<path d="M155 306 V396 M242 269 V396" stroke-width="6" stroke-linecap="round"/>',
-			'<path d="M110 415 Q212 439 314 415" stroke-width="7" stroke-linecap="round"/>'
-		]
-	);
+/** The ink lines inside the glass and the top of its base, drawn over the foam head. */
+function details() {
+	return group(`class="glass-details" fill="none" stroke="${INK}" stroke-linecap="round"`, [
+		'<path d="M155 306 V396 M242 269 V396" stroke-width="6"/>',
+		'<path d="M110 415 Q212 439 314 415" stroke-width="7"/>'
+	]);
+}
+
+function outline() {
+	return [
+		`<path class="glass-outline" d="${GLASS_SHAPE}" fill="none" stroke="${INK}" stroke-width="9" stroke-linejoin="round"/>`
+	];
+}
+
+/** The white glints on the glass and the handle, only on a full glass. */
+function shine() {
+	return group(`class="shine" fill="none" stroke-linecap="round"`, [
+		'<path d="M289 153 V402" stroke="#fff0ad" stroke-width="7"/>',
+		'<path d="M100 178 C63 173 45 197 44 252 C43 304 49 335 60 345" stroke="#fff9dc" stroke-width="6"/>'
+	]);
 }
 
 function liquidTop(fill) {
@@ -123,12 +109,10 @@ function liquid(id) {
 }
 
 function foamHead(fill, id) {
-	const pores = HEAD_PORES.map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}"/>`);
 	return group(`class="foam-head" clip-path="url(#${id}-interior)"`, [
 		...group(`transform="translate(0 ${n(liquidTop(fill))})"`, [
-			`<path d="${HEAD_SHAPE}" fill="${FOAM}" stroke="${INK}" stroke-width="8" stroke-linejoin="round"/>`,
-			...group('fill="#ffe3a0"', pores),
-			`<path d="${HEAD_SHINE}" fill="none" stroke="#fffaf0" stroke-width="5" stroke-linecap="round"/>`
+			`<path d="${HEAD_SHAPE}" fill="${FOAM}"/>`,
+			`<path d="${HEAD_SHADE}" fill="${FOAM_SHADE}"/>`
 		])
 	]);
 }
@@ -171,7 +155,7 @@ function check({ fill, id }) {
 
 /**
  * Every layer, bottom to top, as lines of SVG. Empty layers are empty arrays.
- * The glass layers (backing, handle, body, front) are the same at every fill.
+ * The glass layers (backing, handle, handleFront, body, details, outline) are the same at every fill.
  * @param {{ fill: number, id: string }} options fill 0-1; id prefixes every SVG id
  */
 export function glassLayers({ fill, id }) {
@@ -187,7 +171,9 @@ export function glassLayers({ fill, id }) {
 		body: body(),
 		liquid: fill > 0 ? liquid(id) : [],
 		foamHead: fill > 0 && !full ? foamHead(fill, id) : [],
-		front: front(),
+		details: details(),
+		outline: outline(),
+		shine: full ? shine() : [],
 		foamOverflow: full ? foamOverflow() : []
 	};
 }
