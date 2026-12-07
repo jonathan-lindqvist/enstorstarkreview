@@ -11,7 +11,8 @@ test('the glass geometry is byte-identical at every fill level', () => {
 		assert.deepEqual(layers.handle, first.handle);
 		assert.deepEqual(layers.handleFront, first.handleFront);
 		assert.deepEqual(layers.body, first.body);
-		assert.deepEqual(layers.details, first.details);
+		const shape = (details) => details.join('\n').replace(/fill="#[a-f0-9]+"/g, '');
+		assert.equal(shape(layers.details), shape(first.details));
 		assert.deepEqual(layers.outline, first.outline);
 	}
 });
@@ -38,13 +39,12 @@ test('a full glass has the overflowing foam and its backing instead of a head', 
 test('the liquid rises from the curved glass floor in proportion to the fill', () => {
 	assert.match(
 		renderGlass({ fill: 1, id: 'g' }),
-		/<path d="M110 114 H314 V405 Q212 427 110 405 Z"\/>/
+		/<path d="M110 114 H314 V415 Q212 471 110 415 Z"\/>/
 	);
 	assert.match(
 		renderGlass({ fill: 0.5, id: 'g' }),
-		/<path d="M110 265 H314 V405 Q212 427 110 405 Z"\/>/
+		/<path d="M110 278.5 H314 V415 Q212 471 110 415 Z"\/>/
 	);
-	assert.match(renderGlass({ fill: 0, id: 'g' }), /class="floor"/);
 });
 
 test('every id is prefixed, so several glasses can share one HTML page', () => {
@@ -72,7 +72,7 @@ test('the foam head is one shape that only moves with the liquid surface', () =>
 			.foamHead.join('\n')
 			.replace(/translate\(0 [\d.]+\)/, 'translate(0 Y)');
 	assert.equal(shape(0.2), shape(0.8));
-	assert.match(glassLayers({ fill: 0.5, id: 'g' }).foamHead.join(''), /translate\(0 265\)/);
+	assert.match(glassLayers({ fill: 0.5, id: 'g' }).foamHead.join(''), /translate\(0 278.5\)/);
 });
 
 test('the handle stays clear until the glass is full, then gets the original beer tint', () => {
@@ -111,23 +111,15 @@ test('the foam head is seen in perspective like the rim, without an ink outline'
 	assert.match(defs, /<clipPath id="g-foam-top">/);
 });
 
-test('the glass has an oval rim, tapered panel lines and a solid foot under the floor', () => {
+test('the glass has an oval rim, two short panel lines and a smoothly shaded foot', () => {
 	const details = glassLayers({ fill: 0.5, id: 'g' }).details.join('\n');
 	assert.match(details, /class="rim"/);
 	assert.match(details, /class="rim-inside"[^>]*fill="#efe8d9"/);
-	assert.equal([...details.matchAll(/class="panel"/g)].length, 5);
+	assert.equal([...details.matchAll(/class="panel"/g)].length, 2);
 	assert.match(details, /class="panel" d="M[^"]+ Z" fill="#191411" stroke="none"\/>/);
-	assert.match(details, /class="foot"[^>]*fill="#efe8d9"/);
-	assert.match(details, /class="floor" d="M\S+ \S+ Q\S+ \S+ \S+ \S+" stroke-width="4"\/>/);
-	assert.doesNotMatch(details, /class="base"/);
-	assert.doesNotMatch(details, /M155 306 V396/);
-	const ends = [
-		...details.matchAll(/class="panel" d="M(\S+) (\S+) C\S+ \S+ \S+ \S+ \S+ (\S+)/g)
-	].map((m) => m.slice(1).map(Number));
-	const [outer, , middle] = ends;
-	assert.ok(middle[1] > outer[1], 'the middle panel starts lower, under the front of the rim');
-	assert.ok(middle[2] > outer[2], 'the middle panel ends lower, on the front of the floor');
-	assert.ok(ends[1][0] - ends[0][0] < ends[2][0] - ends[1][0], 'panels crowd towards the sides');
+	assert.match(details, /class="foot"[^>]*fill="#dc8a10" stroke="none"/);
+	assert.doesNotMatch(details, /class="floor"/);
+	assert.match(renderGlass({ fill: 0, id: 'g' }), /class="foot"[^>]*fill="#efe8d9"/);
 });
 
 test('the beer has rising bubbles inside the liquid and the full foam has pores', () => {

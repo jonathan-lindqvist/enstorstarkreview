@@ -13,6 +13,12 @@ it('ships a navigation logo smaller than 20 KB', () => {
 	expect(statSync(new URL(`../../static/${filename}`, import.meta.url)).size).toBeLessThan(20000);
 });
 
+it('uses the full site logo as the favicon', () => {
+	const logo = readFileSync(new URL('../../static/logo.svg', import.meta.url));
+	const favicon = readFileSync(new URL('../../static/favicon.svg', import.meta.url));
+	expect(favicon.equals(logo)).toBe(true);
+});
+
 it('ships the logo, favicon and mugs as self-contained SVG', () => {
 	const files = ['logo.svg', 'favicon.svg', ...[1, 2, 3].map((r) => `rating-glass/${r}.svg`)];
 	for (const file of files) {
