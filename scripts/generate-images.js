@@ -26,8 +26,8 @@ for (const rating of [1, 2, 3]) {
 	copyFileSync(svg(String(rating)), root(`static/rating-glass/${rating}.svg`));
 }
 copyFileSync(svg('logo'), root('static/logo.svg'));
-copyFileSync(svg('3'), root('static/favicon.svg'));
-await png('3', 32, 'static/favicon.png');
+copyFileSync(svg('logo'), root('static/favicon.svg'));
+await png('logo', 32, 'static/favicon.png');
 await png('logo', 512, 'static/logo-social.png');
 
 copyFileSync(svg('logo'), root(`${ios}/Logo.imageset/logo.svg`));
