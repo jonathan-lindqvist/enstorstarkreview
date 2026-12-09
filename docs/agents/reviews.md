@@ -132,6 +132,7 @@ The overview's **Totalt spenderat** is `totalReviewerSpendKr`: sum each public a
 Support legacy string co-authors and deleted-account credits without joining users.
 Ignore blank or malformed credits and invalid prices, guarding types before Mongo arithmetic/string operators.
 This estimates one beer per reviewer at the current saved price; no eligible spending returns zero.
+The web overview capitalizes the first letter of reviewer names in **Per recensent**.
 Reuse the statistics cache and its publication, edit and deletion invalidation.
 
 ## Rating guidance and brand averages
