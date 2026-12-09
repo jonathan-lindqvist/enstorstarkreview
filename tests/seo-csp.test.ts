@@ -34,6 +34,9 @@ for (const browserName of ['chromium', 'firefox'] as const) {
 					const response = await page.goto('/');
 					const csp = response!.headers()['content-security-policy'];
 					expect(csp).toContain("script-src 'self'");
+					expect(csp.split(';').map((directive) => directive.trim())).toEqual(
+						expect.arrayContaining(["object-src 'none'", "base-uri 'none'"])
+					);
 					const nonce = csp.match(/'nonce-([^']+)'/)?.[1];
 					expect(nonce).toBeTruthy();
 					const nonces = await page

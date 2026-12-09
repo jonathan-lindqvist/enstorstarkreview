@@ -41,7 +41,8 @@ const config = {
 				'font-src': ['self', 'https://fonts.gstatic.com'],
 				'worker-src': ['self', 'blob:'],
 				'child-src': ['self', 'blob:'],
-				'base-uri': ['self'],
+				'base-uri': ['none'],
+				'object-src': ['none'],
 				'form-action': ['self'],
 				'frame-ancestors': ['none']
 			}
