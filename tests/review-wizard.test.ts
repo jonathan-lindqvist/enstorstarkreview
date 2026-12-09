@@ -270,7 +270,8 @@ test.describe.serial('review wizard', () => {
 	});
 
 	test('checks the link and the text on their steps', async ({ page }) => {
-		const title = `Wizardtext ${runId}`;
+		const title = `Kafé Øresund ${runId}`;
+		const generatedSlug = `kafe-oresund-${runId}`;
 		await signIn(page);
 		await walkToTextStep(page, title);
 
@@ -293,6 +294,7 @@ test.describe.serial('review wizard', () => {
 
 		// A link without letters or digits is caught before the server sees it.
 		await page.getByRole('button', { name: 'Steg 2 av 6, Bar' }).click();
+		await expect(page.locator('#slug')).toHaveValue(generatedSlug);
 		await fillNewReviewSlug(page, '!!! ---');
 		await nextWizardStep(page);
 		await expect(
@@ -300,7 +302,7 @@ test.describe.serial('review wizard', () => {
 		).toBeVisible();
 		await expect(page.locator('#slug')).toBeFocused();
 		await page.getByRole('button', { name: 'Skapa från namnet' }).click();
-		await expect(page.locator('#slug')).toHaveValue(`wizardtext-${runId}`);
+		await expect(page.locator('#slug')).toHaveValue(generatedSlug);
 		await nextWizardStep(page);
 		await expect(page.getByRole('heading', { name: 'Stor stark' })).toBeVisible();
 		expect(await bars.findOne({ title })).toBeNull();
