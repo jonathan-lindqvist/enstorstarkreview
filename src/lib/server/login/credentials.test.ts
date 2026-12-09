@@ -37,6 +37,25 @@ describe('login credentials', () => {
 			expect(deps.verify).not.toHaveBeenCalled();
 		}
 	);
+	it.each(['🍺'.repeat(64), `${'🍺'.repeat(127)}a`])(
+		'verifies passwords within the UTF-16 limit exactly as received (%#)',
+		async (password) => {
+			const deps = dependencies();
+			deps.findUser.mockResolvedValue(user);
+			deps.verify.mockResolvedValue(true);
+
+			expect(await verifyLoginCredentials('editor', password, deps)).toEqual({ ok: true, user });
+			expect(deps.verify).toHaveBeenCalledExactlyOnceWith(user.password, password);
+		}
+	);
+	it('rejects a password above the UTF-16 limit before lookup', async () => {
+		const deps = dependencies();
+		expect(await verifyLoginCredentials('editor', '🍺'.repeat(128), deps)).toMatchObject({
+			ok: false,
+			reason: 'invalid_password_format'
+		});
+		expect(deps.findUser).not.toHaveBeenCalled();
+	});
 	it('hashes unknown-user passwords with the same policy as user creation', async () => {
 		const deps = dependencies();
 		deps.findUser.mockResolvedValue(null);

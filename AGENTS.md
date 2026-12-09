@@ -46,7 +46,7 @@ Everyday development runs in Docker (no Node or `.env` needed); the `Makefile` w
 - `make dev` — app + seeded MongoDB at http://localhost:5173 (hot reload; fresh-volume demo login `test` / `test-dev-password`)
 - `make dev-down` / `make dev-reset` — stop / stop and wipe the database volume
 - `make dev-rebuild` — rebuild the images and dependencies after a `package.json`, `Dockerfile.dev`, or `db/` change; `make dev` reuses existing images, and the `node_modules` volume is otherwise sticky
-- `docker compose -f docker-compose.dev.yml exec app <command>` — run any npm script below in the running app container, e.g. `npm run test:unit -- --run`, `npm run create-user <username> <password>`, `npm run seed-bars -- [count] [--fresh]`, or `npm run api:types && npm run api:lint`; `bash` opens a shell
+- `docker compose -f docker-compose.dev.yml exec app <command>` — run any npm script below in the running app container, e.g. `npm run test:unit -- --run`, `npm run create-user -- <username>`, `npm run seed-bars -- [count] [--fresh]`, or `npm run api:types && npm run api:lint`; `bash` opens a shell
 - `make check` — the fast CI checks in a disposable container, in about a minute: formatting, Markdown line breaks, lint, types, OpenAPI lint, CI/deploy script tests, shellcheck, and unit tests with the coverage floor
 - `make ci` — `make check` plus Playwright against a seeded MongoDB; lists the backup/restore rehearsal as skipped; `make ci FULL=1` runs every CI check, exactly as GitHub Actions runs it.
   Both check the working tree as Git sees it, write reports to `ci-output/`, and end with a pass/fail summary per check
@@ -57,7 +57,7 @@ Node-native scripts (require Node `^20.19.0 || >=22.12.0` and a `.env` with `MON
 - `npm test` — integration **then** unit; `npm run test:unit` (Vitest), `npm run test:integration` (Playwright)
 - `npm run lint` — Prettier, Markdown line breaks, and `npm run lint:code` (ESLint and repository checks); `npm run format` — puts Markdown at one sentence per line, then Prettier write
 - `npm run check` — `svelte-check` (run this to typecheck)
-- `npm run db:all` — MongoDB in Docker, seeded (see `db/Makefile`); `npm run create-user <username> <password>`
+- `npm run db:all` — MongoDB in Docker, seeded (see `db/Makefile`); `npm run create-user -- <username>`
 - `npm run seed-bars -- [count] [--fresh]` — native development-only seeder; refuses production and requires an existing user
 
 Run one unit test: `npm run test:unit -- --run src/lib/utils/slug.test.ts` or filter with `-t "<name>"`.
@@ -87,7 +87,7 @@ Client-side code and Svelte components must not access the DB directly.
 It also creates the unique `push_devices.token` index and the 60-day `push_devices` TTL index (see [Push notifications](docs/agents/notifications.md)).
 Collections are thin typed wrappers (`bars.ts`, `users.ts`, `map-geocodes.ts`).
 `db/init.js` creates only the bar and map-geocode indexes.
-The default/production Mongo image creates no application users; provision them with `docker compose exec app npm run create-user <username> <password>`.
+The default/production Mongo image creates no application users; provision them with `docker compose exec app npm run create-user -- <username>` and enter the password at the hidden prompt.
 Development and CI explicitly use the `development` image target, which adds `db/seed-dev-users.js` for demo accounts.
 Existing volumes and accounts remain unchanged (see `db/README.md`).
 Initialization regressions live in `db/init.test.js` and run with `npm run test:ci`.
