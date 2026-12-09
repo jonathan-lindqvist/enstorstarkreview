@@ -273,35 +273,46 @@ test('API validators and warmed draft previews still require bearer authenticati
 	request
 }) => {
 	const auth = { authorization: `Bearer ${token}` };
-	const path = `/api/v1/reviews/${apiPrivateSlug}`;
-	const detail = await request.get(path, { headers: auth });
-	expect(detail.status()).toBe(200);
-	expect(detail.headers()['cache-control']).toBe('private, no-cache');
-	expect(detail.headers()['vary']).toBe('Authorization');
-	expectNoCookies(detail);
-	const etag = detail.headers()['etag'];
-	const unchanged = await request.get(path, { headers: { ...auth, 'if-none-match': etag } });
-	expect(unchanged.status()).toBe(304);
-	expect(unchanged.headers()['cache-control']).toBe('private, no-cache');
-	expect(unchanged.headers()['vary']).toBe('Authorization');
-	expect(await unchanged.body()).toHaveLength(0);
+	const listPath = '/api/v1/reviews';
+	const detailPath = `${listPath}/${apiPrivateSlug}`;
+	const historyPath = `${detailPath}/history`;
+	const etags = new Map<string, string>();
+	for (const path of [listPath, detailPath, historyPath]) {
+		const response = await request.get(path, { headers: auth });
+		expect(response.status()).toBe(200);
+		expectPrivate(response);
+		expect(response.headers()['vary']).toBe('Authorization');
+		expectNoCookies(response);
+		expect(await response.text()).toContain(apiPrivateSlug);
+		const etag = response.headers()['etag'];
+		etags.set(path, etag);
+		const unchanged = await request.get(path, { headers: { ...auth, 'if-none-match': etag } });
+		expect(unchanged.status()).toBe(304);
+		expectPrivate(unchanged);
+		expect(unchanged.headers()['vary']).toBe('Authorization');
+		expect(await unchanged.body()).toHaveLength(0);
+	}
 	const previewPath = `/api/v1/images/${apiPrivateImage}?preview=card-v1`;
 	const preview = await request.get(previewPath, { headers: auth });
 	expect(preview.status()).toBe(200);
 	expectPrivate(preview);
-	const credentials: Record<string, string>[] = [{}, { cookie: `auth_session=${token}` }];
-	for (const headers of credentials) {
-		for (const target of [path, previewPath]) {
-			const denied = await request.get(target, { headers: { ...headers, 'if-none-match': etag } });
+	const credentials = { anonymous: {}, cookie: { cookie: `auth_session=${token}` }, revoked: auth };
+	for (const [mode, headers] of Object.entries(credentials)) {
+		if (mode === 'revoked') await sessions.deleteOne({ _id: token });
+		const list = await request.get(listPath, {
+			headers: { ...headers, 'if-none-match': etags.get(listPath)! }
+		});
+		expect(list.status()).toBe(200);
+		expect(list.headers()['cache-control']).toBe('no-cache');
+		expect(await list.text()).not.toContain(apiPrivateSlug);
+		for (const target of [detailPath, historyPath, previewPath]) {
+			const denied = await request.get(target, {
+				headers: { ...headers, 'if-none-match': etags.get(target) ?? '*' }
+			});
 			expect(denied.status()).toBe(404);
 			expect(denied.headers()['cache-control']).toBe('no-store');
 			expect((await denied.json()).code).toBe('not_found');
+			expectNoCookies(denied);
 		}
 	}
-	await sessions.deleteOne({ _id: token });
-	const revoked = await request.get(path, { headers: { ...auth, 'if-none-match': etag } });
-	expect(revoked.status()).toBe(404);
-	expect(revoked.headers()['cache-control']).toBe('no-store');
-	expect((await revoked.json()).code).toBe('not_found');
-	expectNoCookies(revoked);
 });

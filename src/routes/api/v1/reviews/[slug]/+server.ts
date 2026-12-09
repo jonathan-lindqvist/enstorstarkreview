@@ -27,7 +27,10 @@ export const GET = apiHandler(async (event) => {
 	const review = await findVisibleReviewBySlug(slug, Boolean(event.locals.user));
 	if (!review) return notFoundProblem('Recensionen hittades inte');
 
-	return cachedJsonResponse(event, toApiReview(review), { etag: reviewETag(review) });
+	return cachedJsonResponse(event, toApiReview(review), {
+		etag: reviewETag(review),
+		sensitive: true
+	});
 });
 
 export const PUT = apiHandler(async (event) => {

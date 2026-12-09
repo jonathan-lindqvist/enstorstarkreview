@@ -143,14 +143,15 @@ export const ifMatchMatches = (header: string | null, etag: string): boolean => 
 export const cachedJsonResponse = (
 	event: RequestEvent,
 	body: unknown,
-	options: { etag?: string } = {}
+	options: { etag?: string; sensitive?: boolean } = {}
 ): Response => {
 	const serialized = JSON.stringify(body);
 	const etag = options.etag ?? contentETag(serialized);
+	const privateCacheControl = options.sensitive ? 'private, no-store' : 'private, no-cache';
 	const headers = {
 		etag,
 		vary: 'Authorization',
-		'cache-control': event.locals.user ? 'private, no-cache' : 'no-cache'
+		'cache-control': event.locals.user ? privateCacheControl : 'no-cache'
 	};
 
 	if (ifNoneMatchMatches(event.request.headers.get('if-none-match'), etag)) {

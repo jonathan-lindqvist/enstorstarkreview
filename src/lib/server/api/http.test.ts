@@ -84,6 +84,25 @@ describe('API update preconditions', () => {
 });
 
 describe('API cache validation', () => {
+	it.each([
+		{ auth: true, sensitive: true, status: 200, cacheControl: 'private, no-store' },
+		{ auth: true, sensitive: true, status: 304, cacheControl: 'private, no-store' },
+		{ auth: true, sensitive: false, status: 200, cacheControl: 'private, no-cache' },
+		{ auth: false, sensitive: true, status: 200, cacheControl: 'no-cache' }
+	])('sets $cacheControl on status $status', ({ auth, sensitive, status, cacheControl }) => {
+		const event = {
+			request: new Request('http://localhost/api/v1/reviews', {
+				headers: status === 304 ? { 'if-none-match': '"current"' } : undefined
+			}),
+			locals: { user: auth ? { username: 'test' } : null }
+		} as unknown as RequestEvent;
+		const response = cachedJsonResponse(event, { value: 1 }, { etag: '"current"', sensitive });
+		expect(response.status).toBe(status);
+		expect(response.headers.get('cache-control')).toBe(cacheControl);
+		expect(response.headers.get('etag')).toBe('"current"');
+		expect(response.headers.get('vary')).toBe('Authorization');
+	});
+
 	it.each(['W/"current"', '*', '"older", W/"current"'])(
 		'retains weak cache matching for %s',
 		(header) => {
