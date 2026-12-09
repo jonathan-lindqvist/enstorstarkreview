@@ -615,9 +615,10 @@ test('reviewer spending counts public credits, includes happy hour and refreshes
 	]);
 	await expect(spending).toHaveText(`${expected.toLocaleString('sv-SE')} kr`);
 	const disclosure = overview.getByText('Per recensent', { exact: true });
-	const reviewer = overview.getByText(formerPrimary, { exact: true });
+	const reviewer = overview.getByText(`Spent-former-${runId}`, { exact: true });
 	await expect(reviewer).toBeHidden();
 	await disclosure.press('Enter');
+	await expect(reviewer).toBeVisible();
 	await expect(reviewer.locator('..')).toContainText(`${(1150).toLocaleString('sv-SE')} kr`);
 	await disclosure.press('Enter');
 	await expect(reviewer).toBeHidden();

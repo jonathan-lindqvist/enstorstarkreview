@@ -7,6 +7,7 @@
 	import BeerValueStatistics from '$lib/components/BeerValueStatistics.svelte';
 	import PriceValueGates from '$lib/components/PriceValueGates.svelte';
 	import { STATISTICS_REGIONS } from '$lib/statistics-regions';
+	import { capitalizeAuthorName } from '$lib/utils/authors';
 	import {
 		nextBeerBrandSort,
 		sortBeerBrands,
@@ -184,7 +185,9 @@
 											<ul class="mt-1 divide-y divide-slate-200/80 text-sm">
 												{#each data.statistics.reviewerSpending as { username, totalSpentKr } (username)}
 													<li class="flex justify-between gap-4 py-1.5">
-														<span class="min-w-0 break-words text-slate-700">{username}</span>
+														<span class="min-w-0 break-words text-slate-700"
+															>{capitalizeAuthorName(username)}</span
+														>
 														<span class="whitespace-nowrap font-medium tabular-nums text-slate-900">
 															{formatWholeNumber(totalSpentKr)} kr
 														</span>

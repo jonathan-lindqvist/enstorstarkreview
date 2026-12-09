@@ -154,7 +154,7 @@ test('switches the whole statistics page across cumulative, shareable regions', 
 		const switcher = page.getByRole('navigation', { name: 'Statistikområde' });
 		const link = (label: string) => switcher.getByRole('link', { name: label, exact: true });
 		const brandRow = page.getByRole('row', { name: new RegExp(brand) });
-		const spending = page.getByText(reviewer, { exact: true }).locator('..');
+		const spending = page.getByText(`Omradesrecensent-${runId}`, { exact: true }).locator('..');
 		const disclosure = page.getByText('Per recensent', { exact: true });
 		await expect(link('Göteborg')).toHaveAttribute('aria-current', 'page');
 		await expect(brandRow).toContainText('50,0');
