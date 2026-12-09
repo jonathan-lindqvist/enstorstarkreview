@@ -3,5 +3,5 @@ import { toApiReviewMap } from '$lib/server/api/reviews';
 import { getPublicReviewMapData } from '$lib/server/review-map';
 
 export const GET = apiHandler(async (event) =>
-	cachedJsonResponse(event, toApiReviewMap(await getPublicReviewMapData()))
+	cachedJsonResponse(event, toApiReviewMap(await getPublicReviewMapData()), { publicData: true })
 );

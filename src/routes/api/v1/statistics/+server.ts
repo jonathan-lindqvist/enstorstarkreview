@@ -16,6 +16,7 @@ export const GET = apiHandler(async (event) => {
 	}
 	return cachedJsonResponse(
 		event,
-		toApiStatistics(await getPublicReviewStatistics(region ?? 'varlden'))
+		toApiStatistics(await getPublicReviewStatistics(region ?? 'varlden')),
+		{ publicData: true }
 	);
 });

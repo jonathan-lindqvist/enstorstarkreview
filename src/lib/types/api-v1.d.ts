@@ -857,6 +857,8 @@ export interface components {
         /** @description The cached representation is still current. */
         NotModified: {
             headers: {
+                "Cache-Control": components["headers"]["PublicDataCacheControl"];
+                ETag: components["headers"]["ETag"];
                 [name: string]: unknown;
             };
             content?: never;
@@ -955,6 +957,8 @@ export interface components {
     headers: {
         /** @description Entity tag of the response. Send it back in `If-None-Match` or `If-Match`. */
         ETag: string;
+        /** @description These public-only reads use `private, no-cache` with authentication and `no-cache` for anonymous callers. */
+        PublicDataCacheControl: string;
         /** @description Seconds to wait before a retry. */
         RetryAfter: number;
         /** @description Authenticated review reads are `private, no-store`. Anonymous reads use `no-cache`. */
@@ -1025,6 +1029,7 @@ export interface operations {
             /** @description Map markers. */
             200: {
                 headers: {
+                    "Cache-Control": components["headers"]["PublicDataCacheControl"];
                     ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
@@ -1195,6 +1200,7 @@ export interface operations {
             /** @description Review metadata. */
             200: {
                 headers: {
+                    "Cache-Control": components["headers"]["PublicDataCacheControl"];
                     ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
@@ -1548,6 +1554,7 @@ export interface operations {
             /** @description Statistics. */
             200: {
                 headers: {
+                    "Cache-Control": components["headers"]["PublicDataCacheControl"];
                     ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
