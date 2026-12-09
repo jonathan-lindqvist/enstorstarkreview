@@ -339,6 +339,16 @@ When running against an authenticated MongoDB, set `MONGO_URI` with credentials 
 MONGO_URI='mongodb://<user>:<password>@mongo:27017/enstorstark?authSource=admin' npm run create-user <username> <password>
 ```
 
+For example, paste a unique password from your password manager at the prompt to provision `johan_2024`.
+
+```bash
+printf 'Password for johan_2024: '
+read -r -s review_password
+printf '\n'
+npm run create-user -- johan_2024 "$review_password"
+unset review_password
+```
+
 **Username Requirements:**
 
 - 3-31 characters

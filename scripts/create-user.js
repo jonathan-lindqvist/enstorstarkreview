@@ -11,7 +11,7 @@ import {
 	ARGON2_OPTIONS,
 	USERNAME_MIN_LENGTH,
 	USERNAME_MAX_LENGTH,
-	NEW_PASSWORD_MIN_LENGTH,
+	PASSWORD_MIN_LENGTH,
 	PASSWORD_MAX_LENGTH
 } from '../src/lib/server/login/policy.js';
 import { MongoClient } from 'mongodb';
@@ -36,8 +36,8 @@ const validatePassword = (password) => {
 	if (password.length > PASSWORD_MAX_LENGTH) {
 		return `Password must be at most ${PASSWORD_MAX_LENGTH} UTF-16 code units`;
 	}
-	if ([...password].length < NEW_PASSWORD_MIN_LENGTH) {
-		return `Password must be at least ${NEW_PASSWORD_MIN_LENGTH} characters`;
+	if ([...password].length < PASSWORD_MIN_LENGTH) {
+		return `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
 	}
 	return null;
 };
@@ -121,12 +121,15 @@ const positionalArgs = args.filter((arg) => arg !== '--if-missing');
 if (positionalArgs.length < 2) {
 	console.log('Usage: node scripts/create-user.js [--if-missing] <username> <password>');
 	console.log('');
+	console.log('Set review_password to a generated password before running this example.');
+	console.log('  node scripts/create-user.js johan_2024 "$review_password"');
+	console.log('');
 	console.log('Username requirements:');
 	console.log(`  - Length: ${USERNAME_MIN_LENGTH}-${USERNAME_MAX_LENGTH} characters`);
 	console.log('  - Allowed characters: lowercase letters, numbers, hyphens (-), underscores (_)');
 	console.log('');
 	console.log('Password requirements:');
-	console.log(`  - Minimum: ${NEW_PASSWORD_MIN_LENGTH} characters`);
+	console.log(`  - Minimum: ${PASSWORD_MIN_LENGTH} characters`);
 	console.log(`  - Maximum: ${PASSWORD_MAX_LENGTH} UTF-16 code units`);
 	process.exit(1);
 }
