@@ -5,6 +5,7 @@ The red, green, refactor rules are the same as for the web; this guide covers wh
 For building, running, and reading the screen, see [`mobile/ios/AGENTS.md`](../../mobile/ios/AGENTS.md) and [`mobile/android/README.md`](../../mobile/android/README.md).
 
 The [Mobile workflow](../../.github/workflows/mobile.yml) runs Android tests, screenshot comparisons and lint, and iOS model tests for app or API contract changes.
+It also runs an unsigned iOS simulator app build when app artwork or the workflow changes.
 Native builds remain best effort (see [API](api.md)).
 Report the local test commands and results, including the red run.
 

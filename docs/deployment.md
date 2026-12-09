@@ -18,6 +18,7 @@ Opening, reopening or updating an active PR starts checks, as does marking a dra
 Draft PR events skip all its jobs, including **CI passed**; GitHub still records a skipped workflow run.
 Converting an active PR back to draft cancels its previous in-progress run through the existing PR concurrency group and starts no jobs.
 The workflow runs `make ci`, the same entry point as a local run, once per check group on its own runner: `make ci CHECKS=checks` (formatting, Markdown line breaks, lint, Svelte/TypeScript, OpenAPI lint, CI-helper regressions, shell scripts, and all Vitest tests against the coverage floor), `rehearsal` (a real backup/restore rehearsal in a Docker container), and `integration-1` to `integration-3` (the Playwright shards).
+The checks group also runs the [shipped artwork verifier](../assets/glass/README.md), which runs locally as part of `make ci FULL=1`.
 Browser tests use a disposable seeded MongoDB per shard, one Playwright worker, temporary uploads, and the existing local Discord delivery mock.
 They never use production data or a real webhook.
 

@@ -43,6 +43,9 @@ jobs:
       - run: make ci CHECKS="$CHECKS"
         env:
           CHECKS: ${{ matrix.checks }}
+      - name: Verify the shipped glass images
+        if: matrix.checks == 'checks'
+        run: make -C assets/glass verify
       - name: Publish the check summary
         if: always()
         run: test ! -f ci-output/summary.md || cat ci-output/summary.md >> "$GITHUB_STEP_SUMMARY"

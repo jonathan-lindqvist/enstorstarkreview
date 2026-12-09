@@ -14,8 +14,8 @@
 		alt={decorative ? '' : `Helhetsbetyg ${rating} av 3`}
 		aria-hidden={decorative ? true : undefined}
 		draggable="false"
-		width="360"
-		height="480"
+		width="456"
+		height="456"
 		class={`block aspect-square shrink-0 object-contain ${imageClass}`}
 	/>
 {:else if !decorative}

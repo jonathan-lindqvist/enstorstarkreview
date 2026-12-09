@@ -1,33 +1,26 @@
-IMAGE = enstorstark-glass
-RUN = docker run --rm --network none --user $(shell id -u):$(shell id -g) \
-	-v '$(CURDIR)':/src:ro -v '$(CURDIR)/output':/out $(IMAGE)
+PLATFORM = linux/amd64
+ROOT = $(abspath ../..)
+IMAGE = enstorstark-glass-$(shell printf %s '$(ROOT)' | cksum | cut -d' ' -f1)
+RUN = docker run --rm --network none --platform $(PLATFORM) --user $(shell id -u):$(shell id -g)
 
 .PHONY: help
 help:
-	@echo 'make test    run the generator tests'
-	@echo 'make build   test, then generate output/*.svg and output/SHA256SUMS'
-	@echo 'make verify  rebuild and fail unless it matches the committed SHA256SUMS'
-	@echo 'make lock    rebuild and commit the result as the new SHA256SUMS'
+	@echo 'make build   regenerate the shipped glass, logo and launcher images'
+	@echo 'make verify  test and compare the shipped images byte for byte'
+	@echo 'make test    run the SVG generator tests'
 
 .PHONY: image
 image:
-	docker build -q -t $(IMAGE) . >/dev/null
+	docker buildx build --load --platform $(PLATFORM) -q -t $(IMAGE) -f Dockerfile '$(ROOT)' >/dev/null
+
+.PHONY: build
+build: image
+	$(RUN) -v '$(ROOT)':/repo -w /repo $(IMAGE)
 
 .PHONY: test
 test: image
-	mkdir -p output
-	$(RUN) --test /src/glass.test.mjs /src/logo.test.mjs
-
-.PHONY: build
-build: test
-	rm -rf output && mkdir output
-	$(RUN) /src/build.mjs /out
+	$(RUN) --entrypoint node $(IMAGE) --test /work/assets/glass/glass.test.mjs /work/assets/glass/logo.test.mjs
 
 .PHONY: verify
-verify: build
-	diff -u SHA256SUMS output/SHA256SUMS
-	@echo 'glass: output matches SHA256SUMS'
-
-.PHONY: lock
-lock: build
-	cp output/SHA256SUMS SHA256SUMS
+verify: test
+	$(RUN) -v '$(ROOT)':/repo:ro -w /repo $(IMAGE) --check

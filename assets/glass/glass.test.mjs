@@ -131,7 +131,7 @@ test('the beer has rising bubbles inside the liquid and the full foam has pores'
 	assert.doesNotMatch(renderGlass({ fill: 0.5, id: 'g' }), /foam-pores/);
 });
 
-test('the rating glasses have no white sticker border', () => {
+test('the plain mug leaves the badge framing to the app', () => {
 	for (const fill of [0, 0.5, 1]) {
 		assert.doesNotMatch(renderGlass({ fill, id: 'g' }), /class="(glass|foam)-backing"/);
 	}

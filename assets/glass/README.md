@@ -1,14 +1,17 @@
 # Glass
 
-Generates the glass SVGs for the logo and the rating glasses.
+Run `make -C assets/glass build` from the repository root to regenerate the web and native artwork in one pass.
+The Docker image pins Node, uses the root lockfile for Sharp, and builds for Linux amd64 so regeneration and CI use the same renderer.
 
-- `make build` writes the glasses in `variants.mjs` and `logo.svg` to `output/`.
-- `make verify` checks the output against `SHA256SUMS`.
-- `make lock` updates `SHA256SUMS`.
+`make -C assets/glass verify` runs the generator tests and compares every generated file with its shipped copy.
+It generates in a temporary directory, reports missing or stale files, and leaves the checkout untouched.
+The required CI workflow runs it in the checks group.
 
-`lettering.mjs` stores the handwritten title and ribbon lettering as SVG outlines traced from the original artwork (`git show aa9237e:static/logo.png`).
+`lettering.mjs` stores the handwritten title and ribbon lettering as SVG outlines traced from the original artwork (`git show 3e35fe4:static/logo.png`).
 `glass.mjs` supplies the same mug geometry to the logo and every rating variant.
-The full mug variant supplies both native rating stamps, and the complete logo supplies both favicon formats.
+The web rating stamps use shared square framing and a white keyline over photos.
+The full mug also supplies the artwork inside the circular native badges.
 
-After a build, `node scripts/generate-images.js` from the repository root renders the web, iOS and Android images, and `node mobile/ios/scripts/android-icon.mjs` the Android launcher icons.
-The web and iOS use the SVGs as they are; Android, the social image and the favicon fallback get PNGs.
+The full logo supplies both favicon formats, and Android, the social image and the favicon fallback use PNGs.
+The legacy Android launcher and Play Store icons use the logo placement in `mobile/ios/Darwin/AppIcon.icon/icon.json`.
+The Android adaptive and themed layers center the logo within the Android mask.

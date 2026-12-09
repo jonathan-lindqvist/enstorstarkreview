@@ -60,6 +60,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       # The runner image has several; .xcode-version pins the one the release workflow uses too.
       - name: Select the pinned Xcode
         run: |
@@ -77,3 +78,14 @@ jobs:
               | select(.name | startswith("iPhone"))] | last | .udid')
           xcodebuild test -quiet -workspace Project.xcworkspace -scheme EnStorStarkModelTests \
             -destination "id=$simulator" -derivedDataPath .build/xcode -skipPackagePluginValidation
+      - name: Build the app when artwork changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null &&
+            git diff --quiet "$BASE_SHA" HEAD -- Darwin/AppIcon.icon Sources/EnStorStark/Resources ../../.github/workflows/mobile.yml; then
+            exit 0
+          fi
+          xcodebuild build -quiet -workspace Project.xcworkspace -scheme "EnStorStark App" \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath .build/xcode \
+            -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO
