@@ -71,7 +71,9 @@ describe('login rate limiting', () => {
 		});
 		expect(mocks.findOneAndUpdate).toHaveBeenCalledWith(
 			{ _id: expect.stringMatching(/^username:[0-9a-f]{64}$/) },
-			expect.any(Array),
+			expect.arrayContaining([
+				expect.objectContaining({ $set: expect.objectContaining({ key: { $literal: 'alice' } }) })
+			]),
 			expect.objectContaining({ upsert: true, returnDocument: 'after' })
 		);
 	});
