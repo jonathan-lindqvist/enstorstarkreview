@@ -84,6 +84,7 @@ Storage dir resolves to `REVIEW_IMAGE_DIR`, else `/app/uploads/images` in produc
 The encoder's rotated output supplies trusted photo dimensions; shared writes save them with the new filename and never accept client-supplied dimensions.
 Development uploads must stay outside `static`, or Vite can bypass route authorization.
 Files are served back through the `/images/[filename]` route, which re-validates the filename and authorizes it through its referencing review before reading from disk.
+Successful image responses on the web and API use an inline disposition with the validated original filename or its `.webp` preview equivalent.
 Published and legacy images use public immutable caching; authenticated draft images use `private, no-store`; unreferenced, unauthorized, and deleted-review filenames return 404.
 Web image responses also follow the [central session cache restrictions](#response-caching-and-sessions).
 Because of the immutable caching, deleting a review does not remove copies that browsers or shared caches already hold.

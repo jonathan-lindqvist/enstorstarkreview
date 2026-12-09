@@ -34,6 +34,7 @@ export const GET: RequestHandler = async ({ params, locals, url }) => {
 	return new Response(image.body, {
 		headers: {
 			'cache-control': image.cacheControl,
+			'content-disposition': image.contentDisposition,
 			'content-type': image.contentType
 		}
 	});

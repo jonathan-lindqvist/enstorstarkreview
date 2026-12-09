@@ -23,6 +23,7 @@ export type ReviewImageReadResult =
 			ok: true;
 			body: ArrayBuffer;
 			contentType: string;
+			contentDisposition: string;
 			cacheControl: ReturnType<typeof getReviewImageCacheControl>;
 	  }
 	| { ok: false; status: 400 | 404 | 500 | 503 };
@@ -76,5 +77,13 @@ export const readReviewImage = async (
 	const body = new ArrayBuffer(bytes.byteLength);
 	new Uint8Array(body).set(bytes);
 
-	return { ok: true, body, contentType, cacheControl: getReviewImageCacheControl(review) };
+	const responseFilename =
+		preview === null ? filename : `${filename.slice(0, filename.indexOf('.'))}.webp`;
+	return {
+		ok: true,
+		body,
+		contentType,
+		contentDisposition: `inline; filename="${responseFilename}"`,
+		cacheControl: getReviewImageCacheControl(review)
+	};
 };
