@@ -1,8 +1,53 @@
 # Security
 
-Rules for security-sensitive helpers and image handling.
+Security verification for the web app and rules for security-sensitive helpers and image handling.
 The general trust-boundary requirements live in AGENTS.md.
 Part of the agent guidance in [AGENTS.md](../../AGENTS.md).
+
+## OWASP ASVS 5.0 Level 2
+
+The web app targets all applicable Level 1 and Level 2 requirements in [OWASP ASVS 5.0.0](https://github.com/OWASP/ASVS/tree/v5.0.0/5.0/en).
+The assessment scope includes the browser, SvelteKit routes and workflows, `/api/v1`, and the security controls the app relies on at reverse proxies, shared caches, storage, and external-service interfaces.
+Native iOS and Android client code is outside the web assessment scope.
+
+### Development and review
+
+1. Identify the changed trust boundaries, data flows, and deployment settings.
+   Use the [pinned requirements CSV](https://raw.githubusercontent.com/OWASP/ASVS/v5.0.0/5.0/docs_en/OWASP_Application_Security_Verification_Standard_5.0.0_en.csv) to find relevant rows with `L` of `1` or `2`.
+   Read the full requirement for conditions that apply at Level 2, including conditions in Level 1 rows.
+2. Cite the applicable IDs in the `v5.0.0-<chapter>.<section>.<requirement>` format.
+   Record security decisions required by those controls in the owning docs and verify separately that the implementation enforces them.
+3. Use regression tests for changed application behavior and inspect effective configuration for controls enforced by the environment.
+   Cover each affected web and API entry point when they share the rule.
+   Start with the [architecture rule-to-test index](../architecture.md#rule-to-test-index) and the [deployment guide](../deployment.md) to find existing evidence.
+4. In the PR summary or review findings, link to evidence that addresses the cited controls and note any failures or missing verification.
+   Limit a change review to affected controls and record wider gaps for follow-up.
+
+- For review authorization, `v5.0.0-8.2.2` covers access to individual resources.
+  Check anonymous draft denial and editor access against the documented collaborative policy at the affected entry points.
+- For image upload limits, `v5.0.0-5.1.1` calls for documented upload rules, and `v5.0.0-5.2.1` calls for enforceable limits.
+  Check the documented file types, extensions, size limits before and after decoding, and handling of unsafe files.
+  Use accepted and rejected size cases across the affected upload routes to verify enforcement.
+- For session termination, `v5.0.0-7.4.1` covers invalidation after expiry or revocation.
+  Verify that later requests with the terminated session are rejected through the affected cookie or bearer flows.
+- For private response caching, `v5.0.0-14.2.2` covers server-side caches and `v5.0.0-14.3.2` covers browser caching.
+  Use app tests for response headers, then inspect the applied proxy/CDN rules and check responses through that environment with separate authenticated and anonymous test clients.
+  See [response caching and sessions](#response-caching-and-sessions) for the app's cache policy.
+
+### Full assessment
+
+Record the app revision, environment, components in scope, and verification methods.
+Review every Level 1 and Level 2 requirement from the pinned CSV and record its ID, result, repeatable evidence or applicability rationale, and any follow-up.
+
+- **Pass** when the evidence covers the whole applicable requirement in the assessed scope.
+- **Fail** when evidence shows an unmet requirement.
+- **Unverified** when the necessary evidence is missing, including when effective deployment configuration is unavailable for controls such as TLS or shared caching.
+- **Not applicable** when the requirement's conditions do not apply, with a rationale grounded in the scoped functionality or configuration.
+
+Use the existing test database and mocked delivery for regression tests, and redact secrets and private data from evidence.
+Report unresolved failures and unverified controls as gaps.
+A Level 2 conformance claim requires passing evidence for every applicable Level 1 and Level 2 requirement in the stated scope.
+See [OWASP's assessment and reporting guidance](https://github.com/OWASP/ASVS/blob/v5.0.0/5.0/en/0x04-Assessment_and_Certification.md).
 
 ## Security-sensitive helpers
 
