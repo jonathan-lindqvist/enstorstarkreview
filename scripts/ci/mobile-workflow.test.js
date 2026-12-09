@@ -65,6 +65,16 @@ test('iOS runs the model tests on a macOS runner', () => {
 	assert.match(commands, /xcodebuild test[\s\S]*-scheme EnStorStarkModelTests/);
 });
 
+test('iOS also builds the app scheme without signing when its artwork changes', () => {
+	const { ios } = workflow.jobs;
+	const build = ios.steps.find((step) => step.run?.includes('xcodebuild build'));
+	assert.ok(build, 'CI builds the app asset catalogs');
+	assert.match(build.run, /git diff --quiet[^\n]*Darwin\/AppIcon\.icon/);
+	assert.match(build.run, /xcodebuild build[\s\S]*-scheme "EnStorStark App"/);
+	assert.match(build.run, /-destination 'generic\/platform=iOS Simulator'/);
+	assert.match(build.run, /CODE_SIGNING_ALLOWED=NO/);
+});
+
 test('iOS builds with the Xcode pinned in mobile/ios/.xcode-version', () => {
 	const pinned = readFileSync(new URL('../../mobile/ios/.xcode-version', import.meta.url), 'utf8');
 	assert.match(pinned, /^\d+\.\d+(\.\d+)?\n$/);

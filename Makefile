@@ -52,6 +52,16 @@ dev-reset:
 # run scripts/ci/run.js in a fresh container, write reports to ci-output/, and end with a summary.
 # This stack's leftovers from an interrupted run are removed first.
 .PHONY: check ci
+ifeq ($(FULL),1)
+ifeq ($(CHECKS),)
+ci: verify-glass-assets
+endif
+endif
+
+.PHONY: verify-glass-assets
+verify-glass-assets:
+	$(MAKE) -C assets/glass verify
+
 # The fast checks need no database.
 check: CI_RUN_FLAGS = --no-deps
 check ci:

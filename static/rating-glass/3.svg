@@ -1,96 +1,105 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480" width="360" height="480">
-  <defs>
-    <clipPath id="glass-3-interior">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-18 14 456 456" width="456" height="456">
+  <g transform="scale(1.15 1)">
+    <g class="glass-backing" fill="#fffdf8" stroke="#fffdf8" stroke-width="27" stroke-linejoin="round">
+      <path d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z"/>
       <path d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z"/>
-    </clipPath>
-    <clipPath id="glass-3-level">
-      <path d="M110 114 H314 V415 Q212 471 110 415 Z"/>
-    </clipPath>
-  </defs>
-  <path class="handle" d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z" fill="#fffdf8"/>
-  <path class="handle-tint" d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z" fill="#ffe1a0"/>
-  <path class="handle-front" d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z" fill="none" stroke="#191411" stroke-width="9" stroke-linejoin="round"/>
-  <path class="glass-body" d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z" fill="#fffdf8"/>
-  <g class="liquid" clip-path="url(#glass-3-interior)">
-    <g clip-path="url(#glass-3-level)">
-      <path d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z" fill="#ffbe24"/>
-      <path d="M115 132 L143 141 V408 Q143 431 171 445 Q115 436 115 415 Z" fill="#dc8a10"/>
-      <g class="bubbles" fill="#ffd98a">
-        <circle cx="118.01" cy="364.91" r="1.3"/>
-        <circle cx="157.58" cy="288.73" r="1.65"/>
-        <circle cx="179.91" cy="297.1" r="1.96"/>
-        <circle cx="220.06" cy="272.7" r="1.79"/>
-        <circle cx="271.55" cy="156.02" r="1.42"/>
-        <circle cx="251.09" cy="277.46" r="0.98"/>
-        <circle cx="246.57" cy="205.69" r="2.19"/>
-        <circle cx="269.79" cy="139.59" r="1.62"/>
-        <circle cx="291.56" cy="274.09" r="1.8"/>
-        <circle cx="226.56" cy="361.15" r="2.17"/>
-        <circle cx="187.98" cy="173.84" r="2.07"/>
-        <circle cx="180.46" cy="142.97" r="1.32"/>
-        <circle cx="198.55" cy="165.61" r="2.21"/>
-        <circle cx="222.79" cy="288.69" r="2.13"/>
-        <circle cx="129.02" cy="161.58" r="1.68"/>
-        <circle cx="213.65" cy="193.69" r="1.17"/>
-        <circle cx="288.89" cy="133.93" r="1.41"/>
-        <circle cx="182.7" cy="265.75" r="2.19"/>
-        <circle cx="214.79" cy="144.6" r="1.47"/>
-        <circle cx="171.32" cy="180.19" r="1.49"/>
-        <circle cx="180.52" cy="223.56" r="1.76"/>
-        <circle cx="161.85" cy="358.81" r="1.54"/>
-        <circle cx="280.25" cy="255.88" r="1.79"/>
-        <circle cx="215.05" cy="215.88" r="1.86"/>
-        <circle cx="294.64" cy="187.66" r="1.89"/>
-        <circle cx="165.21" cy="240.3" r="1.39"/>
-        <circle cx="180.15" cy="186.41" r="2.01"/>
-        <circle cx="282.98" cy="138.39" r="2.05"/>
-        <circle cx="132.61" cy="190.09" r="1.12"/>
-        <circle cx="132.64" cy="398.27" r="1.21"/>
-        <circle cx="236.88" cy="141.97" r="1.54"/>
-        <circle cx="229.47" cy="141.22" r="2.19"/>
-        <circle cx="284.3" cy="352.08" r="2.14"/>
-        <circle cx="288.66" cy="300.5" r="1.29"/>
-        <circle cx="119.97" cy="157.09" r="1.01"/>
-        <circle cx="118.3" cy="249.88" r="1.22"/>
-        <circle cx="257.34" cy="211.53" r="1.86"/>
-        <circle cx="162.75" cy="348.52" r="1.23"/>
-        <circle cx="188.3" cy="353.63" r="1.07"/>
-        <circle cx="209.98" cy="132.01" r="2.18"/>
-        <circle cx="237.74" cy="365.49" r="0.93"/>
-        <circle cx="287.21" cy="147.66" r="2.26"/>
-        <circle cx="224.27" cy="270.91" r="1.27"/>
-        <circle cx="159.88" cy="150.71" r="1.69"/>
-        <circle cx="127.84" cy="303.64" r="1.88"/>
-        <circle cx="252.25" cy="213.98" r="0.95"/>
+    </g>
+    <g class="foam-backing" fill="#fffdf8" stroke="#fffdf8" stroke-width="27" stroke-linejoin="round">
+      <path d="M109 134 C101 131 98 116 102 101 C102 70 132 38 181 57 C211 27 255 27 281 55 C305 47 325 66 322 95 C327 107 325 124 314 132 C305 137 289 136 277 139 C263 142 267 153 268 162 C271 179 254 192 240 182 C228 173 218 168 215 178 C213 184 223 188 224 202 C225 209 220 213 213 213 C198 214 200 239 195 251 C191 267 180 275 168 266 C155 258 158 235 157 218 L155 161 C154 143 141 146 109 134 Z"/>
+    </g>
+    <defs>
+      <clipPath id="glass-3-interior">
+        <path d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z"/>
+      </clipPath>
+      <clipPath id="glass-3-level">
+        <path d="M110 114 H314 V415 Q212 471 110 415 Z"/>
+      </clipPath>
+    </defs>
+    <path class="handle" d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z" fill="#fffdf8"/>
+    <path class="handle-tint" d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z" fill="#ffe1a0"/>
+    <path class="handle-front" d="M118 165 C59 153 29 179 28 250 C26 328 35 359 70 371 C85 376 103 377 119 371 L115 343 C99 348 86 345 77 339 C64 330 61 306 61 254 C62 204 75 188 113 198 Z" fill="none" stroke="#191411" stroke-width="9" stroke-linejoin="round"/>
+    <path class="glass-body" d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z" fill="#fffdf8"/>
+    <g class="liquid" clip-path="url(#glass-3-interior)">
+      <g clip-path="url(#glass-3-level)">
+        <path d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z" fill="#ffbe24"/>
+        <path d="M115 132 L143 141 V408 Q143 431 171 445 Q115 436 115 415 Z" fill="#dc8a10"/>
+        <g class="bubbles" fill="#ffd98a">
+          <circle cx="118.01" cy="364.91" r="1.3"/>
+          <circle cx="157.58" cy="288.73" r="1.65"/>
+          <circle cx="179.91" cy="297.1" r="1.96"/>
+          <circle cx="220.06" cy="272.7" r="1.79"/>
+          <circle cx="271.55" cy="156.02" r="1.42"/>
+          <circle cx="251.09" cy="277.46" r="0.98"/>
+          <circle cx="246.57" cy="205.69" r="2.19"/>
+          <circle cx="269.79" cy="139.59" r="1.62"/>
+          <circle cx="291.56" cy="274.09" r="1.8"/>
+          <circle cx="226.56" cy="361.15" r="2.17"/>
+          <circle cx="187.98" cy="173.84" r="2.07"/>
+          <circle cx="180.46" cy="142.97" r="1.32"/>
+          <circle cx="198.55" cy="165.61" r="2.21"/>
+          <circle cx="222.79" cy="288.69" r="2.13"/>
+          <circle cx="129.02" cy="161.58" r="1.68"/>
+          <circle cx="213.65" cy="193.69" r="1.17"/>
+          <circle cx="288.89" cy="133.93" r="1.41"/>
+          <circle cx="182.7" cy="265.75" r="2.19"/>
+          <circle cx="214.79" cy="144.6" r="1.47"/>
+          <circle cx="171.32" cy="180.19" r="1.49"/>
+          <circle cx="180.52" cy="223.56" r="1.76"/>
+          <circle cx="161.85" cy="358.81" r="1.54"/>
+          <circle cx="280.25" cy="255.88" r="1.79"/>
+          <circle cx="215.05" cy="215.88" r="1.86"/>
+          <circle cx="294.64" cy="187.66" r="1.89"/>
+          <circle cx="165.21" cy="240.3" r="1.39"/>
+          <circle cx="180.15" cy="186.41" r="2.01"/>
+          <circle cx="282.98" cy="138.39" r="2.05"/>
+          <circle cx="132.61" cy="190.09" r="1.12"/>
+          <circle cx="132.64" cy="398.27" r="1.21"/>
+          <circle cx="236.88" cy="141.97" r="1.54"/>
+          <circle cx="229.47" cy="141.22" r="2.19"/>
+          <circle cx="284.3" cy="352.08" r="2.14"/>
+          <circle cx="288.66" cy="300.5" r="1.29"/>
+          <circle cx="119.97" cy="157.09" r="1.01"/>
+          <circle cx="118.3" cy="249.88" r="1.22"/>
+          <circle cx="257.34" cy="211.53" r="1.86"/>
+          <circle cx="162.75" cy="348.52" r="1.23"/>
+          <circle cx="188.3" cy="353.63" r="1.07"/>
+          <circle cx="209.98" cy="132.01" r="2.18"/>
+          <circle cx="237.74" cy="365.49" r="0.93"/>
+          <circle cx="287.21" cy="147.66" r="2.26"/>
+          <circle cx="224.27" cy="270.91" r="1.27"/>
+          <circle cx="159.88" cy="150.71" r="1.69"/>
+          <circle cx="127.84" cy="303.64" r="1.88"/>
+          <circle cx="252.25" cy="213.98" r="0.95"/>
+        </g>
       </g>
     </g>
-  </g>
-  <g class="glass-details" fill="none" stroke="#191411" stroke-linecap="round">
-    <path class="foot" d="M110 414 Q212 470 314 414 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 Z" fill="#dc8a10" stroke="none"/>
-    <path class="rim" d="M106 117 C108 136 316 138 318 116" stroke-width="7"/>
-    <path class="rim-inside" d="M120 116 C121 107 304 105 305 115 C305 126 121 128 120 116 Z" fill="#efe8d9" stroke-width="4"/>
-    <path class="panel" d="M148 222 C152 222 151 254 151 284 L152 409 H146 V284 C146 254 145 222 148 222 Z" fill="#191411" stroke="none"/>
-    <path class="panel" d="M237 233 C241 233 240 268 240 301 L241 412 H235 V302 C235 271 233 233 237 233 Z" fill="#191411" stroke="none"/>
-  </g>
-  <path class="glass-outline" d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z" fill="none" stroke="#191411" stroke-width="9" stroke-linejoin="round"/>
-  <path class="shine" d="M100 178 C63 173 45 197 44 252 C43 304 49 335 60 345" fill="none" stroke="#fff9dc" stroke-width="6" stroke-linecap="round"/>
-  <g class="foam-overflow" stroke="#191411" stroke-width="9" stroke-linejoin="round">
-    <path d="M109 134 C101 131 98 116 102 101 C102 70 132 38 181 57 C211 27 255 27 281 55 C305 47 325 66 322 95 C327 107 325 124 314 132 C305 137 289 136 277 139 C263 142 267 153 268 162 C271 179 254 192 240 182 C228 173 218 168 215 178 C213 184 223 188 224 202 C225 209 220 213 213 213 C198 214 200 239 195 251 C191 267 180 275 168 266 C155 258 158 235 157 218 L155 161 C154 143 141 146 109 134 Z" fill="#fff0bf"/>
-    <g class="foam-pores" fill="#f4dc9e" stroke="none">
-      <ellipse cx="124" cy="116" rx="4" ry="3"/>
-      <ellipse cx="146" cy="100" rx="3" ry="2.5"/>
-      <ellipse cx="172" cy="121" rx="5" ry="3.5"/>
-      <ellipse cx="204" cy="92" rx="3.5" ry="3"/>
-      <ellipse cx="231" cy="114" rx="4.5" ry="3"/>
-      <ellipse cx="262" cy="92" rx="3" ry="2.5"/>
-      <ellipse cx="291" cy="113" rx="5" ry="3.5"/>
-      <ellipse cx="313" cy="96" rx="3" ry="2.5"/>
-      <ellipse cx="248" cy="132" rx="3" ry="2"/>
-      <ellipse cx="180" cy="182" rx="3.5" ry="3"/>
-      <ellipse cx="171" cy="236" rx="3" ry="2.5"/>
-      <ellipse cx="238" cy="158" rx="3" ry="2.5"/>
-      <ellipse cx="205" cy="199" rx="2.5" ry="2"/>
+    <g class="glass-details" fill="none" stroke="#191411" stroke-linecap="round">
+      <path class="foot" d="M110 414 Q212 470 314 414 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 Z" fill="#dc8a10" stroke="none"/>
+      <path class="rim" d="M106 117 C108 136 316 138 318 116" stroke-width="7"/>
+      <path class="rim-inside" d="M120 116 C121 107 304 105 305 115 C305 126 121 128 120 116 Z" fill="#efe8d9" stroke-width="4"/>
+      <path class="panel" d="M148 222 C152 222 151 254 151 284 L152 409 H146 V284 C146 254 145 222 148 222 Z" fill="#191411" stroke="none"/>
+      <path class="panel" d="M237 233 C241 233 240 268 240 301 L241 412 H235 V302 C235 271 233 233 237 233 Z" fill="#191411" stroke="none"/>
     </g>
-    <path d="M112 92 C125 67 153 62 180 72 M193 66 C211 48 247 45 265 60" fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round"/>
+    <path class="glass-outline" d="M106 117 C107 101 316 99 318 116 Q318 124 314 128 V415 C314 439 282 453 212 453 C142 453 110 439 110 415 V128 Q106 124 106 117 Z" fill="none" stroke="#191411" stroke-width="9" stroke-linejoin="round"/>
+    <path class="shine" d="M100 178 C63 173 45 197 44 252 C43 304 49 335 60 345" fill="none" stroke="#fff9dc" stroke-width="6" stroke-linecap="round"/>
+    <g class="foam-overflow" stroke="#191411" stroke-width="9" stroke-linejoin="round">
+      <path d="M109 134 C101 131 98 116 102 101 C102 70 132 38 181 57 C211 27 255 27 281 55 C305 47 325 66 322 95 C327 107 325 124 314 132 C305 137 289 136 277 139 C263 142 267 153 268 162 C271 179 254 192 240 182 C228 173 218 168 215 178 C213 184 223 188 224 202 C225 209 220 213 213 213 C198 214 200 239 195 251 C191 267 180 275 168 266 C155 258 158 235 157 218 L155 161 C154 143 141 146 109 134 Z" fill="#fff0bf"/>
+      <g class="foam-pores" fill="#f4dc9e" stroke="none">
+        <ellipse cx="124" cy="116" rx="4" ry="3"/>
+        <ellipse cx="146" cy="100" rx="3" ry="2.5"/>
+        <ellipse cx="172" cy="121" rx="5" ry="3.5"/>
+        <ellipse cx="204" cy="92" rx="3.5" ry="3"/>
+        <ellipse cx="231" cy="114" rx="4.5" ry="3"/>
+        <ellipse cx="262" cy="92" rx="3" ry="2.5"/>
+        <ellipse cx="291" cy="113" rx="5" ry="3.5"/>
+        <ellipse cx="313" cy="96" rx="3" ry="2.5"/>
+        <ellipse cx="248" cy="132" rx="3" ry="2"/>
+        <ellipse cx="180" cy="182" rx="3.5" ry="3"/>
+        <ellipse cx="171" cy="236" rx="3" ry="2.5"/>
+        <ellipse cx="238" cy="158" rx="3" ry="2.5"/>
+        <ellipse cx="205" cy="199" rx="2.5" ry="2"/>
+      </g>
+      <path d="M112 92 C125 67 153 62 180 72 M193 66 C211 48 247 45 265 60" fill="none" stroke="#fffaf0" stroke-width="7" stroke-linecap="round"/>
+    </g>
   </g>
 </svg>

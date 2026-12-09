@@ -85,9 +85,9 @@ const group = (attributes, children) => [
 ];
 const indent = (lines) => lines.map((line) => `  ${line}`);
 
-function backing() {
+function backing(strokeWidth = 27) {
 	return group(
-		`class="glass-backing" fill="${PAPER}" stroke="${PAPER}" stroke-width="27" stroke-linejoin="round"`,
+		`class="glass-backing" fill="${PAPER}" stroke="${PAPER}" stroke-width="${strokeWidth}" stroke-linejoin="round"`,
 		[`<path d="${HANDLE_SHAPE}"/>`, `<path d="${GLASS_SHAPE}"/>`]
 	);
 }
@@ -211,9 +211,9 @@ function foamDefs(id) {
 	];
 }
 
-function foamBacking() {
+function foamBacking(strokeWidth = 27) {
 	return group(
-		`class="foam-backing" fill="${PAPER}" stroke="${PAPER}" stroke-width="27" stroke-linejoin="round"`,
+		`class="foam-backing" fill="${PAPER}" stroke="${PAPER}" stroke-width="${strokeWidth}" stroke-linejoin="round"`,
 		[`<path d="${FOAM_SHAPE}"/>`]
 	);
 }
@@ -273,14 +273,29 @@ export function glassLayers({ fill, id }) {
 	};
 }
 
-// The rating glasses, without the sticker border the logo uses.
-export function renderGlass(options) {
-	const { backing: _backing, foamBacking: _foamBacking, ...layers } = glassLayers(options);
-	const lines = Object.values(layers).flat();
+function svg(lines, viewBox, width, height) {
 	return [
-		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${HEIGHT}" width="${WIDTH}" height="${HEIGHT}">`,
+		`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${width}" height="${height}">`,
 		...indent(lines),
 		'</svg>',
 		''
 	].join('\n');
+}
+
+// The native apps frame the plain glass inside their circular badges.
+export function renderGlass(options) {
+	const { backing: _backing, foamBacking: _foamBacking, ...layers } = glassLayers(options);
+	return svg(Object.values(layers).flat(), `0 0 ${WIDTH} ${HEIGHT}`, WIDTH, HEIGHT);
+}
+
+// Shared square framing for web stamps, with room for the highest foam and a thin keyline on photos.
+export function renderRatingStamp(options) {
+	const { backing: _backing, foamBacking: _foamBacking, ...layers } = glassLayers(options);
+	const keylineWidth = 27;
+	const lines = group('transform="scale(1.15 1)"', [
+		...backing(keylineWidth),
+		...(options.fill === 1 ? foamBacking(keylineWidth) : []),
+		...Object.values(layers).flat()
+	]);
+	return svg(lines, '-18 14 456 456', 456, 456);
 }

@@ -122,3 +122,9 @@ test('CI runs on pull requests stacked on other branches, but pushes only on mai
 	assert.equal(triggered('push', undefined, 'glass/generator'), false);
 	assert.equal(triggered('push', undefined, 'main'), true);
 });
+
+test('the checks group verifies the shipped glass images', () => {
+	const verify = workflow.jobs.ci.steps.find((step) => step.run === 'make -C assets/glass verify');
+	assert.ok(verify, 'CI runs the asset verifier');
+	assert.equal(verify.if, "matrix.checks == 'checks'");
+});
