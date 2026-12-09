@@ -57,7 +57,7 @@ export const consumeLoginRateLimit = async (
 			{
 				$set: {
 					scope,
-					key: keyPreview,
+					key: { $literal: keyPreview },
 					createdAt: { $ifNull: ['$createdAt', now] },
 					updatedAt: now,
 					_windowExpired: {
