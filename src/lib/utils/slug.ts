@@ -1,19 +1,20 @@
 import { stripControlCharacters } from './review-text';
 
-/**
- * Generate a URL-friendly slug from a string
- * Handles Swedish characters (åäö) by converting them
- */
+/** Generate a URL-friendly slug using ASCII equivalents for common Latin letters. */
 export function generateSlug(text: string): string {
 	return (
 		text
 			.toLowerCase()
 			.trim()
-			// Replace Swedish characters with URL-friendly equivalents
-			.replace(/å/g, 'a')
-			.replace(/ä/g, 'a')
-			.replace(/ö/g, 'o')
-			// Replace spaces and special characters with hyphens
+			.normalize('NFD')
+			// Fold letters that don't decompose to an ASCII base letter.
+			.replace(/[đð]/g, 'd')
+			.replace(/ħ/g, 'h')
+			.replace(/ı/g, 'i')
+			.replace(/ł/g, 'l')
+			.replace(/ø/g, 'o')
+			.replace(/ŧ/g, 't')
+			// Drop combining marks and punctuation, then convert separators to hyphens.
 			.replace(/[^\w\s-]/g, '')
 			.replace(/[\s_]+/g, '-')
 			.replace(/^-+|-+$/g, '')

@@ -1396,7 +1396,7 @@ components:
           description: Optional place selection for the supplied address when creating or editing a review. An expired or mismatched reference leaves the existing position unchanged if the address still matches.
         slug:
           type: string
-          description: Optional. The server derives a slug from the title when it is omitted.
+          description: Optional. When omitted, the server derives a lowercase ASCII slug from the title, converting accented letters and common variants such as ø and ł to their ASCII equivalents.
         ratings:
           $ref: '#/components/schemas/RatingsInput'
         overallRating:

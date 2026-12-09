@@ -666,7 +666,7 @@ export interface components {
              */
             placeSelectionId?: string;
             ratings: components["schemas"]["RatingsInput"];
-            /** @description Optional. The server derives a slug from the title when it is omitted. */
+            /** @description Optional. When omitted, the server derives a lowercase ASCII slug from the title, converting accented letters and common variants such as ø and ł to their ASCII equivalents. */
             slug?: string;
             title: string;
         };

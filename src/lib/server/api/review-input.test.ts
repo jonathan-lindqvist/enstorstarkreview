@@ -30,6 +30,20 @@ const attributesOf = (
 	return result.data.getAll('attributes');
 };
 
+describe('toReviewFormData slug', () => {
+	it('derives a slug from the title when omitted', () => {
+		const result = toReviewFormData({ ...input, title: 'Kafé Øresund' });
+		if (!result.ok) throw new Error('Expected form data');
+		expect(result.data.get('slug')).toBe('kafe-oresund');
+	});
+
+	it('passes an explicit slug through for form validation', () => {
+		const result = toReviewFormData({ ...input, title: 'Kafé Øresund', slug: 'Kafé-Øresund' });
+		if (!result.ok) throw new Error('Expected form data');
+		expect(result.data.get('slug')).toBe('Kafé-Øresund');
+	});
+});
+
 describe('toReviewFormData beer brand', () => {
 	const brandFields = (brand: string | null) => {
 		const result = toReviewFormData({ ...input, beer: { ...input.beer, brand } });

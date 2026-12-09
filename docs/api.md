@@ -127,6 +127,8 @@ Malformed base64 returns 422; decoded oversize returns 413.
 
 Create, edit, publish, image reads, and review requests reuse the web workflows.
 `server/api/review-input.ts` explicitly maps fields to `FormData`: an unmapped new field can be silently reset by an API edit.
+On create or PUT, omitting `slug` derives a lowercase ASCII slug from the title using the same conversion as the web forms, so `Kafé Øresund` becomes `kafe-oresund`.
+On PUT, send the stored `slug` explicitly to keep that URL.
 Omitted optional `image` and `attributes` preserve their stored values.
 Optional `beer.volumeCl` accepts a whole number from 1–200 or null.
 Omitting it on creation means unknown; omitting it on PUT preserves the stored size, while null explicitly clears it.
