@@ -107,6 +107,7 @@ The legacy preview encodings retain their immutable URLs and bytes; version-2 de
 The [image security guide](agents/security.md#images) owns authorization and processing limits for both web and API requests.
 
 The nonce-based CSP and consent policy remain intact.
+The CSP sets `object-src 'none'` and `base-uri 'none'` to block plugin content and HTML base URL overrides.
 Focused Chromium and Firefox tests cover fresh nonces, hydration, navigation and unset/denied/granted analytics consent with mocked Google delivery.
 An error confined to a normal Firefox profile should be investigated in that profile; do not allow unsafe inline scripts or add an unexplained hash to hide it.
 
