@@ -168,12 +168,14 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/ReviewCacheControl'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReviewList'
         '304':
-          $ref: '#/components/responses/NotModified'
+          $ref: '#/components/responses/ReviewNotModified'
     post:
       tags: [Reviews]
       operationId: createReview
@@ -233,12 +235,14 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/ReviewCacheControl'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Review'
         '304':
-          $ref: '#/components/responses/NotModified'
+          $ref: '#/components/responses/ReviewNotModified'
         '404':
           $ref: '#/components/responses/NotFound'
     put:
@@ -380,10 +384,17 @@ paths:
       responses:
         '200':
           description: The change history.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/ReviewCacheControl'
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ReviewHistory'
+        '304':
+          $ref: '#/components/responses/ReviewNotModified'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -781,6 +792,10 @@ components:
       description: Entity tag of the response. Send it back in `If-None-Match` or `If-Match`.
       schema:
         type: string
+    ReviewCacheControl:
+      description: Authenticated review reads are `private, no-store`. Anonymous reads use `no-cache`.
+      schema:
+        type: string
     RetryAfter:
       description: Seconds to wait before a retry.
       schema:
@@ -790,6 +805,13 @@ components:
   responses:
     NotModified:
       description: The cached representation is still current.
+    ReviewNotModified:
+      description: The supplied validator matches the review representation visible to this client.
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+        Cache-Control:
+          $ref: '#/components/headers/ReviewCacheControl'
     BadRequest:
       description: The body is not valid JSON.
       content:

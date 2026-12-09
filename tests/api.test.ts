@@ -383,7 +383,7 @@ test('keeps draft details, history, images, and cache validators private', async
 	const detail = await request.get(`/api/v1/reviews/${apiPrivateSlug}`, { headers: auth });
 	expect(detail.status()).toBe(200);
 	expectSchema('Review', await detail.json());
-	expect(detail.headers()['cache-control']).toBe('private, no-cache');
+	expect(detail.headers()['cache-control']).toBe('private, no-store');
 	expect(detail.headers()['vary']).toBe('Authorization');
 	for (const path of [
 		`/reviews/${apiPrivateSlug}`,

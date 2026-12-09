@@ -898,6 +898,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description The supplied validator matches the review representation visible to this client. */
+        ReviewNotModified: {
+            headers: {
+                "Cache-Control": components["headers"]["ReviewCacheControl"];
+                ETag: components["headers"]["ETag"];
+                [name: string]: unknown;
+            };
+            content?: never;
+        };
         /** @description A required service is not available. Try again later. */
         ServiceUnavailable: {
             headers: {
@@ -948,6 +957,8 @@ export interface components {
         ETag: string;
         /** @description Seconds to wait before a retry. */
         RetryAfter: number;
+        /** @description Authenticated review reads are `private, no-store`. Anonymous reads use `no-cache`. */
+        ReviewCacheControl: string;
     };
     pathItems: never;
 }
@@ -1240,6 +1251,7 @@ export interface operations {
             /** @description Matching reviews in the requested order. */
             200: {
                 headers: {
+                    "Cache-Control": components["headers"]["ReviewCacheControl"];
                     ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
@@ -1247,7 +1259,7 @@ export interface operations {
                     "application/json": components["schemas"]["ReviewList"];
                 };
             };
-            304: components["responses"]["NotModified"];
+            304: components["responses"]["ReviewNotModified"];
         };
     };
     createReview: {
@@ -1298,6 +1310,7 @@ export interface operations {
             /** @description The review. */
             200: {
                 headers: {
+                    "Cache-Control": components["headers"]["ReviewCacheControl"];
                     ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
@@ -1305,7 +1318,7 @@ export interface operations {
                     "application/json": components["schemas"]["Review"];
                 };
             };
-            304: components["responses"]["NotModified"];
+            304: components["responses"]["ReviewNotModified"];
             404: components["responses"]["NotFound"];
         };
     };
@@ -1399,12 +1412,15 @@ export interface operations {
             /** @description The change history. */
             200: {
                 headers: {
+                    "Cache-Control": components["headers"]["ReviewCacheControl"];
+                    ETag: components["headers"]["ETag"];
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewHistory"];
                 };
             };
+            304: components["responses"]["ReviewNotModified"];
             404: components["responses"]["NotFound"];
         };
     };

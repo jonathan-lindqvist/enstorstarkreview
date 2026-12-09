@@ -176,7 +176,9 @@ A post without a version still uses the version loaded during the POST, so pages
 GET cache validation intentionally retains weak matching and wildcard support through `If-None-Match`.
 Matching authorized reads return bodyless 304s.
 Review visibility is checked before cache validation.
-JSON reads vary on `Authorization`; authenticated reads are `private, no-cache`.
+JSON reads vary on `Authorization`.
+Authenticated review list, detail, and history responses use `private, no-store`, including conditional `304` responses, because the representation may contain drafts.
+Other authenticated JSON reads use `private, no-cache` when they support revalidation.
 Draft image responses are `private, no-store`; public images retain immutable caching.
 Successful writes and problem responses use `no-store`.
 The web-only [central response cache policy](agents/security.md#response-caching-and-sessions) also restricts session-cookie-bearing web image, RSS, sitemap, and page responses.

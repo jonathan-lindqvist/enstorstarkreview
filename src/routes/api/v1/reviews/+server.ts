@@ -32,7 +32,7 @@ export const GET = apiHandler(async (event) => {
 	}));
 
 	const body: ApiSchemas['ReviewList'] = { reviews: sorted.map(toApiReview) };
-	return cachedJsonResponse(event, body);
+	return cachedJsonResponse(event, body, { sensitive: true });
 });
 
 export const POST = apiHandler(async (event) => {
