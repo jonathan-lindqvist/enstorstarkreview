@@ -43,7 +43,7 @@ Available commands:
 
 - `npm run db:build` - build MongoDB image
 - `npm run db:run` - run container with persistent volume
-- `npm run db:prepare` - ensure the `admin` user with password `administrator` exists
+- `npm run db:prepare` - ensure the local `admin` account exists with `administrator-dev` as its initial demo password
 - `npm run db:all` - run + prepare
 - `npm run db:clean` - stop container and remove image
 - `npm run db:reset` - clean + delete persistent volume
@@ -104,7 +104,8 @@ Seeded demo users:
 
 These are public demo passwords, stored as Argon2 hashes in the database.
 Development Compose, CI Compose, and the native database Makefile explicitly build the `development` target.
-The native `db:all` command additionally retains its `db:prepare` step, which ensures the local `admin` / `administrator` application account exists.
+The native `db:all` command runs `db:prepare` to create the local `admin` account with the demo password `administrator-dev` if the account is missing.
+Existing local accounts continue to use their previously provisioned passwords.
 
 ## Dockerfile
 

@@ -54,7 +54,9 @@ The server-owned API admission is IP-bound and never comes from JSON.
 [login.ts](login.ts) sequences limits, verification, session creation, and audit events.
 [credentials.ts](credentials.ts) handles user lookup and password checks.
 [production.ts](production.ts) wires MongoDB, Lucia, and auditing.
-[policy.js](policy.js) is also imported by the [user creation script](../../../../scripts/create-user.js), so pre-created users and login share credential policy.
+The [user creation script](../../../../scripts/create-user.js) checks the [provisioning requirements](../../../../README.md#creating-users-via-script) before opening a database connection.
+The minimum for new accounts implements `v5.0.0-6.2.1`.
+[policy.js](policy.js) shares the password input limit and Argon2 configuration between provisioning and web/API login.
 There is no public sign-up.
 
 The API returns a session ID as a bearer token; web login sets a session cookie.

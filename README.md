@@ -323,7 +323,7 @@ The managed Playwright preview explicitly uses production mode to check producti
 ## User Management
 
 All users must be created in the system before they can log in and create reviews.
-Users are created either via a script or direct database insertion.
+Provision application accounts through the script below.
 
 ### Creating Users via Script
 
@@ -339,14 +339,6 @@ When running against an authenticated MongoDB, set `MONGO_URI` with credentials 
 MONGO_URI='mongodb://<user>:<password>@mongo:27017/enstorstark?authSource=admin' npm run create-user <username> <password>
 ```
 
-**Examples:**
-
-```bash
-npm run create-user johan_2024 lösenord123
-npm run create-user erik-review hemligt456
-npm run create-user sara_barlog password789
-```
-
 **Username Requirements:**
 
 - 3-31 characters
@@ -355,26 +347,10 @@ npm run create-user sara_barlog password789
 
 **Password Requirements:**
 
-- Minimum 6 characters
-- Maximum 255 characters
+- Minimum 15 Unicode characters for newly provisioned accounts
+- Maximum 255 UTF-16 code units
 
-### Creating Users via Direct Database Insertion
-
-You can also insert users directly into MongoDB.
-Each user must have:
-
-- `_id`: A unique ObjectId
-- `username`: Unique lowercase username (3-31 characters, alphanumeric + - and \_)
-- `password`: Argon2-hashed password
-
-```javascript
-// Example MongoDB insertion (requires Argon2 hashing)
-db.users.insertOne({
-	_id: ObjectId(),
-	username: 'johan_2024',
-	password: '$argon2id$v=19$m=19456,t=2,p=1$...' // hashed password
-});
-```
+Existing accounts continue signing in with their previously provisioned passwords.
 
 ### User Roles
 
