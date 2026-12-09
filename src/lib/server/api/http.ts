@@ -137,17 +137,17 @@ export const ifMatchMatches = (header: string | null, etag: string): boolean => 
 };
 
 /**
- * A revalidatable JSON response. Anonymous and authenticated responses can differ (drafts),
- * so they vary on Authorization and authenticated responses stay private.
+ * JSON with conditional GET support. Authenticated responses default to no-store.
+ * Set publicData only when the payload contains exclusively public data.
  */
 export const cachedJsonResponse = (
 	event: RequestEvent,
 	body: unknown,
-	options: { etag?: string; sensitive?: boolean } = {}
+	options: { etag?: string; publicData?: boolean } = {}
 ): Response => {
 	const serialized = JSON.stringify(body);
 	const etag = options.etag ?? contentETag(serialized);
-	const privateCacheControl = options.sensitive ? 'private, no-store' : 'private, no-cache';
+	const privateCacheControl = options.publicData ? 'private, no-cache' : 'private, no-store';
 	const headers = {
 		etag,
 		vary: 'Authorization',

@@ -316,3 +316,27 @@ test('API validators and warmed draft previews still require bearer authenticati
 		}
 	}
 });
+
+test('public-only API JSON remains revalidatable for anonymous and authenticated callers', async ({
+	request
+}) => {
+	for (const path of ['/api/v1/map', '/api/v1/statistics', '/api/v1/review-metadata']) {
+		for (const authenticated of [false, true]) {
+			const headers = authenticated ? { authorization: `Bearer ${token}` } : undefined;
+			const cacheControl = authenticated ? 'private, no-cache' : 'no-cache';
+			const response = await request.get(path, { headers });
+			expect(response.status()).toBe(200);
+			expect(response.headers()['cache-control']).toBe(cacheControl);
+			expect(response.headers()['vary']).toBe('Authorization');
+			const etag = response.headers()['etag'];
+			expect(etag).toBeTruthy();
+			const unchanged = await request.get(path, {
+				headers: { ...headers, 'if-none-match': etag }
+			});
+			expect(unchanged.status()).toBe(304);
+			expect(unchanged.headers()['cache-control']).toBe(cacheControl);
+			expect(unchanged.headers()['vary']).toBe('Authorization');
+			expect(await unchanged.body()).toHaveLength(0);
+		}
+	}
+});

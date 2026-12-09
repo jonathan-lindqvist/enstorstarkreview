@@ -28,8 +28,7 @@ export const GET = apiHandler(async (event) => {
 	if (!review) return notFoundProblem('Recensionen hittades inte');
 
 	return cachedJsonResponse(event, toApiReview(review), {
-		etag: reviewETag(review),
-		sensitive: true
+		etag: reviewETag(review)
 	});
 });
 

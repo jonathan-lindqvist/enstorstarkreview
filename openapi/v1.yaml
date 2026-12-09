@@ -118,6 +118,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/PublicDataCacheControl'
           content:
             application/json:
               schema:
@@ -587,6 +589,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/PublicDataCacheControl'
           content:
             application/json:
               schema:
@@ -641,6 +645,8 @@ paths:
           headers:
             ETag:
               $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/PublicDataCacheControl'
           content:
             application/json:
               schema:
@@ -796,6 +802,10 @@ components:
       description: Authenticated review reads are `private, no-store`. Anonymous reads use `no-cache`.
       schema:
         type: string
+    PublicDataCacheControl:
+      description: These public-only reads use `private, no-cache` with authentication and `no-cache` for anonymous callers.
+      schema:
+        type: string
     RetryAfter:
       description: Seconds to wait before a retry.
       schema:
@@ -805,6 +815,11 @@ components:
   responses:
     NotModified:
       description: The cached representation is still current.
+      headers:
+        ETag:
+          $ref: '#/components/headers/ETag'
+        Cache-Control:
+          $ref: '#/components/headers/PublicDataCacheControl'
     ReviewNotModified:
       description: The supplied validator matches the review representation visible to this client.
       headers:

@@ -68,7 +68,8 @@ Existing non-storable errors keep their policy.
 
 Anonymous GET/HEAD responses may retain an explicit public policy only on RSS, sitemap, and image routes, for successful responses and conditional 304s without cookies.
 Their existing resource lifetimes remain unchanged, and adapter-served static assets and internal public map/statistics caches are unaffected.
-The API retains its bearer-only authentication, `Vary: Authorization`, and authorized revalidation policy; a response that unexpectedly sets a cookie is still made non-storable.
+The API uses bearer-only authentication and follows the [API response cache policy](../api.md#shared-writes-and-version-checks).
+An API response that unexpectedly sets a cookie is still made non-storable.
 HTTP regressions in `tests/cache-security.test.ts` exercise the production build, cookie renewal, private pages, independent anonymous clients, and API validators.
 
 Before deploying this policy, inspect the actual Caddy/CDN configuration for shared response caching, cache keys, and header overrides.

@@ -11,5 +11,5 @@ export const GET = apiHandler(async (event) => {
 	const review = await findVisibleReviewBySlug(slug, Boolean(event.locals.user));
 	if (!review) return notFoundProblem('Recensionen hittades inte');
 
-	return cachedJsonResponse(event, toApiReviewHistory(review), { sensitive: true });
+	return cachedJsonResponse(event, toApiReviewHistory(review));
 });
