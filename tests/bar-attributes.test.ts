@@ -9,6 +9,7 @@ import {
 import {
 	bars,
 	decoySlug,
+	demoPassword,
 	legacySlug,
 	legacyTitle,
 	legacyAddress,
@@ -172,7 +173,7 @@ test('refreshes retained markers and shows empty filter results for controlled m
 	page
 }) => {
 	await installGeolocationMock(page);
-	await login(page, 'test', 'testpass123');
+	await login(page, 'test', demoPassword);
 	const updatedTitle = `${legacyTitle} uppdaterad`;
 	const map: PublicReviewMapData = {
 		totalReviews: 2,
@@ -281,7 +282,7 @@ test('retains selected attributes after errors and refreshes public map data aft
 	page
 }) => {
 	await installGeolocationMock(page);
-	await login(page, 'test', 'testpass123');
+	await login(page, 'test', demoPassword);
 	await page.goto(`/${shortSlug}/edit`);
 	await page.getByRole('checkbox', { name: 'Quiz', exact: true }).check();
 	await page.getByLabel('Barens namn').fill('   ');

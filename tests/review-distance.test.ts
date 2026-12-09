@@ -10,6 +10,7 @@ import {
 } from './fixtures/browser';
 import {
 	bars,
+	demoPassword,
 	isolatedQuota,
 	legacySlug,
 	loginRateLimits,
@@ -220,7 +221,7 @@ test('keeps user coordinates out of requests and storage and never exposes priva
 
 test('shows saved draft distances only after authentication', async ({ page }) => {
 	await installGeolocationMock(page);
-	await isolatedQuota(loginRateLimits, () => login(page, 'test', 'testpass123'));
+	await isolatedQuota(loginRateLimits, () => login(page, 'test', demoPassword));
 	await page.goto(`/${privateSlug}`);
 	await expect.poll(() => readGeolocationWatchCount(page)).toBe(1);
 	await emitGeolocationPosition(page, 58.123456, 11.9746, 80);

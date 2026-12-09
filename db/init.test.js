@@ -5,6 +5,7 @@ import { runInNewContext } from 'node:vm';
 import { verify } from 'argon2';
 import { ObjectId } from 'mongodb';
 import { parse } from 'yaml';
+import { PASSWORD_MIN_LENGTH } from '../src/lib/server/login/policy.js';
 
 const initialize = (scripts, initialUsers = []) => {
 	const indexes = [];
@@ -72,11 +73,12 @@ test('development initialization retains both demo logins', async () => {
 		['dj', 'test']
 	);
 	for (const [username, password] of [
-		['dj', 'jaeger123'],
-		['test', 'testpass123']
+		['dj', 'dj-demo-password'],
+		['test', 'test-dev-password']
 	]) {
 		const user = users.find((user) => user.username === username);
 		assert.ok(ObjectId.isValid(user._id));
+		assert.ok([...password].length >= PASSWORD_MIN_LENGTH, username);
 		assert.equal(await verify(user.password, password), true, username);
 	}
 });

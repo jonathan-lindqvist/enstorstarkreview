@@ -38,4 +38,4 @@ The local server must run (`make dev` in the repository root).
 - **Screenshots:** XcodeBuildMCP `screenshot`.
   Use it only to check the look; use the UI tree to check state.
 - **Launch arguments:** see `README.md` (`-debugSignIn`, `-debugRoute`, …).
-  Demo login: `test` / `testpass123`.
+  Fresh-volume demo login: `test` / `test-dev-password`.

@@ -42,6 +42,7 @@ paths:
         Uses the same credential checks, rate limits (per IP and per username) and audit
         events as the web login. The token is a session identifier with a 30-day sliding
         expiry: every authenticated request in the second half of its lifetime extends it.
+        Passwords shorter than 15 Unicode code points are rejected as invalid credentials.
         The IP limit is consumed before body parsing, including malformed requests. The
         JSON body must be at most 16 KiB; structurally valid bodies also consume the username limit.
       security:
