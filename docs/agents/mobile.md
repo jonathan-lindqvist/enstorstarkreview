@@ -85,7 +85,7 @@ Capture them from the local server, don't write them by hand:
 
 ```fish
 set token (curl -s -X POST localhost:5173/api/v1/sessions -H 'Content-Type: application/json' \
-  -d '{"username":"test","password":"testpass123"}' | jq -r .token)
+  -d '{"username":"test","password":"test-dev-password"}' | jq -r .token)
 curl -s localhost:5173/api/v1/statistics -H "Authorization: Bearer $token" | jq . > statistics.json
 ```
 

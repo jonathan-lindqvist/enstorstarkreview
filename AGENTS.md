@@ -43,7 +43,7 @@ There is no public sign-up — users are pre-created (see below) and can then cr
 
 Everyday development runs in Docker (no Node or `.env` needed); the `Makefile` wraps `docker-compose.dev.yml`, and `docker-compose.ci.yml` for `make check` and `make ci`:
 
-- `make dev` — app + seeded MongoDB at http://localhost:5173 (hot reload; demo login `test` / `testpass123`)
+- `make dev` — app + seeded MongoDB at http://localhost:5173 (hot reload; fresh-volume demo login `test` / `test-dev-password`)
 - `make dev-down` / `make dev-reset` — stop / stop and wipe the database volume
 - `make dev-rebuild` — rebuild the images and dependencies after a `package.json`, `Dockerfile.dev`, or `db/` change; `make dev` reuses existing images, and the `node_modules` volume is otherwise sticky
 - `docker compose -f docker-compose.dev.yml exec app <command>` — run any npm script below in the running app container, e.g. `npm run test:unit -- --run`, `npm run create-user <username> <password>`, `npm run seed-bars -- [count] [--fresh]`, or `npm run api:types && npm run api:lint`; `bash` opens a shell

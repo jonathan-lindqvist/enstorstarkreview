@@ -86,7 +86,7 @@ Diagrams use Mermaid Markdown fences, which render on GitHub; edit the diagram s
 ## Setup
 
 Two ways to run the app locally.
-Either way the site ends up on <http://localhost:5173> with a MongoDB seeded with demo users, so you can log in as `test` / `testpass123` right away.
+Either way the site ends up on <http://localhost:5173> with a MongoDB seeded with demo users, so you can log in as `test` / `test-dev-password` right away on a fresh volume.
 
 ### Everything in Docker
 
@@ -357,10 +357,8 @@ unset review_password
 
 **Password Requirements:**
 
-- Minimum 15 Unicode characters for newly provisioned accounts
+- Minimum 15 Unicode code points for account creation and sign-in
 - Maximum 255 UTF-16 code units
-
-Existing accounts continue signing in with their previously provisioned passwords.
 
 ### User Roles
 

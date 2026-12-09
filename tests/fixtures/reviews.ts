@@ -37,6 +37,7 @@ En **minnesvärd** och *livlig* bar med ett väldigt långt omdöme som fortsät
 2. Stanna kvar för stämningen`;
 export const publisherUsername = `publisher-${process.pid}`;
 export const publisherPassword = 'publisher-test-password';
+export const demoPassword = 'test-dev-password';
 export const fixtureImagePath = join(process.cwd(), 'src', 'lib', 'images', 'image.png');
 export const reviewImageDirectory =
 	process.env.REVIEW_IMAGE_DIR ??

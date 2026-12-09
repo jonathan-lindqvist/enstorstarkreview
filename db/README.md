@@ -99,13 +99,14 @@ The development image also includes `seed-dev-users.js` in `/docker-entrypoint-i
 
 Seeded demo users:
 
-- `dj` / `jaeger123`
-- `test` / `testpass123`
+- `dj` / `dj-demo-password`
+- `test` / `test-dev-password`
 
 These are public demo passwords, stored as Argon2 hashes in the database.
 Development Compose, CI Compose, and the native database Makefile explicitly build the `development` target.
 The native `db:all` command runs `db:prepare` to create the local `admin` account with the demo password `administrator-dev` if the account is missing.
-Existing local accounts continue to use their previously provisioned passwords.
+Existing local volumes keep their stored credentials.
+If an older demo password falls below the login minimum, provision a new local editor to keep the volume and its reviews.
 
 ## Dockerfile
 

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { chooseBeerBrand, login } from './fixtures/browser';
 import {
 	bars,
+	demoPassword,
 	fixtureImagePath,
 	isolatedQuota,
 	loginRateLimits,
@@ -28,7 +29,7 @@ test.afterAll(async () => {
 test.describe('beer brand picker', () => {
 	test('saves an unknown beer, picks by keyboard, and clears the beer again', async ({ page }) => {
 		// Keeps this login out of the shared per-IP quota that later specs rely on.
-		await isolatedQuota(loginRateLimits, () => login(page, 'test', 'testpass123'));
+		await isolatedQuota(loginRateLimits, () => login(page, 'test', demoPassword));
 		await page.goto('/admin/reviews/create');
 
 		const picker = page.getByRole('button', { name: 'Öl för en stor stark' });

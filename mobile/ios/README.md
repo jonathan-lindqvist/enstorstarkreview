@@ -39,7 +39,7 @@ The web client is primary, and native builds are best effort rather than a prere
 
 ## Running (iOS)
 
-1. Start the server from the repository root: `make dev` (http://localhost:5173, login `test` / `testpass123`).
+1. Start the server from the repository root: `make dev` (http://localhost:5173, fresh-volume demo login `test` / `test-dev-password`).
 2. Open `Project.xcworkspace` in Xcode and run the "EnStorStark App" scheme on a simulator.
 
 Or from the terminal:

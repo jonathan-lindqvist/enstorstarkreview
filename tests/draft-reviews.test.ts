@@ -13,6 +13,7 @@ import {
 	bars,
 	customBeerBrand,
 	decoySlug,
+	demoPassword,
 	draftSlug,
 	draftTitle,
 	fixtureImagePath,
@@ -109,7 +110,7 @@ test.describe.serial('publication', () => {
 
 		const creatorContext = await browser.newContext();
 		const creatorPage = await creatorContext.newPage();
-		await login(creatorPage, 'test', 'testpass123');
+		await login(creatorPage, 'test', demoPassword);
 
 		const adminThumbnail = creatorPage.getByRole('link', { name: `Öppna ${shortTitle}` });
 		await expectSixteenByNine(adminThumbnail);

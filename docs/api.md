@@ -32,6 +32,7 @@ Its parameters, visibility, private caching and limits are documented in [the we
 It does not change the bearer-only `/api/v1` contract or native generated clients.
 
 `POST /sessions` returns a Lucia session ID as a bearer token with 30-day sliding expiry.
+Passwords below the shared minimum of 15 Unicode code points receive `401 invalid_credentials` through the usual login quota and audit workflow.
 For `/api/*`, hooks read only `Authorization: Bearer`; cookies are ignored and no web session cookie is issued.
 A browser can call the API with an explicitly supplied token.
 Cookie isolation removes ambient browser session authority; it does not prevent browser requests.
