@@ -20,7 +20,7 @@ run: build
 
 .PHONY: prepare
 prepare:
-	npm --prefix .. run create-user -- --if-missing admin administrator-dev
+	printf '%s\n' administrator-dev | npm --prefix .. run create-user -- --if-missing --password-stdin admin
 
 .PHONY: stop
 stop:

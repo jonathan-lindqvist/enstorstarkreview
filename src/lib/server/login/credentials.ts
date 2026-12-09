@@ -3,8 +3,7 @@ import {
 	ARGON2_OPTIONS,
 	USERNAME_MIN_LENGTH,
 	USERNAME_MAX_LENGTH,
-	PASSWORD_MIN_LENGTH,
-	PASSWORD_MAX_LENGTH
+	getPasswordLengthError
 } from './policy.js';
 
 interface CredentialDependencies {
@@ -41,11 +40,7 @@ export const verifyLoginCredentials = async (
 			message: 'Ogiltigt användarnamn eller lösenord'
 		};
 	}
-	if (
-		typeof password !== 'string' ||
-		password.length > PASSWORD_MAX_LENGTH ||
-		[...password].length < PASSWORD_MIN_LENGTH
-	) {
+	if (typeof password !== 'string' || getPasswordLengthError(password)) {
 		return {
 			ok: false,
 			reason: 'invalid_password_format',

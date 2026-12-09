@@ -182,7 +182,7 @@ The production database image creates indexes on a fresh volume and no applicati
 Create the first account explicitly after starting the stack:
 
 ```bash
-docker compose exec app npm run create-user <username> <password>
+docker compose exec app npm run create-user -- <username>
 ```
 
 The script uses the app container's configured MongoDB connection.
@@ -330,24 +330,22 @@ Provision application accounts through the script below.
 Use the provided script to create new users:
 
 ```bash
-npm run create-user <username> <password>
+npm run create-user -- <username>
 ```
 
 When running against an authenticated MongoDB, set `MONGO_URI` with credentials before running the script:
 
 ```bash
-MONGO_URI='mongodb://<user>:<password>@mongo:27017/enstorstark?authSource=admin' npm run create-user <username> <password>
+MONGO_URI='mongodb://<user>:<password>@mongo:27017/enstorstark?authSource=admin' npm run create-user -- <username>
 ```
 
-For example, paste a unique password from your password manager at the prompt to provision `johan_2024`.
+For example, run the following command and paste a unique password from your password manager at the hidden prompt to provision `johan_2024`.
 
 ```bash
-printf 'Password for johan_2024: '
-read -r -s review_password
-printf '\n'
-npm run create-user -- johan_2024 "$review_password"
-unset review_password
+npm run create-user -- johan_2024
 ```
+
+For automation, pass one password line from a secret source over redirected standard input using `npm run create-user -- --password-stdin <username>`.
 
 **Username Requirements:**
 

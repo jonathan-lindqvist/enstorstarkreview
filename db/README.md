@@ -67,11 +67,12 @@ Example flow from repo root:
 cp .env.example .env
 # edit .env with strong secrets
 docker compose up -d --build
-docker compose exec app npm run create-user <username> <password>
+docker compose exec app npm run create-user -- <username>
 ```
 
 Production initializes the database indexes without creating any application users.
 Create accounts explicitly with the command above, which uses the app container's configured MongoDB connection.
+Enter the password at the hidden prompt.
 MongoDB's root account is separate from application login and is still created by the official entrypoint using the configured credentials.
 
 Note: with authentication enabled, any script/tool connecting to MongoDB must use a URI with credentials and `authSource=admin`.

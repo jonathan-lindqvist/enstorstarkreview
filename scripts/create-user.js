@@ -4,21 +4,27 @@
  * Script to create users in the database
  *
  * Usage:
- *   node scripts/create-user.js username password
+ *   npm run create-user -- username
  */
 
+import { createInterface } from 'node:readline';
+import { hash } from 'argon2';
+import { MongoClient, ObjectId } from 'mongodb';
 import {
 	ARGON2_OPTIONS,
 	USERNAME_MIN_LENGTH,
 	USERNAME_MAX_LENGTH,
 	PASSWORD_MIN_LENGTH,
-	PASSWORD_MAX_LENGTH
+	PASSWORD_MAX_LENGTH,
+	getPasswordLengthError
 } from '../src/lib/server/login/policy.js';
-import { MongoClient } from 'mongodb';
-import { hash } from 'argon2';
-import { ObjectId } from 'mongodb';
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017';
+
+const passwordLengthMessages = {
+	too_short: `Password must be at least ${PASSWORD_MIN_LENGTH} characters`,
+	too_long: `Password must be at most ${PASSWORD_MAX_LENGTH} UTF-16 code units`
+};
 
 /** @param {string} username */
 const validateUsername = (username) => {
@@ -31,15 +37,42 @@ const validateUsername = (username) => {
 	return null;
 };
 
-/** @param {string} password */
-const validatePassword = (password) => {
-	if (password.length > PASSWORD_MAX_LENGTH) {
-		return `Password must be at most ${PASSWORD_MAX_LENGTH} UTF-16 code units`;
+/** @param {boolean} fromStdin */
+const readPassword = async (fromStdin) => {
+	const { stdin, stderr } = process;
+	if (fromStdin && stdin.isTTY) {
+		console.error('--password-stdin kräver omdirigerad standardinmatning.');
+		return null;
 	}
-	if ([...password].length < PASSWORD_MIN_LENGTH) {
-		return `Password must be at least ${PASSWORD_MIN_LENGTH} characters`;
+	if (!fromStdin && (!stdin.isTTY || !stderr.isTTY)) {
+		console.error('Använd en terminal eller ange --password-stdin.');
+		return null;
 	}
-	return null;
+
+	// Terminal mode disables echo at the TTY. Leave output unset so readline cannot echo input.
+	const reader = createInterface({
+		input: stdin,
+		terminal: !fromStdin,
+		historySize: 0,
+		crlfDelay: Infinity
+	});
+	try {
+		/** @type {Promise<string | null>} */
+		const password = new Promise((resolve, reject) => {
+			reader.once('line', (line) => resolve(!fromStdin && stdin.readableEnded ? null : line));
+			reader.once('close', () => resolve(null));
+			reader.once('SIGINT', () => reader.close());
+			reader.once('error', reject);
+		});
+		if (!fromStdin) stderr.write('Lösenord: ');
+		return await password;
+	} catch {
+		console.error('Kunde inte läsa lösenordet.');
+		return null;
+	} finally {
+		reader.close();
+		if (!fromStdin) stderr.write('\n');
+	}
 };
 
 /**
@@ -47,20 +80,6 @@ const validatePassword = (password) => {
  * @param {string} password
  */
 async function createUser(username, password, { ifMissing = false } = {}) {
-	// Validate input
-	const usernameError = validateUsername(username);
-	if (usernameError) {
-		console.error('❌ Invalid username:', usernameError);
-		process.exit(1);
-	}
-
-	const passwordError = validatePassword(password);
-	if (passwordError) {
-		console.error('❌ Invalid password:', passwordError);
-		process.exitCode = 1;
-		return;
-	}
-
 	let client;
 	try {
 		client = new MongoClient(MONGO_URI);
@@ -78,7 +97,8 @@ async function createUser(username, password, { ifMissing = false } = {}) {
 				return;
 			}
 			console.error('❌ User already exists:', username);
-			process.exit(1);
+			process.exitCode = 1;
+			return;
 		}
 
 		// Hash password
@@ -104,7 +124,7 @@ async function createUser(username, password, { ifMissing = false } = {}) {
 			'❌ Error creating user:',
 			error instanceof Error ? error.message : 'Unknown error'
 		);
-		process.exit(1);
+		process.exitCode = 1;
 	} finally {
 		if (client) {
 			await client.close();
@@ -113,30 +133,47 @@ async function createUser(username, password, { ifMissing = false } = {}) {
 	}
 }
 
-// Get username and password from command line arguments
-const args = process.argv.slice(2);
-const ifMissing = args.includes('--if-missing');
-const positionalArgs = args.filter((arg) => arg !== '--if-missing');
+const main = async () => {
+	const args = process.argv.slice(2);
+	const ifMissing = args.includes('--if-missing');
+	const fromStdin = args.includes('--password-stdin');
+	const positionalArgs = args.filter((arg) => arg !== '--if-missing' && arg !== '--password-stdin');
+	const [username] = positionalArgs;
 
-if (positionalArgs.length < 2) {
-	console.log('Usage: node scripts/create-user.js [--if-missing] <username> <password>');
-	console.log('');
-	console.log('Set review_password to a generated password before running this example.');
-	console.log('  node scripts/create-user.js johan_2024 "$review_password"');
-	console.log('');
-	console.log('Username requirements:');
-	console.log(`  - Length: ${USERNAME_MIN_LENGTH}-${USERNAME_MAX_LENGTH} characters`);
-	console.log('  - Allowed characters: lowercase letters, numbers, hyphens (-), underscores (_)');
-	console.log('');
-	console.log('Password requirements:');
-	console.log(`  - Minimum: ${PASSWORD_MIN_LENGTH} characters`);
-	console.log(`  - Maximum: ${PASSWORD_MAX_LENGTH} UTF-16 code units`);
-	process.exit(1);
-}
+	if (positionalArgs.length !== 1) {
+		console.error(
+			'Användning: npm run create-user -- [--if-missing] [--password-stdin] <username>'
+		);
+		console.error('Exempel med dold inmatning: npm run create-user -- johan_2024');
+		console.error(
+			`Lösenord: minst ${PASSWORD_MIN_LENGTH} tecken och högst ${PASSWORD_MAX_LENGTH} UTF-16-kodenheter.`
+		);
+		process.exitCode = 1;
+		return;
+	}
 
-const username = positionalArgs[0];
-const password = positionalArgs[1];
+	const usernameError = validateUsername(username);
+	if (usernameError) {
+		console.error('❌ Invalid username:', usernameError);
+		process.exitCode = 1;
+		return;
+	}
 
-console.log('Creating user...');
-console.log('');
-await createUser(username, password, { ifMissing });
+	const password = await readPassword(fromStdin);
+	if (password === null) {
+		process.exitCode = 1;
+		return;
+	}
+
+	const passwordError = getPasswordLengthError(password);
+	if (passwordError) {
+		console.error('❌ Invalid password:', passwordLengthMessages[passwordError]);
+		process.exitCode = 1;
+		return;
+	}
+
+	console.log('Creating user...');
+	await createUser(username, password, { ifMissing });
+};
+
+await main();
