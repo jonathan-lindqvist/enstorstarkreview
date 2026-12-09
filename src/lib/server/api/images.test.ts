@@ -4,6 +4,7 @@ import { ReviewImagePreviewCapacityError } from '$lib/server/review-image-previe
 import { reviewImageResponse } from './images';
 
 const filename = '6a1e9d487d43112acf4a0c36.png';
+const previewFilename = '6a1e9d487d43112acf4a0c36.webp';
 const publicReview = { publicationStatus: 'published' } as BarReview;
 
 const dependencies = (review: BarReview | null = publicReview) => ({
@@ -16,6 +17,7 @@ const expectProblem = async (response: Response, status: number, code: string) =
 	expect(response.status).toBe(status);
 	expect(response.headers.get('content-type')).toBe('application/problem+json');
 	expect(response.headers.get('cache-control')).toBe('no-store');
+	expect(response.headers.has('content-disposition')).toBe(false);
 	expect(await response.json()).toMatchObject({ status, code });
 };
 
@@ -39,6 +41,7 @@ describe('reviewImageResponse', () => {
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get('content-type')).toBe('image/png');
+		expect(response.headers.get('content-disposition')).toBe(`inline; filename="${filename}"`);
 		expect(response.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
 		expect(response.headers.get('vary')).toBe('Authorization');
 		expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
@@ -50,6 +53,9 @@ describe('reviewImageResponse', () => {
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get('content-type')).toBe('image/webp');
+		expect(response.headers.get('content-disposition')).toBe(
+			`inline; filename="${previewFilename}"`
+		);
 		expect(deps.readPreview).toHaveBeenCalledWith(filename, 'card-v1');
 		expect(deps.readImage).not.toHaveBeenCalled();
 	});

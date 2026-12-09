@@ -33,6 +33,7 @@ export const reviewImageResponse = async (
 	return new Response(image.body, {
 		headers: {
 			'cache-control': image.cacheControl,
+			'content-disposition': image.contentDisposition,
 			'content-type': image.contentType,
 			vary: 'Authorization'
 		}

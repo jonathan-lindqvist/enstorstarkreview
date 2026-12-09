@@ -27,7 +27,10 @@ import {
 test('serves compact previews with the same image access rules', async ({ page, request }) => {
 	const original = await request.get(`/images/${legacyImage}`);
 	const preview = await request.get(`/images/${legacyImage}?preview=card-v1`);
+	const previewName = legacyImage.replace(/\.png$/, '.webp');
+	expect(original.headers()['content-disposition']).toBe(`inline; filename="${legacyImage}"`);
 	expect(preview.status()).toBe(200);
+	expect(preview.headers()['content-disposition']).toBe(`inline; filename="${previewName}"`);
 	expect(preview.headers()['content-type']).toBe('image/webp');
 	expect(preview.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
 	expect((await preview.body()).length).toBeLessThan((await original.body()).length / 2);
@@ -37,6 +40,7 @@ test('serves compact previews with the same image access rules', async ({ page, 
 			const response = await request.get(`${prefix}/${legacyImage}?preview=${preset}`);
 			expect(response.status()).toBe(200);
 			expect(response.headers()['content-type']).toBe('image/webp');
+			expect(response.headers()['content-disposition']).toBe(`inline; filename="${previewName}"`);
 			expect((await sharp(await response.body()).metadata()).width).toBeLessThanOrEqual(
 				REVIEW_IMAGE_PRESETS[preset].width
 			);

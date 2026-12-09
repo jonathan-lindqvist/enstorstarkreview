@@ -970,6 +970,8 @@ export interface operations {
             /** @description The image bytes. A preview is always `image/webp`. */
             200: {
                 headers: {
+                    /** @description Inline display with a server-controlled filename matching the image format. */
+                    "Content-Disposition"?: string;
                     [name: string]: unknown;
                 };
                 content: {

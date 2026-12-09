@@ -430,6 +430,11 @@ paths:
       responses:
         '200':
           description: The image bytes. A preview is always `image/webp`.
+          headers:
+            Content-Disposition:
+              description: Inline display with a server-controlled filename matching the image format.
+              schema:
+                type: string
           content:
             image/jpeg:
               schema:
