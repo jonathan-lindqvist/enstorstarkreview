@@ -13,6 +13,7 @@ These requirements apply even when an agent does not support skill discovery:
 - Think about trust boundaries before implementation: who can call the route, which credentials are accepted, what data they may access, and what work untrusted input can trigger.
   Enforce authorization before protected work and put limits before expensive parsing where applicable.
   Deny unknown/private states by default.
+- Follow the [OWASP ASVS 5.0 Level 2 workflow](docs/agents/security.md#owasp-asvs-50-level-2) when changing or reviewing web app security behavior or configuration.
 - Cover failure and abuse paths as well as success: anonymous/invalid credentials, cross-user access under the intended collaborative policy, private data, malformed and oversized input, exhausted quotas, dependency failure, and concurrent writes as relevant.
   Assert status/code and the absence of unauthorized side effects.
   Keep secrets out of logs.

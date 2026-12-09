@@ -1,6 +1,6 @@
 ---
 name: secure-tdd
-description: Apply security-minded TDD to runtime changes in this SvelteKit repository. Use for bug fixes, features, API/authentication changes, review workflows, and input or access-control policies; AGENTS.md requires this workflow for behavioral changes.
+description: Apply security-minded TDD to runtime changes in this SvelteKit repository and assess affected web security controls against OWASP ASVS 5.0 Level 2. Use for bug fixes, features, API/authentication changes, review workflows, and input or access-control policies.
 ---
 
 # Secure TDD
@@ -12,6 +12,8 @@ Keep user-facing text Swedish.
 ## Before changing behavior
 
 Identify the observable rule and its trust boundary: caller identity, credential transport, resource visibility, allowed fields, expensive work, and failure behavior.
+For web changes with security impact, use the [ASVS workflow](../../../docs/agents/security.md#owasp-asvs-50-level-2) to identify the applicable versioned requirements before implementation.
+Record any required security decisions in the owning docs and use the affected controls to choose regression cases for observable behavior.
 Follow the existing collaborative access policy: all authenticated users may edit and publish any review.
 Do not introduce per-owner restrictions unless requested.
 
@@ -59,3 +61,4 @@ Use only development/test MongoDB and local mocked delivery.
 Inspect config selectively: do not print `.env`, secrets, tokens, full resolved Compose config, or credentialed URIs.
 Update the README, API notes, architecture rule index, and agent guidance where affected.
 Report the change, red-test evidence, final verification, and actual remaining limitations.
+For the ASVS controls reviewed, include the versioned IDs, supporting evidence, and any open verification gaps.
