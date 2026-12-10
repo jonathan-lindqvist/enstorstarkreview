@@ -31,13 +31,16 @@ The homepage uses the separate cookie-authenticated web endpoint `GET /recension
 Its parameters, visibility, private caching and limits are documented in [the web data contract](seo.md#web-data-contract).
 It does not change the bearer-only `/api/v1` contract or native generated clients.
 
-`POST /sessions` returns a Lucia session ID as a bearer token with 30-day sliding expiry.
+`POST /sessions` returns a bearer token and `expiresAt`, the earlier of the inactivity deadline and the absolute lifetime defined in the [reviewer session policy](agents/security.md#reviewer-session-policy).
+`GET /sessions/current` reports the effective expiry after processing that request as activity.
+Successful sign-in with a valid `Authorization: Bearer` token revokes that token and issues a new one.
 Passwords below the shared minimum of 15 Unicode code points receive `401 invalid_credentials` through the usual login quota and audit workflow.
 For `/api/*`, hooks read only `Authorization: Bearer`; cookies are ignored and no web session cookie is issued.
 A browser can call the API with an explicitly supplied token.
 Cookie isolation removes ambient browser session authority; it does not prevent browser requests.
 Use HTTPS and do not put tokens into URLs or logs.
-`DELETE /session` revokes the current token.
+`DELETE /sessions/current` revokes the current token.
+The reviewer's **Logga ut** menu button uses the web-only cookie logout route.
 
 Anonymous clients see exactly published reviews and legacy reviews with missing status.
 Drafts and unknown statuses are excluded.

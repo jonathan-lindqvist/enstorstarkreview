@@ -1,8 +1,7 @@
 import { apiHandler, jsonResponse, requireUser } from '$lib/server/api/http';
 import type { ApiSchemas } from '$lib/server/api/openapi';
 import { unauthorizedProblem } from '$lib/server/api/problem';
-import { logAuditEvent } from '$lib/server/audit';
-import { lucia } from '$lib/server/auth';
+import { logoutSession } from '$lib/server/auth';
 import { getRequestIp } from '$lib/server/request';
 
 export const GET = apiHandler(async (event) => {
@@ -24,13 +23,10 @@ export const DELETE = apiHandler(async (event) => {
 	const { session } = event.locals;
 	if (!session) return unauthorizedProblem();
 
-	await lucia.invalidateSession(session.id);
-	await logAuditEvent({
-		eventType: 'logout',
-		outcome: 'success',
+	await logoutSession(session.id, {
 		username: user.username,
 		ip: getRequestIp(event),
-		details: { channel: 'api' }
+		channel: 'api'
 	});
 	return new Response(null, { status: 204 });
 });

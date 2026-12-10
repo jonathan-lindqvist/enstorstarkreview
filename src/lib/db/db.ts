@@ -31,6 +31,10 @@ export function start_mongo() {
 				.createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0, name: 'place_selection_expiry' });
 
 			await database
+				.collection('sessions')
+				.createIndex({ expires_at: 1 }, { expireAfterSeconds: 0, name: 'session_expiry' });
+
+			await database
 				.collection('audit_logs')
 				.createIndex(
 					{ createdAt: 1 },

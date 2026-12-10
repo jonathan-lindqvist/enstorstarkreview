@@ -5,6 +5,7 @@ const deps = vi.hoisted(() => ({
 	clearRateLimit: vi.fn(),
 	verifyCredentials: vi.fn(),
 	createSession: vi.fn(),
+	invalidateSession: vi.fn(),
 	audit: vi.fn()
 }));
 vi.mock('$lib/server/login/production', () => ({ loginDependencies: deps }));

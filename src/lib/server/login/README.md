@@ -22,7 +22,7 @@ sequenceDiagram
     else Web request
         Route->>Route: Parse form
     end
-    Route->>Login: Username, password, IP, channel, optional<br/>IP admission
+    Route->>Login: Username, password, IP, channel, optional<br/>IP admission and current session ID
     opt IP not already admitted
         Login->>Limits: Consume IP quota
     end
@@ -39,6 +39,9 @@ sequenceDiagram
         Login-->>Route: Audited failure
     else Credentials valid
         Login->>Limits: Clear username quota only
+        opt Current session was presented
+            Login->>Session: Revoke current session
+        end
         Login->>Session: Create session
         Session-->>Login: Session
         Login-->>Route: Audited success with user and session

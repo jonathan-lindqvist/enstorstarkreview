@@ -40,13 +40,15 @@ paths:
       summary: Sign in with a username and password.
       description: |
         Uses the same credential checks, rate limits (per IP and per username) and audit
-        events as the web login. The token is a session identifier with a 30-day sliding
-        expiry: every authenticated request in the second half of its lifetime extends it.
+        events as the web login. Sessions expire after 14 days of inactivity or 30 days
+        after sign-in, whichever comes first. If a valid bearer token is supplied, successful
+        sign-in revokes that session and issues a new token. Other sessions stay active.
         Passwords shorter than 15 Unicode code points are rejected as invalid credentials.
         The IP limit is consumed before body parsing, including malformed requests. The
         JSON body must be at most 16 KiB; structurally valid bodies also consume the username limit.
       security:
         - {}
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -993,6 +995,7 @@ components:
         expiresAt:
           type: string
           format: date-time
+          description: The earlier of the inactivity deadline and the absolute session deadline.
 
     SessionCreated:
       allOf:

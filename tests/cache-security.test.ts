@@ -92,7 +92,7 @@ test.afterEach(async () => {
 	await sessions.deleteMany({ _id: { $in: sessionIds } });
 });
 
-test('session renewal makes public GET and HEAD resources private', async ({
+test('passive GET and HEAD resources stay private without renewing the session', async ({
 	playwright,
 	baseURL
 }) => {
@@ -104,8 +104,8 @@ test('session renewal makes public GET and HEAD resources private', async ({
 				const response = await client.fetch(path, { method });
 				expect(response.status()).toBe(200);
 				expectPrivate(response);
-				expect(expectSessionCookie(response) === token).toBe(true);
-				expect((await sessions.findOne({ _id: token }))!.expires_at.getTime()).toBeGreaterThan(
+				expectNoCookies(response);
+				expect((await sessions.findOne({ _id: token }))!.expires_at.getTime()).toBe(
 					previousExpiry.getTime()
 				);
 				if (method === 'HEAD') expect(await response.body()).toHaveLength(0);
@@ -114,21 +114,18 @@ test('session renewal makes public GET and HEAD resources private', async ({
 	});
 });
 
-test('a conditional RSS response cannot publicly cache a renewed cookie', async ({
+test('a conditional RSS response cannot publicly cache a cleared cookie', async ({
 	request,
 	playwright,
 	baseURL
 }) => {
 	const etag = (await request.get('/feed.xml')).headers()['etag'];
-	await sessions.updateOne(
-		{ _id: token },
-		{ $set: { expires_at: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000) } }
-	);
+	await sessions.deleteOne({ _id: token });
 	await withWebClient(playwright, baseURL, token, async (client) => {
 		const response = await client.get('/feed.xml', { headers: { 'if-none-match': etag } });
 		expect(response.status()).toBe(304);
 		expectPrivate(response);
-		expect(expectSessionCookie(response) === token).toBe(true);
+		expectSessionCookie(response, true);
 		expect(response.headers()['etag']).toBe(etag);
 		expect(await response.body()).toHaveLength(0);
 	});
@@ -164,7 +161,7 @@ for (const state of ['empty', 'invalid', 'expired', 'revoked'] as const) {
 			if (state === 'empty') expectNoCookies(response);
 			else expectSessionCookie(response, true);
 		});
-		if (state === 'expired' || state === 'revoked') {
+		if (state === 'revoked') {
 			expect(await sessions.countDocuments({ _id: token })).toBe(0);
 		}
 	});
