@@ -368,9 +368,10 @@
 						Prisvärdhet mot statistiken
 					</h2>
 					<p class="mt-2 text-base leading-relaxed text-slate-600">
-						Varje punkt visar en bars kr/cl och betyg för prisvärdhet. Rutorna visar väntat betyg
-						vid olika värden, och strecken visar hur långt barens betyg avviker. Saknar en bar volym
-						antas {ASSUMED_BEER_VOLUME_CL} cl. Happy hour-priser räknas inte med.
+						Punkterna visar kr/cl och betyg för prisvärdhet. Siffran i en punkt visar hur många
+						barer som delar pris, volym och betyg. Rutorna visar väntat betyg och strecken visar
+						avvikelsen. Saknar en bar volym antas {ASSUMED_BEER_VOLUME_CL} cl. Happy hour-priser räknas
+						inte med.
 					</p>
 					{#if data.statistics.priceComparison.length}
 						{#key data.region}

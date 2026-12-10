@@ -255,7 +255,7 @@ Do not point these tests at production or use an external server configured with
 `GET /api/v1/statistics` adds required `priceComparison`, one point per public active review with a valid whole-krona price: `{ title, slug, beerPriceKr, beerVolumeCl, isHappyHourPrice, valueRating }`.
 Unlike the other price statistics it includes happy-hour prices and marks them, because clients leave them out of the Prisvärdhet gates themselves.
 An unknown volume is null, and `valueRating` is the Prisvärdhet aspect or null for older reviews without it.
-The [web chart](agents/reviews.md#rating-guidance-and-brand-averages) fits its axis to the plotted prices and exposes overlapping review links in the browser.
+The [web chart](agents/reviews.md#rating-guidance-and-brand-averages) fits its axis to the plotted prices and groups matching bars into numbered dots as web-only presentation.
 The points come from the same aggregation as the web's `/statistik` chart, so they share its public filter, cache and write invalidation, and drafts, unknown statuses and deleted reviews never appear, even with a token.
 The list holds every priced public review, about one small object per bar.
 

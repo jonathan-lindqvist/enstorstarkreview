@@ -376,7 +376,8 @@ test('statistics price chart selects published bars and links to the selected re
 			publicationStatus: 'draft'
 		},
 		{ title: 'Strax under prisgränsen', beerPriceKr: 62, beerVolumeCl: 54, price: 5 },
-		{ title: 'Exakt på prisgränsen', beerPriceKr: 46, price: 4 }
+		{ title: 'Exakt på prisgränsen', beerPriceKr: 46, price: 4 },
+		{ title: 'Under diagrammets normala skala', beerPriceKr: 1, price: 5 }
 	];
 	const slugs = reviews.map((_, i) => `price-chart-${runId}-${i}`);
 	let signedIn = false;
@@ -445,12 +446,15 @@ test('statistics price chart selects published bars and links to the selected re
 		await page.keyboard.press('Tab');
 		await expect(reviewLink).toBeFocused();
 
-		const lowTick = chart.locator('svg').getByText('1,5', { exact: true });
-		const highTick = chart.locator('svg').getByText('2,5', { exact: true });
+		const axisTicks = chart.locator('svg > text[text-anchor="middle"]');
+		const lowTick = axisTicks.first();
+		const highTick = axisTicks.last();
 		const x = Number(await published.locator('circle').first().getAttribute('cx'));
 		const lowX = Number(await lowTick.getAttribute('x'));
 		const highX = Number(await highTick.getAttribute('x'));
-		expect((x - lowX) / (highX - lowX)).toBeCloseTo(61 / 40 - 1.5);
+		const lowRate = Number((await lowTick.textContent())?.replace(',', '.'));
+		const highRate = Number((await highTick.textContent())?.replace(',', '.'));
+		expect((x - lowX) / (highX - lowX)).toBeCloseTo((61 / 40 - lowRate) / (highRate - lowRate));
 		for (const width of [375, 1280]) {
 			await page.setViewportSize({ width, height: 900 });
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -538,27 +542,31 @@ test('statistics price chart selects published bars and links to the selected re
 test.describe('price chart overlap on touchscreens', () => {
 	test.use({ hasTouch: true, viewport: { width: 375, height: 900 } });
 
-	for (const { name, prices, matching } of [
+	for (const { name, servings, matching } of [
 		{
-			name: 'one tap reveals links for overlapping prices',
-			prices: [60, 60, 60, 60],
-			matching: true
+			name: 'matching price, volume and rating share a numbered dot and review links',
+			servings: [
+				...Array.from({ length: 10 }, () => ({ price: 80, volume: 40, rating: 4 })),
+				{ price: 100, volume: 50, rating: 4 },
+				{ price: 80, volume: 40, rating: 4.25 },
+				{ price: 80, volume: null, rating: 4 },
+				{ price: 80, volume: null, rating: 4 }
+			],
+			matching: true as const
 		},
 		{
 			name: 'the chart scale fits every price at its own position',
-			prices: [12, 24, 120, 144, 160]
+			servings: [12, 24, 120, 144, 160].map((price) => ({ price, volume: 40, rating: 4 })),
+			matching: false as const
 		}
 	]) {
 		test(name, async ({ page, request, baseURL }, testInfo) => {
 			const source = await bars.findOne({ slug: legacySlug });
 			if (!source) throw new Error('Missing review fixture');
 			const { ObjectId } = await import('mongodb');
-			const slugs = prices.map((_, index) => `price-overlap-${runId}-${index}`);
+			const slugs = servings.map((_, index) => `price-overlap-${runId}-${index}`);
 			const [draftSlug, ...publishedSlugs] = slugs;
 			const draftPath = `/api/v1/reviews/${draftSlug}`;
-			const beerVolumeCl = 40;
-			const rating = 4;
-			const ratings = prices.map((_, index) => (matching && index === 1 ? 4.25 : rating));
 			const auth = await isolatedQuota(loginRateLimits, async () => {
 				const session = await request.post('/api/v1/sessions', {
 					data: { username: publisherUsername, password: publisherPassword }
@@ -575,9 +583,9 @@ test.describe('price chart overlap on touchscreens', () => {
 						_id: new ObjectId(),
 						slug,
 						title: `Prisgraf överlapp ${index + 1} ${runId}`,
-						beerVolumeCl,
-						beerPriceKr: prices[index],
-						price: ratings[index],
+						beerVolumeCl: servings[index].volume,
+						beerPriceKr: servings[index].price,
+						price: servings[index].rating,
 						publicationStatus: slug === draftSlug ? 'draft' : 'published'
 					}))
 				);
@@ -593,9 +601,9 @@ test.describe('price chart overlap on touchscreens', () => {
 						slugs.map((slug, index) =>
 							expect.objectContaining({
 								slug,
-								beerVolumeCl,
-								beerPriceKr: prices[index],
-								valueRating: ratings[index]
+								beerVolumeCl: servings[index].volume,
+								beerPriceKr: servings[index].price,
+								valueRating: servings[index].rating
 							})
 						)
 					)
@@ -611,28 +619,75 @@ test.describe('price chart overlap on touchscreens', () => {
 				});
 				const plot = chart.locator('svg');
 				await expect.poll(async () => Number(await plot.getAttribute('width'))).toBeLessThan(375);
-				const pricePoints = plot.getByRole('button', { name: /^Prisgraf överlapp / });
-				await expect(pricePoints).toHaveCount(prices.length);
 				if (matching) {
-					const tick = plot.getByText('1,5', { exact: true });
-					const x = Number(await tick.getAttribute('x'));
-					// The rating label's baseline sits 3.5 px below the center of its row.
-					const ratingLabel = plot.locator(':scope > text').filter({ hasText: /^4$/ });
-					const y = Number(await ratingLabel.getAttribute('y')) - 3.5;
-					await plot.tap({ position: { x, y } });
+					const groupLabel = '10 barer, 80 kr för 40 cl, 2,00 kr/cl, betyg 4, väntat betyg 2';
+					const group = plot.getByRole('button', { name: groupLabel, exact: true });
+					const groupCount = group.getByText('10', { exact: true });
+					await expect(groupCount).toBeVisible();
+					const assumed = plot.getByRole('button', {
+						name: /^2 barer, 80 kr för 40 cl \(antaget\).*betyg 4,/
+					});
+					await expect(assumed.getByText('2', { exact: true })).toBeVisible();
+					const sameKrPerCl = plot.getByRole('button', { name: /100 kr för 50 cl, 2,00 kr\/cl/ });
+					const differentRating = plot.getByRole('button', { name: /80 kr för 40 cl.*betyg 4,25/ });
+					await expect(sameKrPerCl).toBeVisible();
+					await expect(differentRating).toBeVisible();
+					await expect(plot.getByRole('button', { name: /^Prisgraf överlapp / })).toHaveCount(2);
+
+					const x = await groupCount.getAttribute('x');
+					const y = await groupCount.getAttribute('y');
+					await expect(plot.locator(`line[x1="${x}"][x2="${x}"]`)).toHaveCount(4);
+					await expect(plot.locator(`line[x1="${x}"][y1="${y}"]`)).toHaveCount(1);
+
 					const reviewLinks = chart
 						.getByRole('list', { name: 'Recensioner i den valda punkten' })
 						.getByRole('link');
-					await expect(reviewLinks).toHaveCount(prices.length);
-					for (const [index, slug] of slugs.entries()) {
-						await expect(reviewLinks.nth(index)).toHaveAttribute('href', `/${slug}`);
+					for (const width of [320, 375, 1280]) {
+						await page.setViewportSize({ width, height: 900 });
+						await expect
+							.poll(async () => Number(await plot.getAttribute('width')))
+							.toBeLessThan(width);
+						for (const theme of ['light', 'dark']) {
+							await page.evaluate(
+								(value) => (document.documentElement.dataset.theme = value),
+								theme
+							);
+							if (width < 640) await group.tap();
+							else {
+								await group.hover();
+								await expect(chart.locator('[aria-live]')).toHaveText(groupLabel);
+								await group.focus();
+								await group.press('Enter');
+							}
+							await expect(group).toHaveAttribute('aria-pressed', 'true');
+							await expect(reviewLinks).toHaveCount(10);
+							expect(
+								await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+							).toBe(true);
+							await chart.screenshot({
+								path: testInfo.outputPath(`grouped-price-chart-${width}-${theme}.png`),
+								style: 'header { visibility: hidden; }'
+							});
+							await group.press('Space');
+							await expect(group).toHaveAttribute('aria-pressed', 'false');
+						}
 					}
-					await expect(reviewLinks.nth(1)).toContainText('betyg 4,25');
+					await group.press('Enter');
+					const linkPaths = await reviewLinks.evaluateAll((links) =>
+						links.map((link) => link.getAttribute('href'))
+					);
+					expect(linkPaths).toHaveLength(10);
+					expect(linkPaths).toEqual(
+						expect.arrayContaining(slugs.slice(0, 10).map((slug) => `/${slug}`))
+					);
 					await page.keyboard.press('Tab');
 					await expect(reviewLinks.first()).toBeFocused();
 					await reviewLinks.first().press('Enter');
-					await expect(page).toHaveURL(new RegExp(`/${slugs[0]}$`));
+					await expect(page).toHaveURL(new URL(linkPaths[0]!, baseURL).href);
 				} else {
+					await expect(plot.getByRole('button', { name: /^Prisgraf överlapp / })).toHaveCount(
+						servings.length
+					);
 					await expect(plot.getByText('3+', { exact: true })).toHaveCount(0);
 					await expect(plot.getByText('<0,7', { exact: true })).toHaveCount(0);
 					const axisTick = (value: number) =>
@@ -642,12 +697,12 @@ test.describe('price chart overlap on touchscreens', () => {
 							.last();
 					const xAt1 = Number(await axisTick(1).getAttribute('x'));
 					const xAt2 = Number(await axisTick(2).getAttribute('x'));
-					for (const [index, price] of prices.entries()) {
+					for (const [index, { price, volume }] of servings.entries()) {
 						const dot = plot.getByRole('button', {
 							name: new RegExp(`^Prisgraf överlapp ${index + 1} `)
 						});
 						const cx = Number(await dot.locator('circle').first().getAttribute('cx'));
-						expect((cx - xAt1) / (xAt2 - xAt1)).toBeCloseTo(price / beerVolumeCl - 1);
+						expect((cx - xAt1) / (xAt2 - xAt1)).toBeCloseTo(price / volume - 1);
 					}
 					for (const width of [320, 375, 1280]) {
 						await page.setViewportSize({ width, height: 900 });
