@@ -178,8 +178,8 @@ Bars with the same price, volume and actual rating share a point at their price 
 Unknown volumes use the 40 cl assumption and group only with other unknown volumes.
 The chart prompts visitors to tap a point.
 Hover and keyboard focus preview details until a point is selected.
-Selecting a numbered point pins its details and lists the reviews counted in that dot.
-Selecting a single-bar point pins its details and shows its review link or a list of nearby reviews when points overlap.
+Selection pins the details and lists the reviews at the point, using each bar’s name as its link.
+Selecting a single-bar point can also list nearby reviews when points overlap.
 Changing region resets the selection.
 The points share one Tab stop, and Left and Right move focus between them.
 `/api/v1/statistics` returns the same points as `priceComparison`, with an unknown volume as null, so the native apps can draw the same gates.

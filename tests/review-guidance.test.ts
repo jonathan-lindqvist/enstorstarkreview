@@ -406,7 +406,10 @@ test('statistics price chart selects published bars and links to the selected re
 			.addCookies([{ name: 'analytics_consent', value: 'denied', url: baseURL! }]);
 		await page.goto(chartUrl);
 		const chart = page.getByRole('region', { name: 'Prisvärdhet mot statistiken', exact: true });
-		const reviewLink = chart.getByRole('link', { name: 'Gå till review', exact: true });
+		const reviewLinks = chart
+			.getByRole('list', { name: 'Recensioner i den valda punkten' })
+			.getByRole('link');
+		const reviewLink = reviewLinks.first();
 		const details = chart.locator('[aria-live]');
 		const pointLabel = `${reviews[0].title}: 61 kr för 40 cl, 1,53 kr/cl, betyg 4, väntat betyg 4`;
 		const published = chart.getByRole('button', { name: pointLabel, exact: true });
@@ -432,6 +435,10 @@ test('statistics price chart selects published bars and links to the selected re
 		await published.click();
 		await expect(page).toHaveURL(chartUrl);
 		await expect(published).toHaveAttribute('aria-pressed', 'true');
+		await expect(reviewLinks).toHaveCount(1);
+		await expect(reviewLink).toHaveAccessibleName(
+			`${reviews[0].title} 61 kr för 40 cl, 1,53 kr/cl, betyg 4, väntat betyg 4`
+		);
 		await expect(reviewLink).toHaveAttribute('href', `/${slugs[0]}`);
 		await newlyPublished.hover();
 		await newlyPublished.focus();
@@ -489,10 +496,11 @@ test('statistics price chart selects published bars and links to the selected re
 			const touchDot = touchChart.getByRole('button', { name: pointLabel, exact: true });
 			await touchDot.tap();
 			await expect(touchDot).toHaveAttribute('aria-pressed', 'true');
-			await expect(touchChart.getByRole('link', { name: 'Gå till review' })).toHaveAttribute(
-				'href',
-				`/${slugs[0]}`
-			);
+			const touchLinks = touchChart
+				.getByRole('list', { name: 'Recensioner i den valda punkten' })
+				.getByRole('link');
+			await expect(touchLinks).toHaveCount(1);
+			await expect(touchLinks.first()).toHaveAttribute('href', `/${slugs[0]}`);
 		} finally {
 			await touch.close();
 		}

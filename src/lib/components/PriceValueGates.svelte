@@ -25,7 +25,6 @@
 	}
 
 	let { points }: Props = $props();
-	const id = $props.id();
 
 	const marginLeft = 34;
 	const top = 12;
@@ -315,50 +314,44 @@
 		{/if}
 	</svg>
 </div>
-<div class="mt-1 flex min-h-6 flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-slate-600">
-	<span id={`${id}-details`} class="min-w-0 wrap-anywhere" aria-live="polite">
-		{#if selectedBars.length > 1 && selectedDot?.group.bars.length === 1}
-			{selectedBars.length} barer nära den valda punkten.
-		{:else if detailDot}
-			{describe(detailDot.group)}
-		{:else if dots.length}
-			Tryck på en punkt för att se baren.
-		{:else}
-			Inga barer att visa.
-		{/if}
-	</span>
-	{#if selectedDot && selectedBars.length === 1}
-		<a
-			href={resolve('/[slug]', { slug: encodeURIComponent(selectedDot.group.bar.point.slug) })}
-			aria-describedby={`${id}-details`}
-			class="shrink-0 rounded-sm font-medium text-slate-900 underline decoration-slate-300 underline-offset-4 hover:decoration-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
-			>Gå till review</a
-		>
+<p
+	class={[
+		'wrap-anywhere text-sm text-slate-600',
+		selectedBars.length === 1 ? 'sr-only' : 'mt-1 min-h-6'
+	]}
+	aria-live="polite"
+>
+	{#if selectedBars.length > 1 && selectedDot?.group.bars.length === 1}
+		{selectedBars.length} barer nära den valda punkten.
+	{:else if detailDot}
+		{describe(detailDot.group)}
+	{:else if dots.length}
+		Tryck på en punkt för att se baren.
+	{:else}
+		Inga barer att visa.
 	{/if}
-</div>
-<div id={`${id}-reviews`} hidden={selectedBars.length < 2}>
-	{#if selectedBars.length > 1}
-		<ul
-			aria-label="Recensioner i den valda punkten"
-			class="mt-2 max-h-96 divide-y divide-slate-200 overflow-y-auto border-y border-slate-200"
-		>
-			{#each selectedBars as bar (bar.point.slug)}
-				<li>
-					<a
-						href={resolve('/[slug]', { slug: encodeURIComponent(bar.point.slug) })}
-						class="block min-h-11 rounded-sm px-2 py-2 text-sm wrap-anywhere hover:bg-amber-700/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-500"
+</p>
+{#if selectedBars.length}
+	<ul
+		aria-label="Recensioner i den valda punkten"
+		class="mt-2 max-h-96 divide-y divide-slate-200 overflow-y-auto border-y border-slate-200"
+	>
+		{#each selectedBars as bar (bar.point.slug)}
+			<li>
+				<a
+					href={resolve('/[slug]', { slug: encodeURIComponent(bar.point.slug) })}
+					class="block min-h-11 rounded-sm px-2 py-2 text-sm wrap-anywhere hover:bg-amber-700/10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sky-500"
+				>
+					<span
+						class="block font-medium text-slate-900 underline decoration-slate-300 underline-offset-4"
+						>{bar.point.title}</span
 					>
-						<span
-							class="block font-medium text-slate-900 underline decoration-slate-300 underline-offset-4"
-							>{bar.point.title}</span
-						>
-						<span class="mt-0.5 block text-slate-600 tabular-nums">{describeServing(bar)}</span>
-					</a>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-</div>
+					<span class="mt-0.5 block text-slate-600 tabular-nums">{describeServing(bar)}</span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+{/if}
 
 <ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-slate-600">
 	<li class="flex items-center gap-2">
