@@ -174,10 +174,12 @@ The bottom of `/statistik` shows `PriceValueGates`.
 The statistics brand table shows the first five rows until expanded.
 Its `priceComparison` points come from the statistics aggregation, so they share the public filter, cache and write invalidation.
 The horizontal scale expands to fit the plotted prices.
-Each bar keeps its own point at its price per centilitre.
+Bars with the same price, volume and actual rating share a point at their price per centilitre, with a count inside the dot.
+Unknown volumes use the 40 cl assumption and group only with other unknown volumes.
 The chart prompts visitors to tap a point.
 Hover and keyboard focus preview details until a point is selected.
-Selection pins the highlight and details, with a review link for a single point and links to nearby and matching reviews when points overlap.
+Selecting a numbered point pins its details and lists the reviews counted in that dot.
+Selecting a single-bar point pins its details and shows its review link or a list of nearby reviews when points overlap.
 Changing region resets the selection.
 The points share one Tab stop, and Left and Right move focus between them.
 `/api/v1/statistics` returns the same points as `priceComparison`, with an unknown volume as null, so the native apps can draw the same gates.

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { SvelteMap } from 'svelte/reactivity';
 	import type { PriceComparisonPoint } from '$lib/types/price-comparison';
 	import { formatKrPerCl, formatKrPerClNumber } from '$lib/utils/beer-value';
 	import {
@@ -11,12 +12,22 @@
 	interface Props {
 		points: PriceComparisonPoint[];
 	}
+	interface BarGroup {
+		key: string;
+		bar: PriceValueBar;
+		bars: PriceValueBar[];
+		radius: number;
+	}
+	interface PlotDot {
+		group: BarGroup;
+		cx: number;
+		cy: number;
+	}
 
 	let { points }: Props = $props();
 	const id = $props.id();
 
 	const marginLeft = 34;
-	const marginRight = 14;
 	const top = 12;
 	const rowHeight = 40;
 	const plotHeight = rowHeight * 6;
@@ -24,15 +35,38 @@
 	const defaultMinKrPerCl = 0.7;
 	const defaultMaxKrPerCl = 3;
 	const ratings = [5, 4, 3, 2, 1, 0];
-	const laneOffsets = [0, -11, 11, -5.5, 5.5, -16.5, 16.5];
+	const laneOffsets = [0, -11, 11, -5.5, 5.5, -16.5, 16.5, -20, 20];
+	const singleDotRadius = 4.5;
 	const dotHitRadius = 9;
 
 	let width = $state(600);
-	let previewSlug = $state<string | null>(null);
-	let selectedSlug = $state<string | null>(null);
-	let tabStopSlug = $state<string | null>(null);
+	let previewKey = $state<string | null>(null);
+	let selectedKey = $state<string | null>(null);
+	let tabStopKey = $state<string | null>(null);
 
 	const comparison = $derived(comparePriceValues(points));
+	const groups = $derived.by(() => {
+		const byServing = new SvelteMap<string, PriceValueBar[]>();
+		for (const bar of comparison.bars) {
+			const { beerPriceKr, beerVolumeCl } = bar.point;
+			const key = `${beerPriceKr}/${beerVolumeCl ?? ''}/${bar.valueRating}`;
+			const matches = byServing.get(key);
+			if (matches) matches.push(bar);
+			else byServing.set(key, [bar]);
+		}
+		return Array.from(
+			byServing,
+			([key, bars]): BarGroup => ({
+				key,
+				bar: bars[0],
+				bars,
+				radius:
+					bars.length === 1 ? singleDotRadius : Math.max(8, String(bars.length).length * 3 + 3)
+			})
+		).sort((a, b) => a.bar.krPerCl - b.bar.krPerCl || b.radius - a.radius);
+	});
+	const maxDotRadius = $derived(groups.reduce((max, { radius }) => Math.max(max, radius), 0));
+	const marginRight = $derived(Math.max(14, maxDotRadius + 7));
 	const plotWidth = $derived(Math.max(120, width - marginLeft - marginRight));
 	const domain = $derived.by(() => {
 		let min = defaultMinKrPerCl;
@@ -64,66 +98,97 @@
 			? `under ${formatKrPerClNumber(below)}`
 			: `${formatKrPerClNumber(from)}–${formatKrPerClNumber(below)}`;
 	};
-	const distanceClass = (distance: number) =>
-		distance === 0 ? 'fill-slate-500' : distance === 1 ? 'fill-amber-600' : 'fill-red-600';
+	const distanceClass = (distance: number, grouped: boolean) => {
+		if (grouped) {
+			return distance === 0 ? 'fill-slate-600' : distance === 1 ? 'fill-amber-800' : 'fill-red-700';
+		}
+		return distance === 0 ? 'fill-slate-500' : distance === 1 ? 'fill-amber-600' : 'fill-red-600';
+	};
 	const distanceStroke = (distance: number) =>
 		distance === 1 ? 'stroke-amber-600' : 'stroke-red-600';
 	const describeServing = (bar: PriceValueBar) =>
 		`${bar.point.beerPriceKr} kr för ${bar.point.beerVolumeCl ?? ASSUMED_BEER_VOLUME_CL} cl` +
 		`${bar.assumedVolume ? ' (antaget)' : ''}, ${formatKrPerCl(bar.krPerCl)}, ` +
 		`betyg ${bar.valueRating.toLocaleString('sv-SE')}, väntat betyg ${bar.gateRating}`;
-	const describe = (bar: PriceValueBar) => `${bar.point.title}: ${describeServing(bar)}`;
+	const describe = ({ bar, bars }: BarGroup) =>
+		bars.length > 1
+			? `${bars.length} barer, ${describeServing(bar)}`
+			: `${bar.point.title}: ${describeServing(bar)}`;
 
-	// Dots in a row move to a free lane instead of covering each other.
+	// Nearby dots move to a free lane, allowing extra room for counted dots.
 	const dots = $derived.by(() => {
 		const lastByRating: Partial<Record<number, number[]>> = {};
-		return [...comparison.bars]
-			.sort((a, b) => a.krPerCl - b.krPerCl)
-			.map((bar) => {
-				const cx = x(bar.krPerCl);
-				const lastInLane = (lastByRating[bar.valueRating] ??= []);
-				const lane = laneOffsets.findIndex((_, index) => cx - (lastInLane[index] ?? -99) >= 13);
-				const chosen = lane === -1 ? 0 : lane;
-				lastInLane[chosen] = cx;
-				return { bar, cx, cy: rowCenter(bar.valueRating) + laneOffsets[chosen] };
-			});
+		const placed: PlotDot[] = [];
+		let firstNearby = 0;
+		for (const group of groups) {
+			const { bar, radius } = group;
+			const cx = x(bar.krPerCl);
+			const center = rowCenter(bar.valueRating);
+			const lastInLane = (lastByRating[bar.valueRating] ??= []);
+			while (firstNearby < placed.length && cx - placed[firstNearby].cx >= maxDotRadius * 2 + 2) {
+				firstNearby += 1;
+			}
+			const neighbors = placed
+				.slice(firstNearby)
+				.filter((dot) => radius > singleDotRadius || dot.group.radius > singleDotRadius);
+			let chosen = 0;
+			let bestClearance = -Infinity;
+			for (const [lane, offset] of laneOffsets.entries()) {
+				const cy = center + offset;
+				let clearance = cx - (lastInLane[lane] ?? -Infinity) - 13;
+				for (const dot of neighbors) {
+					const gap = Math.hypot(cx - dot.cx, cy - dot.cy) - radius - dot.group.radius - 2;
+					clearance = Math.min(clearance, gap);
+				}
+				if (clearance > bestClearance) {
+					chosen = lane;
+					bestClearance = clearance;
+				}
+				if (clearance >= 0) break;
+			}
+			lastInLane[chosen] = cx;
+			placed.push({ group, cx, cy: center + laneOffsets[chosen] });
+		}
+		return placed;
 	});
-	const selectedDot = $derived(dots.find(({ bar }) => bar.point.slug === selectedSlug));
+	const selectedDot = $derived(dots.find(({ group }) => group.key === selectedKey));
 	const selectedBars = $derived.by(() => {
 		const selected = selectedDot;
 		if (!selected) return [];
-		// Include exact matches in other lanes and dots that can share the tap target.
+		if (selected.group.bars.length > 1) return selected.group.bars;
+		const selectedBar = selected.group.bar;
+		// Keep nearby reviews reachable when singleton dots share a tap target.
 		return dots
 			.filter(
-				({ bar, cx, cy }) =>
-					(bar.krPerCl === selected.bar.krPerCl && bar.valueRating === selected.bar.valueRating) ||
+				({ group: { bar }, cx, cy }) =>
+					(bar.krPerCl === selectedBar.krPerCl && bar.valueRating === selectedBar.valueRating) ||
 					Math.hypot(cx - selected.cx, cy - selected.cy) <= dotHitRadius + 3
 			)
-			.map(({ bar }) => bar);
+			.flatMap(({ group }) => group.bars);
 	});
-	const detailDot = $derived(selectedDot ?? dots.find(({ bar }) => bar.point.slug === previewSlug));
-	const tabbableSlug = $derived(
-		dots.some(({ bar }) => bar.point.slug === tabStopSlug) ? tabStopSlug : dots[0]?.bar.point.slug
+	const detailDot = $derived(selectedDot ?? dots.find(({ group }) => group.key === previewKey));
+	const tabbableKey = $derived(
+		dots.some(({ group }) => group.key === tabStopKey) ? tabStopKey : dots[0]?.group.key
 	);
 
-	function focusDot(slug: string) {
-		previewSlug = slug;
-		tabStopSlug = slug;
+	function focusDot(key: string) {
+		previewKey = key;
+		tabStopKey = key;
 	}
 
-	function clearPreview(slug: string) {
-		if (previewSlug === slug) previewSlug = null;
+	function clearPreview(key: string) {
+		if (previewKey === key) previewKey = null;
 	}
 
-	function selectDot(slug: string) {
-		selectedSlug = selectedSlug === slug && selectedBars.length > 1 ? null : slug;
-		tabStopSlug = slug;
+	function selectDot(key: string) {
+		selectedKey = selectedKey === key && selectedBars.length > 1 ? null : key;
+		tabStopKey = key;
 	}
 
-	function handleDotKeydown(event: KeyboardEvent & { currentTarget: SVGGElement }, slug: string) {
+	function handleDotKeydown(event: KeyboardEvent & { currentTarget: SVGGElement }, key: string) {
 		if (event.key === 'Enter' || event.key === ' ') {
 			event.preventDefault();
-			selectDot(slug);
+			selectDot(key);
 		}
 		if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
 			event.preventDefault();
@@ -181,7 +246,7 @@
 			text-anchor="end"
 			class="fill-slate-500 text-xs font-medium">kr/cl</text
 		>
-		{#each dots as { bar, cx, cy } (bar.point.slug)}
+		{#each dots as { group: { key, bar }, cx, cy } (key)}
 			{#if bar.distance > 0}
 				<line
 					x1={cx}
@@ -195,29 +260,40 @@
 		{/each}
 		{#if dots.length}
 			<g role="toolbar" aria-label="Barer i diagrammet">
-				{#each dots as { bar, cx, cy } (bar.point.slug)}
-					{@const slug = bar.point.slug}
+				{#each dots as { group, cx, cy } (group.key)}
+					{@const { key, bar, bars, radius } = group}
 					<g
 						role="button"
-						tabindex={tabbableSlug === slug ? 0 : -1}
-						aria-label={describe(bar)}
-						aria-pressed={selectedSlug === slug}
+						tabindex={tabbableKey === key ? 0 : -1}
+						aria-label={describe(group)}
+						aria-pressed={selectedKey === key}
 						class="group cursor-pointer outline-none"
 						onpointerenter={(event) => {
-							if (event.pointerType !== 'touch') previewSlug = slug;
+							if (event.pointerType !== 'touch') previewKey = key;
 						}}
-						onpointerleave={() => clearPreview(slug)}
-						onfocus={() => focusDot(slug)}
-						onblur={() => clearPreview(slug)}
-						onclick={() => selectDot(slug)}
-						onkeydown={(event) => handleDotKeydown(event, slug)}
+						onpointerleave={() => clearPreview(key)}
+						onfocus={() => focusDot(key)}
+						onblur={() => clearPreview(key)}
+						onclick={() => selectDot(key)}
+						onkeydown={(event) => handleDotKeydown(event, key)}
 					>
-						<circle {cx} {cy} r={dotHitRadius} class="fill-transparent" />
-						<circle {cx} {cy} r="4.5" class={distanceClass(bar.distance)} />
+						<circle {cx} {cy} r={Math.max(dotHitRadius, radius + 2)} class="fill-transparent" />
+						<circle {cx} {cy} r={radius} class={distanceClass(bar.distance, bars.length > 1)} />
+						{#if bars.length > 1}
+							<text
+								x={cx}
+								y={cy}
+								text-anchor="middle"
+								dominant-baseline="central"
+								aria-hidden="true"
+								class="pointer-events-none fill-slate-50 text-[10px] font-semibold tabular-nums"
+								>{bars.length}</text
+							>
+						{/if}
 						<circle
 							{cx}
 							{cy}
-							r="10.5"
+							r={radius + 6}
 							fill="none"
 							stroke-width="1.5"
 							stroke-dasharray="2 2"
@@ -231,7 +307,7 @@
 			<circle
 				cx={detailDot.cx}
 				cy={detailDot.cy}
-				r="7.5"
+				r={detailDot.group.radius + 3}
 				fill="none"
 				stroke-width={selectedDot ? 2 : 1}
 				class={['pointer-events-none', selectedDot ? 'stroke-sky-600' : 'stroke-slate-500']}
@@ -241,10 +317,10 @@
 </div>
 <div class="mt-1 flex min-h-6 flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-slate-600">
 	<span id={`${id}-details`} class="min-w-0 wrap-anywhere" aria-live="polite">
-		{#if selectedBars.length > 1}
+		{#if selectedBars.length > 1 && selectedDot?.group.bars.length === 1}
 			{selectedBars.length} barer nära den valda punkten.
 		{:else if detailDot}
-			{describe(detailDot.bar)}
+			{describe(detailDot.group)}
 		{:else if dots.length}
 			Tryck på en punkt för att se baren.
 		{:else}
@@ -253,7 +329,7 @@
 	</span>
 	{#if selectedDot && selectedBars.length === 1}
 		<a
-			href={resolve('/[slug]', { slug: encodeURIComponent(selectedDot.bar.point.slug) })}
+			href={resolve('/[slug]', { slug: encodeURIComponent(selectedDot.group.bar.point.slug) })}
 			aria-describedby={`${id}-details`}
 			class="shrink-0 rounded-sm font-medium text-slate-900 underline decoration-slate-300 underline-offset-4 hover:decoration-amber-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
 			>Gå till review</a
