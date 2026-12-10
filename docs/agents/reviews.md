@@ -174,8 +174,9 @@ The bottom of `/statistik` shows `PriceValueGates`.
 The statistics brand table shows the first five rows until expanded.
 Its `priceComparison` points come from the statistics aggregation, so they share the public filter, cache and write invalidation.
 The horizontal scale expands to fit the plotted prices.
-Bars with the same price, volume and actual rating share a point at their price per centilitre, with a count inside the dot.
-Unknown volumes use the 40 cl assumption and group only with other unknown volumes.
+Bars with the same unrounded price per centilitre and actual rating share a numbered point.
+Unknown volumes use the 40 cl assumption for placement and can share points with known volumes.
+Each review link shows the original serving price and volume, with assumed volumes marked.
 The chart prompts visitors to tap a point.
 Hover and keyboard focus preview details until a point is selected.
 Selection pins the details and lists the reviews at the point, using each bar’s name as its link.
