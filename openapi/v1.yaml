@@ -1442,7 +1442,11 @@ components:
           description: Optional place selection for the supplied address when creating or editing a review. An expired or mismatched reference leaves the existing position unchanged if the address still matches.
         slug:
           type: string
-          description: Optional. When omitted, the server derives a lowercase ASCII slug from the title, converting accented letters and common variants such as ø and ł to their ASCII equivalents.
+          description: |
+            Optional. When omitted, the server derives a lowercase ASCII slug from the
+            title, converting accented letters and common variants such as ø and ł to
+            their ASCII equivalents. Slugs reserved for site routes result in a 422
+            validation_failed error at /slug, including when derived from the title.
         ratings:
           $ref: '#/components/schemas/RatingsInput'
         overallRating:

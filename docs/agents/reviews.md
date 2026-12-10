@@ -51,6 +51,26 @@ A selected editor becomes the primary `author`; otherwise retain a selected exis
 Store the remaining selections in `coAuthors`.
 Preserve submitted selections after validation errors, including an empty selection.
 
+### Reserved review addresses
+
+The shared web and API validator rejects slugs whose exact top-level URL is already a site route.
+Add newly claimed review addresses to `RESERVED_REVIEW_SLUGS` in `server/reviews/form.ts`.
+When adding a site route, check for active reviews at the reserved slugs before rollout.
+Run this read-only query against the target database before the logout rollout.
+
+```js
+db.bars.find(
+	{
+		slug: { $in: ['about', 'api', 'installningar', 'karta', 'login', 'logout', 'statistik'] },
+		deletedAt: { $exists: false }
+	},
+	{ _id: 0, slug: 1 }
+);
+```
+
+Report any results and pause rollout if `logout` is present.
+Rename an existing review at a reserved address through the [review edit API](../api.md#shared-writes-and-version-checks).
+
 ## Beer brand picker
 
 Both review forms pick the beer with `components/review-form/BeerBrandTiles.svelte`: native `beer-brand` radios drawn as logo tiles, sorted in Swedish order with the "other" choice last.
