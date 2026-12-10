@@ -1,7 +1,7 @@
 import { dev } from '$app/environment';
 import { MongodbAdapter } from '@lucia-auth/adapter-mongodb';
 import type { Cookies } from '@sveltejs/kit';
-import { Lucia, TimeSpan, type Session } from 'lucia';
+import { Lucia, TimeSpan } from 'lucia';
 import db from '$lib/db/db';
 import { users } from '$lib/db/users';
 import type { User } from '$lib/types/user';
@@ -16,6 +16,15 @@ interface SessionDocument extends SessionAttributes {
 	expires_at: Date;
 	user_id: string;
 }
+
+export interface Session {
+	id: string;
+	createdAt: Date;
+	expiresAt: Date;
+}
+
+type SessionWithUser = SessionDocument & { user: Pick<User, '_id' | 'username'> };
+type SessionValidation = { user: App.AuthUser; session: Session } | { user: null; session: null };
 
 const sessions = db.collection<SessionDocument>('sessions');
 const idleLifetime = new TimeSpan(14, 'd');
@@ -40,8 +49,11 @@ declare module 'lucia' {
 
 export const sessionCookieName = lucia.sessionCookieName;
 
-export const createSession = (userId: string): Promise<Session> =>
-	lucia.createSession(userId, { created_at: new Date() });
+export const createSession = async (userId: string): Promise<Session> => {
+	const createdAt = new Date();
+	const { id, expiresAt } = await lucia.createSession(userId, { created_at: createdAt });
+	return { id, createdAt, expiresAt };
+};
 
 export const invalidateSession = (sessionId: string): Promise<void> =>
 	lucia.invalidateSession(sessionId);
@@ -55,43 +67,63 @@ export const setWebSessionCookie = (cookies: Cookies, session: Session | null): 
 	});
 };
 
-/** Validate both deadlines before accepting the session or extending its idle window. */
-export const validateSession = async (
-	id: string,
-	renew: boolean
-): Promise<{ user: App.AuthUser | null; session: Session | null }> => {
-	const stored = await sessions.findOne({ _id: id });
+const getAbsoluteExpiry = (createdAt: Date): number =>
+	createdAt.getTime() + absoluteLifetime.milliseconds();
+
+/** Read the credential and its reviewer without renewing the idle deadline. */
+export const validateSession = async (id: string): Promise<SessionValidation> => {
+	const stored = await sessions
+		.aggregate<SessionWithUser>([
+			{ $match: { _id: id } },
+			{
+				$lookup: {
+					from: users.collectionName,
+					localField: 'user_id',
+					foreignField: '_id',
+					pipeline: [{ $project: { username: 1 } }],
+					as: 'user'
+				}
+			},
+			{ $unwind: '$user' }
+		])
+		.next();
 	if (!(stored?.created_at instanceof Date) || !(stored.expires_at instanceof Date)) {
 		return invalidSession;
 	}
 
-	const now = new Date();
-	const createdAt = stored.created_at.getTime();
-	const absoluteExpiry = createdAt + absoluteLifetime.milliseconds();
-	let expiry = Math.min(stored.expires_at.getTime(), absoluteExpiry);
-	if (!Number.isFinite(expiry) || createdAt > now.getTime() || expiry <= now.getTime()) {
+	const now = Date.now();
+	const createdAt = stored.created_at;
+	const expiry = Math.min(stored.expires_at.getTime(), getAbsoluteExpiry(createdAt));
+	if (!Number.isFinite(expiry) || createdAt.getTime() > now || expiry <= now) {
 		return invalidSession;
 	}
 
-	const user = await users.findOne({ _id: stored.user_id }, { projection: { username: 1 } });
-	if (!user) return invalidSession;
+	return {
+		user: { id: stored.user._id, username: stored.user.username },
+		session: { id, createdAt, expiresAt: new Date(expiry) }
+	};
+};
 
+/** Extend a validated session when the request represents activity. */
+export const recordSessionActivity = async (session: Session): Promise<Session | null> => {
+	const now = new Date();
+	if (session.expiresAt <= now) return null;
+
+	const absoluteExpiry = getAbsoluteExpiry(session.createdAt);
 	const renewal = Math.min(now.getTime() + idleLifetime.milliseconds(), absoluteExpiry);
-	const fresh = renew && renewal > expiry;
-	if (fresh) {
-		// A logout or expiry can win the race. Never recreate the row or move its deadline backward.
-		const updated = await sessions.findOneAndUpdate(
-			{ _id: id, created_at: stored.created_at, expires_at: { $gt: now } },
-			{ $max: { expires_at: new Date(renewal) } },
-			{ projection: { expires_at: 1 }, returnDocument: 'after' }
-		);
-		if (!updated) return invalidSession;
-		expiry = Math.min(updated.expires_at.getTime(), absoluteExpiry);
-	}
+	if (renewal <= session.expiresAt.getTime()) return session;
+
+	// A logout or expiry can win the race. Never recreate the row or move its deadline backward.
+	const updated = await sessions.findOneAndUpdate(
+		{ _id: session.id, created_at: session.createdAt, expires_at: { $gt: now } },
+		{ $max: { expires_at: new Date(renewal) } },
+		{ projection: { expires_at: 1 }, returnDocument: 'after' }
+	);
+	if (!updated) return null;
 
 	return {
-		user: { id: user._id, username: user.username },
-		session: { id, userId: user._id, expiresAt: new Date(expiry), fresh }
+		...session,
+		expiresAt: new Date(Math.min(updated.expires_at.getTime(), absoluteExpiry))
 	};
 };
 

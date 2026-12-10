@@ -1,5 +1,10 @@
 import { start_mongo } from '$lib/db/db';
-import { sessionCookieName, setWebSessionCookie, validateSession } from '$lib/server/auth';
+import {
+	recordSessionActivity,
+	sessionCookieName,
+	setWebSessionCookie,
+	validateSession
+} from '$lib/server/auth';
 import { authenticateApiRequest, isApiPath } from '$lib/server/api/auth';
 import { applyResponseCachePolicy } from '$lib/server/cache-policy';
 import { parseTheme, THEME_COOKIE } from '$lib/theme';
@@ -35,28 +40,30 @@ const countsAsSessionActivity = ({ request, route }: RequestEvent): boolean =>
 	!(route.id === '/login' && request.method === 'POST') &&
 	!request.headers.get('sec-purpose')?.includes('prefetch');
 
-const authenticateWebRequest = async (event: RequestEvent, renew: boolean) => {
-	const sessionId = event.cookies.get(sessionCookieName);
-	if (!sessionId) return { user: null, session: null };
-
-	const validation = await validateSession(sessionId, renew);
-	if (!validation.session || validation.session.fresh) {
-		setWebSessionCookie(event.cookies, validation.session);
-	}
-	return validation;
-};
-
 export const handle: Handle = async ({ event, resolve }) => {
 	const isApiRequest = isApiPath(event.url.pathname);
 	// Capture presence before validation can clear an invalid or revoked cookie.
-	const hasSessionCookie = !isApiRequest && event.cookies.get(sessionCookieName) !== undefined;
-	const renew = countsAsSessionActivity(event);
+	const webSessionId = isApiRequest ? undefined : event.cookies.get(sessionCookieName);
+	const hasSessionCookie = webSessionId !== undefined;
+
 	// The API accepts only bearer tokens and never reads or writes the session cookie.
-	const { user, session } = isApiRequest
-		? await authenticateApiRequest(event.request.headers.get('authorization'), (token) =>
-				validateSession(token, renew)
-			)
-		: await authenticateWebRequest(event, renew);
+	const validation = isApiRequest
+		? await authenticateApiRequest(event.request.headers.get('authorization'), validateSession)
+		: webSessionId
+			? await validateSession(webSessionId)
+			: { user: null, session: null };
+	const session =
+		validation.session && countsAsSessionActivity(event)
+			? await recordSessionActivity(validation.session)
+			: validation.session;
+	const user = session ? validation.user : null;
+
+	if (
+		webSessionId &&
+		(!session || session.expiresAt.getTime() !== validation.session?.expiresAt.getTime())
+	) {
+		setWebSessionCookie(event.cookies, session);
+	}
 
 	event.locals.user = user;
 	event.locals.session = session;

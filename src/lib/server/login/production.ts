@@ -1,7 +1,6 @@
 import { hash, verify } from 'argon2';
-import type { Session } from 'lucia';
 import { users } from '$lib/db/users';
-import { createSession, invalidateSession } from '$lib/server/auth';
+import { createSession, invalidateSession, type Session } from '$lib/server/auth';
 import { logAuditEvent } from '$lib/server/audit';
 import { clearLoginRateLimit, consumeLoginRateLimit } from '$lib/server/rate-limit';
 import { verifyLoginCredentials } from './credentials';
