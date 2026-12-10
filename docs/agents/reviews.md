@@ -70,6 +70,7 @@ db.bars.find(
 
 Report any results and pause rollout if `logout` is present.
 Rename an existing review at a reserved address through the [review edit API](../api.md#shared-writes-and-version-checks).
+Before rolling out Barfavoriter, add `barfavoriter` to that read-only query and resolve any active review at that address.
 
 ## Beer brand picker
 
@@ -127,6 +128,27 @@ A review stores a selected point only when the submitted address still matches t
 Editors can reselect the venue on a published review to correct its pin at the same address.
 Saving a changed address clears a stale position.
 See [Map data and geocoding](map.md#map-data-and-geocoding) for how publication prepares the marker.
+
+## Bar awards
+
+`/barfavoriter` lists the fixed award categories from `lib/bar-awards.ts`.
+An award has one current winner chosen by any signed-in reviewer, and a published review can hold several titles across the catalog.
+Empty categories remain visible.
+The signed-in picker searches public reviews by name or address and appends batches using the same near-end observer as the homepage.
+Without automatic loading, the picker supports native search and a `Visa fler` link.
+
+`server/bar-awards.ts` stores each assignment in `bar_awards` under the category key, with the review ID and a version.
+The first write claims the category's unique MongoDB ID, and later writes compare the expected version atomically.
+Clearing an award retains its versioned record so earlier writes cannot recreate it.
+Reads resolve the winning review's current title and slug through the public review filter, so a deleted or private target leaves the category open and a renamed review keeps its award.
+The homepage uses the same lookup for the card labels and can still render the review list during an awards read failure.
+
+The shared workflow verifies the target's public visibility, keeps the collaborative policy, and audits writes as `bar_award_update`.
+The browser action requires the session cookie and a matching origin, and the API uses bearer authentication.
+Both cap the body at 1 KiB before parsing.
+The picker checks the session before its bounded, literal lookup and projects only the review ID, title and address.
+These decisions address ASVS `v5.0.0-2.2.2`, `v5.0.0-3.5.1`, `v5.0.0-8.2.1`, `v5.0.0-8.2.2` and `v5.0.0-15.2.2`.
+See the [award API contract](../api.md#bar-awards) and [rule-to-test index](../architecture.md#rule-to-test-index).
 
 ## Serving volume and value
 

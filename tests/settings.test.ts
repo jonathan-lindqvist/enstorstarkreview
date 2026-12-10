@@ -220,6 +220,9 @@ test('navigation and controls fit phone and desktop in both themes, including si
 			const settings = navigation.getByRole('link', { name: 'Inställningar', exact: true });
 			await expect(settings).toBeVisible();
 			await expect(settings).toHaveAttribute('aria-current', 'page');
+			await expect(
+				navigation.getByRole('link', { name: 'Barfavoriter', exact: true })
+			).toBeVisible();
 			if (width < 1024) {
 				await page.keyboard.press('Escape');
 				await expect(page.getByRole('dialog', { name: 'Meny', exact: true })).not.toBeVisible();

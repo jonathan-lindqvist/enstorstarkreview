@@ -28,6 +28,7 @@ export const DEFAULT_IMAGE_FOCUS = 50;
 const RESERVED_REVIEW_SLUGS = new Set([
 	'about',
 	'api',
+	'barfavoriter',
 	'installningar',
 	'karta',
 	'login',

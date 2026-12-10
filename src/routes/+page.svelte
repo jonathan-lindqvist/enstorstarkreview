@@ -16,6 +16,7 @@
 	import type { UserLocationState } from '$lib/types/review-location';
 	import type { HomeReviewQuery } from '$lib/types/home-reviews';
 	import { watchUserLocation } from '$lib/client/user-location';
+	import { observeNearEnd } from '$lib/client/observe-near-end';
 	import { distanceKm } from '$lib/utils/review-distance';
 	import {
 		createHomeReviewListing,
@@ -97,16 +98,8 @@
 		attributes = selected;
 		changeQuery();
 	}
-	function observeMore(node: HTMLElement) {
-		if (typeof IntersectionObserver === 'undefined') return;
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (entries.some((entry) => entry.isIntersecting)) void controller.loadMore();
-			},
-			{ rootMargin: '600px' }
-		);
-		observer.observe(node);
-		return { destroy: () => observer.disconnect() };
+	function loadMore() {
+		void controller.loadMore();
 	}
 	function retryLoading() {
 		void controller.retry();
@@ -218,6 +211,7 @@
 				>
 					<Card
 						title={bar.title}
+						awardLabels={data.awardLabelsByReviewId[bar._id]}
 						rating={bar.rating}
 						location={bar.location}
 						beerBrand={bar.beerBrand}
@@ -254,7 +248,7 @@
 			</div>
 		{/if}
 		{#if listing.nextPage && !listing.error && !listing.loading}
-			<div use:observeMore class="h-px" aria-hidden="true"></div>
+			<div use:observeNearEnd={loadMore} class="h-px" aria-hidden="true"></div>
 		{/if}
 		{#if !enhanced && (data.page > 1 || data.nextPage)}
 			<nav

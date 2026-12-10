@@ -27,6 +27,7 @@ The goal is work that looks designed for this product, not assembled from the de
 - **Review cards:** the entire card is a square photo with light foreground in both themes.
   Keep the dark gradient behind the bottom information area so the upper photo stays clear.
   Status and distance sit at the top; name, address, beer, price and activity tags sit at the bottom.
+  Published winners show up to two amber award labels in the top-left corner, with `+N` and accessible names for additional awards.
   Names take at most two lines, streets and beer brands one.
   An unknown beer brand reads "Stor stark" on the card; the detail page leaves it out.
   Show two activity tags and `+N` for the rest.
