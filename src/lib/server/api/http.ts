@@ -1,4 +1,5 @@
 import { createHash } from 'crypto';
+import { readBoundedRequestBody } from '$lib/server/bounded-request-body';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
 import {
 	getRequestBodyLimit,
@@ -26,11 +27,6 @@ export const apiHandler =
 export const requireUser = (event: RequestEvent): ApiUser | Response =>
 	event.locals.user ?? unauthorizedProblem();
 
-const getErrorStatus = (err: unknown): number | undefined =>
-	typeof err === 'object' && err !== null && 'status' in err
-		? Number((err as { status: unknown }).status)
-		: undefined;
-
 export type BodyResult<T> = { ok: true; value: T } | { ok: false; response: Response };
 
 /** Reads a JSON body and validates it against a request schema from the contract. */
@@ -46,45 +42,14 @@ export const readJsonBody = async <Name extends ApiRequestSchemaName>(
 		};
 	}
 
-	const maxBytes = getRequestBodyLimit(schema);
-	const tooLarge = () => ({
-		ok: false as const,
-		response: problem(413, 'payload_too_large', 'Förfrågan är för stor.', {
-			headers: { connection: 'close' }
-		})
-	});
-	const declaredBytes = Number(request.headers.get('content-length'));
-	if (declaredBytes > maxBytes) return tooLarge();
-
-	let text = '';
-	const reader = request.body?.getReader();
-	try {
-		if (reader) {
-			const decoder = new TextDecoder();
-			const parts: string[] = [];
-			let bytesRead = 0;
-			while (true) {
-				const { done, value } = await reader.read();
-				if (done) break;
-				bytesRead += value.byteLength;
-				if (bytesRead > maxBytes) {
-					// adapter-node's cancel destroys the incoming socket before it can send 413.
-					// Stop reading and close the HTTP/1 connection after the response instead.
-					return tooLarge();
-				}
-				parts.push(decoder.decode(value, { stream: true }));
-			}
-			parts.push(decoder.decode());
-			text = parts.join('');
-		}
-	} catch (err) {
-		// adapter-node rejects bodies above BODY_SIZE_LIMIT with a 413 error.
-		if (getErrorStatus(err) === 413) {
-			return tooLarge();
-		}
-		throw err;
-	} finally {
-		reader?.releaseLock();
+	const text = await readBoundedRequestBody(request, getRequestBodyLimit(schema));
+	if (text === null) {
+		return {
+			ok: false,
+			response: problem(413, 'payload_too_large', 'Förfrågan är för stor.', {
+				headers: { connection: 'close' }
+			})
+		};
 	}
 
 	let body: unknown;

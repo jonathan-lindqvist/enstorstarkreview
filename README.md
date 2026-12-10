@@ -3,6 +3,7 @@
 A collaborative bar review platform where users can create and share reviews of bars.
 All users who are created in the system can log in, create private drafts, and edit or publish reviews.
 Anonymous visitors see only published reviews, the public map at `/karta`, the public statistics page at `/statistik`, and the RSS feed at `/feed.xml`.
+The [Barfavoriter page](docs/agents/reviews.md#bar-awards) shows the reviewers' current picks, and winning reviews carry their titles on the homepage cards.
 
 The same backend exposes `/api/v1` for native clients.
 It uses bearer sessions, reuses the web workflows, and keeps drafts private.

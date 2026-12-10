@@ -28,6 +28,7 @@
 		publicationStatus?: ReviewPublicationStatus;
 		showPublicationStatus?: boolean;
 		distanceKm?: number | null;
+		awardLabels?: string[];
 		imageLoading?: 'eager' | 'lazy';
 		imagePriority?: 'high' | 'auto';
 	}
@@ -48,6 +49,7 @@
 		publicationStatus,
 		showPublicationStatus = false,
 		distanceKm,
+		awardLabels = [],
 		imageLoading = 'lazy',
 		imagePriority = 'auto'
 	}: Props = $props();
@@ -78,6 +80,27 @@
 			<span aria-hidden="true" class="size-1.5 rounded-full bg-amber-400"></span>
 			Utkast
 		</span>
+	{:else if publicationStatus === 'published' && awardLabels.length}
+		<div
+			class="absolute top-3 left-3 flex flex-col items-start gap-1 {distanceKm == null
+				? 'right-3'
+				: 'right-24'}"
+		>
+			{#each awardLabels.slice(0, 2) as label (label)}
+				<span class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-950">
+					{label}
+				</span>
+			{/each}
+			{#if awardLabels.length > 2}
+				<span
+					class="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-950"
+					title={awardLabels.slice(2).join(', ')}
+				>
+					<span aria-hidden="true">+{awardLabels.length - 2}</span>
+					<span class="sr-only">{awardLabels.slice(2).join(', ')}</span>
+				</span>
+			{/if}
+		</div>
 	{/if}
 	{#if distanceKm != null}
 		<div class="absolute right-3 top-3">
