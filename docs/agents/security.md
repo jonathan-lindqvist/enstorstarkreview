@@ -62,10 +62,12 @@ Login and `scripts/create-user.js` share `server/login/policy.js`; the Docker ru
 
 Web cookie and native bearer sessions expire at the earlier of 14 days of inactivity and 30 days since successful password authentication.
 The server stores the sign-in timestamp and effective expiry in MongoDB and enforces both on every authenticated request.
+Credential validation loads the session and reviewer identity in one MongoDB query.
 Authenticated page, page-data, and API requests renew the idle window.
 Image, RSS, sitemap, push-device maintenance, logout, and login-submission requests do not renew it.
 HEAD, OPTIONS, and requests identified as speculative prefetches also leave the idle window unchanged.
 Expired rows are eligible for MongoDB TTL cleanup.
+Renewal requires the original row to be present and unexpired, which prevents a concurrent logout from being undone.
 
 The 30-day maximum follows the overall timeout recommendation for password-only authentication in [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html).
 Fourteen days of inactivity accommodates reviewers who normally visit weekly and occasionally skip a week.

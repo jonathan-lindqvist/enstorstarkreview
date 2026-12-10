@@ -177,6 +177,49 @@ test('rejects sessions at the 30-day cutoff even with a later stored expiry', as
 	expect((await page.context().cookies()).some(({ name }) => name === 'auth_session')).toBe(false);
 });
 
+test('revocation survives concurrent API renewal and browser logout', async ({
+	page,
+	request,
+	baseURL
+}) => {
+	await isolatedQuota(loginRateLimits, () => login(page, publisherUsername, publisherPassword));
+	const cookie = (await page.context().cookies()).find(({ name }) => name === 'auth_session');
+	if (!cookie) throw new Error('Missing web session');
+
+	const previousExpiry = new Date(Date.now() + dayMs);
+	const update = await sessions.updateOne(
+		{ _id: cookie.value },
+		{ $set: { expires_at: previousExpiry } }
+	);
+	expect(update.matchedCount).toBe(1);
+
+	const bearer = { authorization: `Bearer ${cookie.value}` };
+	const [activity, logout] = await Promise.all([
+		request.get('/api/v1/sessions/current', { headers: bearer }),
+		request.post(logoutPath, {
+			headers: { cookie: `auth_session=${cookie.value}`, origin: new URL(baseURL!).origin },
+			maxRedirects: 0
+		})
+	]);
+	expect(logout.status()).toBe(303);
+	expect((logout.headers()['set-cookie'] ?? '').startsWith('auth_session=;')).toBe(true);
+	// Either request may reach MongoDB first. A completed renewal cannot outlive revocation.
+	expect([200, 401]).toContain(activity.status());
+	if (activity.ok()) {
+		expect(Date.parse((await activity.json()).expiresAt)).toBeGreaterThan(previousExpiry.getTime());
+	}
+	expect(await sessions.countDocuments({ _id: cookie.value })).toBe(0);
+
+	const oldBearer = await request.get('/api/v1/sessions/current', { headers: bearer });
+	expect(oldBearer.status()).toBe(401);
+	expect(await oldBearer.json()).toMatchObject({ code: 'unauthorized' });
+	const oldCookie = await request.get('/admin/reviews', {
+		headers: { cookie: `auth_session=${cookie.value}` },
+		maxRedirects: 0
+	});
+	expect(oldCookie.headers()['location']).toBe('/login');
+});
+
 test('rejects a legacy session with a valid-looking expiry and no sign-in time', async ({
 	request
 }) => {
