@@ -668,7 +668,12 @@ export interface components {
              */
             placeSelectionId?: string;
             ratings: components["schemas"]["RatingsInput"];
-            /** @description Optional. When omitted, the server derives a lowercase ASCII slug from the title, converting accented letters and common variants such as ø and ł to their ASCII equivalents. */
+            /**
+             * @description Optional. When omitted, the server derives a lowercase ASCII slug from the
+             *     title, converting accented letters and common variants such as ø and ł to
+             *     their ASCII equivalents. Slugs reserved for site routes result in a 422
+             *     validation_failed error at /slug, including when derived from the title.
+             */
             slug?: string;
             title: string;
         };

@@ -75,10 +75,11 @@ A stolen session can expose drafts and alter shared published reviews until revo
 
 Reviewers can have any number of independent browser and native sessions, with no maximum that blocks sign-in on another device.
 Successful sign-in revokes the active session presented by that browser or API client before issuing a new one.
-`Logga ut` uses a same-origin `POST /login/logga-ut` to revoke the current browser session and clear its cookie.
+`Logga ut` uses a same-origin `POST /logout` to revoke the current browser session and clear its cookie.
 The API revokes the current bearer session through `DELETE /api/v1/sessions/current`.
 
 The first rollout requires existing reviewers to sign in again because older session rows lack a verified authentication time.
+Before rollout, [check for review URLs claimed by site routes](reviews.md#reserved-review-addresses).
 Verify the canonical HTTPS origin through the deployed proxy and exercise logout and a rejected cross-origin request with a controlled account.
 The timeout and logout verification covers `v5.0.0-7.1.1`, `v5.0.0-7.1.2`, `v5.0.0-7.2.4`, `v5.0.0-7.3.1`, `v5.0.0-7.3.2`, `v5.0.0-7.4.1`, `v5.0.0-7.4.4`, `v5.0.0-3.5.1`, and `v5.0.0-3.5.3`.
 See the [architecture test index](../architecture.md#rule-to-test-index) for evidence.

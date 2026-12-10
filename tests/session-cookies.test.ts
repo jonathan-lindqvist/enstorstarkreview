@@ -14,7 +14,7 @@ import {
 test.use({ javaScriptEnabled: false });
 
 const dayMs = 24 * 60 * 60 * 1000;
-const logoutPath = '/login/logga-ut';
+const logoutPath = '/logout';
 
 test('renews secure web cookies and clears a revoked session after API logout', async ({
 	page
@@ -89,6 +89,8 @@ test('signs out from the reviewer menu and revokes only the current session', as
 	const cookie = (await page.context().cookies()).find(({ name }) => name === 'auth_session');
 	if (!cookie) throw new Error('Missing web session');
 
+	const expiryBeforeRejectedRequests = (await sessions.findOne({ _id: cookie.value }))?.expires_at;
+	expect(expiryBeforeRejectedRequests).toBeInstanceOf(Date);
 	const protectedHeaders = { cookie: `auth_session=${cookie.value}` };
 	const get = await request.get(logoutPath, { headers: protectedHeaders, maxRedirects: 0 });
 	expect(get.status()).toBe(405);
@@ -106,7 +108,9 @@ test('signs out from the reviewer menu and revokes only the current session', as
 		maxRedirects: 0
 	});
 	expect(bearerOnly.status()).toBe(303);
-	expect(await sessions.countDocuments({ _id: cookie.value })).toBe(1);
+	expect((await sessions.findOne({ _id: cookie.value }))?.expires_at).toEqual(
+		expiryBeforeRejectedRequests
+	);
 
 	await expect(logoutButton).toBeVisible({ timeout: 3000 });
 	await logoutButton.focus();

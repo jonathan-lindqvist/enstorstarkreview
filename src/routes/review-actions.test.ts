@@ -169,6 +169,21 @@ describe('review action contracts', () => {
 		expect(mocks.findOne).not.toHaveBeenCalled();
 		expect(mocks.upload).not.toHaveBeenCalled();
 	});
+	it('rejects site addresses in web create and edit before saving', async () => {
+		mocks.findOne.mockResolvedValue(existing);
+		const data = form();
+		data.set('slug', 'logout');
+		for (const action of [createActions.default!, editActions.default!]) {
+			expect(await action(event(data))).toMatchObject({
+				status: 400,
+				data: { pointer: '/slug', message: 'Välj en annan adress för recensionen.' }
+			});
+		}
+		expect(mocks.countDocuments).not.toHaveBeenCalled();
+		expect(mocks.upload).not.toHaveBeenCalled();
+		expect(mocks.insertOne).not.toHaveBeenCalled();
+		expect(mocks.updateOne).not.toHaveBeenCalled();
+	});
 	it.each([{ code: 11000 }, new Error('write failed')])(
 		'cleans up an upload when creation fails: %s',
 		async (error) => {

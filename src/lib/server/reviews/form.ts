@@ -25,6 +25,16 @@ export { MAX_LONG_TEXT, MAX_SHORT_TEXT, MAX_SLUG_LENGTH };
 export const MAX_AUTHORS = 51;
 export const DEFAULT_IMAGE_FOCUS = 50;
 
+const RESERVED_REVIEW_SLUGS = new Set([
+	'about',
+	'api',
+	'installningar',
+	'karta',
+	'login',
+	'logout',
+	'statistik'
+]);
+
 const formNumber = (value: FormDataEntryValue | null): number => {
 	return typeof value === 'string' ? Number(value) : Number.NaN;
 };
@@ -146,6 +156,10 @@ const detailValidators: ReviewFormValidator[] = [
 	(formData) =>
 		!formData.slug.length || formData.slug.length > MAX_SLUG_LENGTH
 			? problem('Ogiltig slug', '/slug')
+			: null,
+	(formData) =>
+		RESERVED_REVIEW_SLUGS.has(formData.slug)
+			? problem('Välj en annan adress för recensionen.', '/slug')
 			: null,
 	(formData) =>
 		formData.authors.length === 0 ? problem('Välj minst en författare', '/authors') : null,

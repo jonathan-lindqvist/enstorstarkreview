@@ -73,7 +73,7 @@
 </script>
 
 {#snippet logoutButton(classes: string, iconSize: number, iconClasses: string)}
-	<form method="post" action={resolve('/login/logga-ut')}>
+	<form method="post" action={resolve('/logout')}>
 		<button type="submit" class={classes}>
 			<LogOut
 				size={iconSize}

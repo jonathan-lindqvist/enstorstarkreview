@@ -89,11 +89,11 @@ const editableInput = (slug: string) => ({
 	imageFocus: { x: 30, y: 60 }
 });
 
-const withEditableReview = async (run: (slug: string) => Promise<void>) => {
+const withEditableReview = async (run: (slug: string) => Promise<void>, initialSlug?: string) => {
 	const original = await bars.findOne({ slug: apiPrivateSlug });
 	if (!original) throw new Error('Missing API fixture');
 	const id = new ObjectId();
-	const slug = `api-edit-${id}`;
+	const slug = initialSlug ?? `api-edit-${id}`;
 	await bars.insertOne({ ...original, _id: id, slug });
 	try {
 		await run(slug);
@@ -623,6 +623,68 @@ test('rejects invalid authors, ratings, image data, and publication-status injec
 			expect(await bars.findOne({ slug })).toEqual(original);
 		}
 	});
+});
+
+test('rejects reserved review addresses whether supplied or generated from the title', async ({
+	request
+}) => {
+	const image = {
+		contentType: 'image/png',
+		data: (await readFile(fixtureImagePath)).toString('base64')
+	};
+	for (const { slug, title, explicit } of [
+		{ slug: 'statistik', title: `API-recension ${runId}`, explicit: true },
+		{ slug: 'logout', title: 'Logout', explicit: false }
+	]) {
+		const filter = { slug, title, author: publisherUsername };
+		try {
+			const problem = await expectProblem(
+				await request.post('/api/v1/reviews', {
+					headers: { ...json, ...auth },
+					data: { ...editableInput(slug), slug: explicit ? slug : undefined, title, image }
+				}),
+				422,
+				'validation_failed'
+			);
+			expect(problem.errors).toEqual([
+				{ pointer: '/slug', detail: 'Välj en annan adress för recensionen.' }
+			]);
+			expect(await bars.countDocuments(filter)).toBe(0);
+		} finally {
+			const saved = await bars.findOneAndDelete(filter);
+			if (saved?.image) await unlink(join(reviewImageDirectory, saved.image));
+		}
+	}
+});
+
+test('rejects a reserved address on edit and allows renaming a conflicting legacy review', async ({
+	request
+}) => {
+	await withEditableReview(async (slug) => {
+		const path = `/api/v1/reviews/${slug}`;
+		const current = await request.get(path, { headers: auth });
+		expect(current.status()).toBe(200);
+		const headers = { ...json, ...auth, 'if-match': current.headers()['etag'] };
+		const original = await bars.findOne({ slug });
+		if (!original) throw new Error('Missing legacy review');
+
+		const problem = await expectProblem(
+			await request.put(path, { headers, data: editableInput('logout') }),
+			422,
+			'validation_failed'
+		);
+		expect(problem.errors).toEqual([
+			{ pointer: '/slug', detail: 'Välj en annan adress för recensionen.' }
+		]);
+		expect(await bars.findOne({ slug })).toEqual(original);
+
+		const updated = await request.put(path, { headers, data: editableInput('admin') });
+		expect(updated.status()).toBe(200);
+		const saved = await updated.json();
+		expectSchema('Review', saved);
+		expect(saved.slug).toBe('admin');
+		expect(await bars.findOne({ _id: original._id })).toMatchObject({ slug: 'admin' });
+	}, 'login');
 });
 
 test('clears the beer brand with null but rejects a blank brand', async ({ request }) => {

@@ -22,7 +22,7 @@ const passiveRoutes = new Set([
 	'/api/v1/sessions',
 	'/feed.xml',
 	'/images/[filename]',
-	'/login/logga-ut',
+	'/logout',
 	'/sitemap.xml'
 ]);
 

@@ -7,7 +7,7 @@ vi.mock('$lib/server/request', () => ({ getRequestIp: () => '203.0.113.10' }));
 import { POST } from './+server';
 
 it('retains the web cookie and returns a retryable error when revocation fails', async () => {
-	const url = new URL('https://review.example/login/logga-ut');
+	const url = new URL('https://review.example/logout');
 	const request = new Request(url, { method: 'POST', headers: { origin: url.origin } });
 	auth.logoutSession.mockRejectedValueOnce(new Error('store unavailable'));
 	const response = await POST({
