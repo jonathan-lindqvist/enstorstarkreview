@@ -1,8 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { SvelteMap } from 'svelte/reactivity';
 	import type { PriceComparisonPoint } from '$lib/types/price-comparison';
 	import { formatKrPerCl, formatKrPerClNumber } from '$lib/utils/beer-value';
+	import {
+		groupPriceChartBars,
+		layoutPriceChart,
+		type PriceChartGroup
+	} from '$lib/utils/price-chart';
 	import {
 		ASSUMED_BEER_VOLUME_CL,
 		comparePriceValues,
@@ -12,30 +16,9 @@
 	interface Props {
 		points: PriceComparisonPoint[];
 	}
-	interface BarGroup {
-		key: string;
-		bar: PriceValueBar;
-		bars: PriceValueBar[];
-		radius: number;
-	}
-	interface PlotDot {
-		group: BarGroup;
-		cx: number;
-		cy: number;
-	}
 
 	let { points }: Props = $props();
 
-	const marginLeft = 34;
-	const top = 12;
-	const rowHeight = 40;
-	const plotHeight = rowHeight * 6;
-	const chartHeight = top + plotHeight + 42;
-	const defaultMinKrPerCl = 0.7;
-	const defaultMaxKrPerCl = 3;
-	const ratings = [5, 4, 3, 2, 1, 0];
-	const laneOffsets = [0, -11, 11, -5.5, 5.5, -16.5, 16.5, -20, 20];
-	const singleDotRadius = 4.5;
 	const dotHitRadius = 9;
 
 	let width = $state(600);
@@ -44,53 +27,13 @@
 	let tabStopKey = $state<string | null>(null);
 
 	const comparison = $derived(comparePriceValues(points));
-	const groups = $derived.by(() => {
-		const byServing = new SvelteMap<string, PriceValueBar[]>();
-		for (const bar of comparison.bars) {
-			const { beerPriceKr, beerVolumeCl } = bar.point;
-			const key = `${beerPriceKr}/${beerVolumeCl ?? ''}/${bar.valueRating}`;
-			const matches = byServing.get(key);
-			if (matches) matches.push(bar);
-			else byServing.set(key, [bar]);
-		}
-		return Array.from(
-			byServing,
-			([key, bars]): BarGroup => ({
-				key,
-				bar: bars[0],
-				bars,
-				radius:
-					bars.length === 1 ? singleDotRadius : Math.max(8, String(bars.length).length * 3 + 3)
-			})
-		).sort((a, b) => a.bar.krPerCl - b.bar.krPerCl || b.radius - a.radius);
-	});
-	const maxDotRadius = $derived(groups.reduce((max, { radius }) => Math.max(max, radius), 0));
-	const marginRight = $derived(Math.max(14, maxDotRadius + 7));
-	const plotWidth = $derived(Math.max(120, width - marginLeft - marginRight));
-	const domain = $derived.by(() => {
-		let min = defaultMinKrPerCl;
-		let max = defaultMaxKrPerCl;
-		for (const { krPerCl } of comparison.bars) {
-			min = Math.min(min, krPerCl);
-			max = Math.max(max, krPerCl);
-		}
-		return { min, max };
-	});
-	const ticks = $derived.by(() => {
-		const rawStep = (domain.max - domain.min) / (plotWidth < 150 ? 3 : 5);
-		const magnitude = 10 ** Math.floor(Math.log10(rawStep));
-		const step = ([1, 2, 5].find((factor) => factor * magnitude >= rawStep) ?? 10) * magnitude;
-		const start = Math.ceil(domain.min / step);
-		const end = Math.floor(domain.max / step);
-		return Array.from({ length: end - start + 1 }, (_, index) => (start + index) * step);
-	});
+	const groups = $derived(groupPriceChartBars(comparison.bars));
+	const layout = $derived(layoutPriceChart(groups, width));
+	const dots = $derived(layout.dots);
 	const exact = $derived(comparison.bars.filter(({ distance }) => distance === 0).length);
 	const near = $derived(comparison.bars.filter(({ distance }) => distance === 1).length);
 	const far = $derived(comparison.bars.filter(({ distance }) => distance >= 2).length);
 
-	const x = (krPerCl: number) =>
-		marginLeft + ((krPerCl - domain.min) / (domain.max - domain.min)) * plotWidth;
-	const rowCenter = (rating: number) => top + (5 - rating + 0.5) * rowHeight;
 	const gateRange = (from: number, below: number | null) => {
 		if (below === null) return `från ${formatKrPerClNumber(from)}`;
 		return from === 0
@@ -105,64 +48,28 @@
 	};
 	const distanceStroke = (distance: number) =>
 		distance === 1 ? 'stroke-amber-600' : 'stroke-red-600';
+	const describeValue = ({
+		krPerCl,
+		valueRating,
+		gateRating
+	}: Pick<PriceValueBar, 'krPerCl' | 'valueRating' | 'gateRating'>) =>
+		`${formatKrPerCl(krPerCl)}, betyg ${valueRating.toLocaleString('sv-SE')}, väntat betyg ${gateRating}`;
 	const describeServing = (bar: PriceValueBar) =>
 		`${bar.point.beerPriceKr} kr för ${bar.point.beerVolumeCl ?? ASSUMED_BEER_VOLUME_CL} cl` +
-		`${bar.assumedVolume ? ' (antaget)' : ''}, ${formatKrPerCl(bar.krPerCl)}, ` +
-		`betyg ${bar.valueRating.toLocaleString('sv-SE')}, väntat betyg ${bar.gateRating}`;
-	const describe = ({ bar, bars }: BarGroup) =>
-		bars.length > 1
-			? `${bars.length} barer, ${describeServing(bar)}`
-			: `${bar.point.title}: ${describeServing(bar)}`;
+		`${bar.assumedVolume ? ' (antaget)' : ''}, ${describeValue(bar)}`;
+	const describe = (group: PriceChartGroup) =>
+		group.bars.length > 1
+			? `${group.bars.length} barer, ${describeValue(group)}`
+			: `${group.bars[0].point.title}: ${describeServing(group.bars[0])}`;
 
-	// Nearby dots move to a free lane, allowing extra room for counted dots.
-	const dots = $derived.by(() => {
-		const lastByRating: Partial<Record<number, number[]>> = {};
-		const placed: PlotDot[] = [];
-		let firstNearby = 0;
-		for (const group of groups) {
-			const { bar, radius } = group;
-			const cx = x(bar.krPerCl);
-			const center = rowCenter(bar.valueRating);
-			const lastInLane = (lastByRating[bar.valueRating] ??= []);
-			while (firstNearby < placed.length && cx - placed[firstNearby].cx >= maxDotRadius * 2 + 2) {
-				firstNearby += 1;
-			}
-			const neighbors = placed
-				.slice(firstNearby)
-				.filter((dot) => radius > singleDotRadius || dot.group.radius > singleDotRadius);
-			let chosen = 0;
-			let bestClearance = -Infinity;
-			for (const [lane, offset] of laneOffsets.entries()) {
-				const cy = center + offset;
-				let clearance = cx - (lastInLane[lane] ?? -Infinity) - 13;
-				for (const dot of neighbors) {
-					const gap = Math.hypot(cx - dot.cx, cy - dot.cy) - radius - dot.group.radius - 2;
-					clearance = Math.min(clearance, gap);
-				}
-				if (clearance > bestClearance) {
-					chosen = lane;
-					bestClearance = clearance;
-				}
-				if (clearance >= 0) break;
-			}
-			lastInLane[chosen] = cx;
-			placed.push({ group, cx, cy: center + laneOffsets[chosen] });
-		}
-		return placed;
-	});
 	const selectedDot = $derived(dots.find(({ group }) => group.key === selectedKey));
 	const selectedBars = $derived.by(() => {
 		const selected = selectedDot;
 		if (!selected) return [];
 		if (selected.group.bars.length > 1) return selected.group.bars;
-		const selectedBar = selected.group.bar;
 		// Keep nearby reviews reachable when singleton dots share a tap target.
 		return dots
-			.filter(
-				({ group: { bar }, cx, cy }) =>
-					(bar.krPerCl === selectedBar.krPerCl && bar.valueRating === selectedBar.valueRating) ||
-					Math.hypot(cx - selected.cx, cy - selected.cy) <= dotHitRadius + 3
-			)
+			.filter(({ cx, cy }) => Math.hypot(cx - selected.cx, cy - selected.cy) <= dotHitRadius + 3)
 			.flatMap(({ group }) => group.bars);
 	});
 	const detailDot = $derived(selectedDot ?? dots.find(({ group }) => group.key === previewKey));
@@ -200,67 +107,68 @@
 
 <div class="mt-3 w-full overflow-hidden" bind:clientWidth={width}>
 	<svg
-		width={plotWidth + marginLeft + marginRight}
-		height={chartHeight}
+		width={layout.width}
+		height={layout.height}
 		role="group"
 		aria-label={`Faktiskt betyg mot väntat betyg för ${comparison.bars.length} barer.`}
 		class="block"
 	>
-		{#each ratings as rating (rating)}
+		{#each layout.ratings as rating (rating)}
 			<line
-				x1={marginLeft}
-				x2={marginLeft + plotWidth}
-				y1={rowCenter(rating) + rowHeight / 2}
-				y2={rowCenter(rating) + rowHeight / 2}
+				x1={layout.plotLeft}
+				x2={layout.plotRight}
+				y1={layout.rowCenter(rating) + layout.rowHeight / 2}
+				y2={layout.rowCenter(rating) + layout.rowHeight / 2}
 				class="stroke-clay/40"
 			/>
 			<text
-				x={marginLeft - 8}
-				y={rowCenter(rating) + 3.5}
+				x={layout.plotLeft - 8}
+				y={layout.rowCenter(rating) + 3.5}
 				text-anchor="end"
 				class="fill-slate-500 text-[11px] font-semibold tabular-nums">{rating}</text
 			>
 		{/each}
 		{#each comparison.gates as gate (gate.rating)}
+			{@const left = layout.x(Math.max(layout.domain.min, gate.fromKrPerCl))}
 			<rect
-				x={x(Math.max(domain.min, gate.fromKrPerCl))}
-				y={rowCenter(gate.rating) - rowHeight / 2}
-				width={x(gate.belowKrPerCl ?? domain.max) - x(Math.max(domain.min, gate.fromKrPerCl))}
-				height={rowHeight}
+				x={left}
+				y={layout.rowCenter(gate.rating) - layout.rowHeight / 2}
+				width={layout.x(gate.belowKrPerCl ?? layout.domain.max) - left}
+				height={layout.rowHeight}
 				class="fill-amber-700/15"
 			/>
 		{/each}
-		{#each ticks as tick (tick)}
+		{#each layout.ticks as tick (tick)}
 			<text
-				x={x(tick)}
-				y={top + plotHeight + 16}
+				x={layout.x(tick)}
+				y={layout.plotBottom + 16}
 				text-anchor="middle"
 				class="fill-slate-500 text-[11px] font-semibold tabular-nums"
 				>{tick.toLocaleString('sv-SE')}</text
 			>
 		{/each}
 		<text
-			x={marginLeft + plotWidth}
-			y={top + plotHeight + 32}
+			x={layout.plotRight}
+			y={layout.plotBottom + 32}
 			text-anchor="end"
 			class="fill-slate-500 text-xs font-medium">kr/cl</text
 		>
-		{#each dots as { group: { key, bar }, cx, cy } (key)}
-			{#if bar.distance > 0}
+		{#each dots as { group: { key, distance, gateRating }, cx, cy } (key)}
+			{#if distance > 0}
 				<line
 					x1={cx}
 					x2={cx}
 					y1={cy}
-					y2={rowCenter(bar.gateRating)}
+					y2={layout.rowCenter(gateRating)}
 					stroke-width="1"
-					class="{distanceStroke(bar.distance)} pointer-events-none opacity-60"
+					class="{distanceStroke(distance)} pointer-events-none opacity-60"
 				/>
 			{/if}
 		{/each}
 		{#if dots.length}
 			<g role="toolbar" aria-label="Barer i diagrammet">
 				{#each dots as { group, cx, cy } (group.key)}
-					{@const { key, bar, bars, radius } = group}
+					{@const { key, distance, bars, radius } = group}
 					<g
 						role="button"
 						tabindex={tabbableKey === key ? 0 : -1}
@@ -277,7 +185,7 @@
 						onkeydown={(event) => handleDotKeydown(event, key)}
 					>
 						<circle {cx} {cy} r={Math.max(dotHitRadius, radius + 2)} class="fill-transparent" />
-						<circle {cx} {cy} r={radius} class={distanceClass(bar.distance, bars.length > 1)} />
+						<circle {cx} {cy} r={radius} class={distanceClass(distance, bars.length > 1)} />
 						{#if bars.length > 1}
 							<text
 								x={cx}
