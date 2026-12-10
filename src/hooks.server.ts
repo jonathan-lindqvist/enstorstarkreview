@@ -1,5 +1,5 @@
 import { start_mongo } from '$lib/db/db';
-import { lucia } from '$lib/server/auth';
+import { sessionCookieName, setWebSessionCookie, validateSession } from '$lib/server/auth';
 import { authenticateApiRequest, isApiPath } from '$lib/server/api/auth';
 import { applyResponseCachePolicy } from '$lib/server/cache-policy';
 import { parseTheme, THEME_COOKIE } from '$lib/theme';
@@ -14,46 +14,49 @@ start_mongo()
 		console.error(error);
 	});
 
-const authenticateWebRequest = async (event: RequestEvent) => {
-	const sessionId = event.cookies.get(lucia.sessionCookieName);
-	let session = null;
-	let user = null;
+const passiveRoutes = new Set([
+	'/api/[...path]',
+	'/api/v1/images/[filename]',
+	'/api/v1/push-devices',
+	'/api/v1/push-devices/removal',
+	'/api/v1/sessions',
+	'/feed.xml',
+	'/images/[filename]',
+	'/login/logga-ut',
+	'/sitemap.xml'
+]);
 
-	if (sessionId) {
-		const validation = await lucia.validateSession(sessionId);
-		session = validation.session;
-		user = validation.user;
+const countsAsSessionActivity = ({ request, route }: RequestEvent): boolean =>
+	route.id !== null &&
+	!passiveRoutes.has(route.id) &&
+	request.method !== 'HEAD' &&
+	request.method !== 'OPTIONS' &&
+	!(route.id === '/api/v1/sessions/current' && request.method === 'DELETE') &&
+	!(route.id === '/login' && request.method === 'POST') &&
+	!request.headers.get('sec-purpose')?.includes('prefetch');
 
-		if (session && session.fresh) {
-			const sessionCookie = lucia.createSessionCookie(session.id);
-			event.cookies.set(sessionCookie.name, sessionCookie.value, {
-				path: '.',
-				...sessionCookie.attributes
-			});
-		}
-		if (!session) {
-			const sessionCookie = lucia.createBlankSessionCookie();
-			event.cookies.set(sessionCookie.name, sessionCookie.value, {
-				path: '.',
-				...sessionCookie.attributes
-			});
-		}
+const authenticateWebRequest = async (event: RequestEvent, renew: boolean) => {
+	const sessionId = event.cookies.get(sessionCookieName);
+	if (!sessionId) return { user: null, session: null };
+
+	const validation = await validateSession(sessionId, renew);
+	if (!validation.session || validation.session.fresh) {
+		setWebSessionCookie(event.cookies, validation.session);
 	}
-
-	return { user, session };
+	return validation;
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const isApiRequest = isApiPath(event.url.pathname);
 	// Capture presence before validation can clear an invalid or revoked cookie.
-	const hasSessionCookie =
-		!isApiRequest && event.cookies.get(lucia.sessionCookieName) !== undefined;
+	const hasSessionCookie = !isApiRequest && event.cookies.get(sessionCookieName) !== undefined;
+	const renew = countsAsSessionActivity(event);
 	// The API accepts only bearer tokens and never reads or writes the session cookie.
 	const { user, session } = isApiRequest
 		? await authenticateApiRequest(event.request.headers.get('authorization'), (token) =>
-				lucia.validateSession(token)
+				validateSession(token, renew)
 			)
-		: await authenticateWebRequest(event);
+		: await authenticateWebRequest(event, renew);
 
 	event.locals.user = user;
 	event.locals.session = session;

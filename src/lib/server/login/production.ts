@@ -1,7 +1,7 @@
 import { hash, verify } from 'argon2';
 import type { Session } from 'lucia';
 import { users } from '$lib/db/users';
-import { lucia } from '$lib/server/auth';
+import { createSession, invalidateSession } from '$lib/server/auth';
 import { logAuditEvent } from '$lib/server/audit';
 import { clearLoginRateLimit, consumeLoginRateLimit } from '$lib/server/rate-limit';
 import { verifyLoginCredentials } from './credentials';
@@ -18,6 +18,7 @@ export const loginDependencies: LoginDependencies<Session> = {
 	clearRateLimit: clearLoginRateLimit,
 	verifyCredentials: (username, password) =>
 		verifyLoginCredentials(username, password, credentialDependencies),
-	createSession: (user) => lucia.createSession(user._id, {}),
+	createSession: (user) => createSession(user._id),
+	invalidateSession,
 	audit: logAuditEvent
 };

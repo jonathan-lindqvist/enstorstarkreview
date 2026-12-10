@@ -11,7 +11,7 @@ The arrows describe application references and lookups, not enforced foreign key
 
 ```mermaid
 flowchart TD
-    Users[("users: account and password<br/>hash")] -->|"_id referenced by user_id"| Sessions[("sessions: Lucia token and<br/>expiry")]
+    Users[("users: account and password<br/>hash")] -->|"_id referenced by user_id"| Sessions[("sessions: Lucia token,<br/>sign-in time, effective expiry")]
     Users -.->|"username credits; former users<br/>may remain credited"| Bars[("bars: review document")]
     Bars -->|"embedded array"| History["changeLog: fields, editor,<br/>timestamp"]
     Bars -->|"normalized location lookup"| Geocodes[("map_geocodes: addressKey and<br/>result")]
@@ -47,6 +47,7 @@ flowchart TD
 The application selects the `enstorstark` database explicitly.
 Startup creates the unique review slug and geocode address indexes, the non-unique image lookup, audit lookup/90-day TTL, login-limit 30-day TTL, and review-request-limit 48-hour TTL.
 The `place_selections` TTL index expires venue references after 24 hours.
+The `sessions.expires_at` TTL index removes expired reviewer sessions.
 Initial demo accounts and baseline indexes come from the separate database image's [init.js](../../../db/init.js) on a fresh volume.
 
 Missing publication status means legacy public content; unknown statuses are excluded from public reads.

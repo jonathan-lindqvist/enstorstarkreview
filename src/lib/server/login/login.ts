@@ -13,6 +13,7 @@ export interface LoginDependencies<TSession> {
 		password: FormDataEntryValue | null
 	): Promise<CredentialResult>;
 	createSession(user: User): Promise<TSession>;
+	invalidateSession(id: string): Promise<void>;
 	audit(event: AuditEventInput): Promise<void>;
 }
 
@@ -63,7 +64,7 @@ export const admitLoginIp = async (
 export const loginWithPassword = async <TSession>(
 	input: { username: unknown; password: unknown; ip: string; channel: LoginChannel },
 	deps: LoginDependencies<TSession>,
-	options: { ipAdmission?: LoginIpAdmission } = {}
+	options: { ipAdmission?: LoginIpAdmission; previousSessionId?: string } = {}
 ): Promise<LoginResult<TSession>> => {
 	const { ip, channel } = input;
 	const username = typeof input.username === 'string' ? input.username : null;
@@ -107,6 +108,7 @@ export const loginWithPassword = async <TSession>(
 	}
 
 	await deps.clearRateLimit('username', usernameKey);
+	if (options.previousSessionId) await deps.invalidateSession(options.previousSessionId);
 	const session = await deps.createSession(credentials.user);
 	await audit({ outcome: 'success' });
 

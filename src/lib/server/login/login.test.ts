@@ -17,6 +17,7 @@ const dependencies = () => ({
 	createSession: vi
 		.fn<LoginDependencies<string>['createSession']>()
 		.mockResolvedValue('session-id'),
+	invalidateSession: vi.fn<LoginDependencies<string>['invalidateSession']>().mockResolvedValue(),
 	audit: vi.fn<LoginDependencies<string>['audit']>().mockResolvedValue()
 });
 
@@ -33,6 +34,37 @@ describe('shared login quota admission', () => {
 		);
 		expect(deps.clearRateLimit).toHaveBeenCalledExactlyOnceWith('username', 'editor');
 		expect(deps.createSession).toHaveBeenCalledExactlyOnceWith(user);
+		expect(deps.invalidateSession).not.toHaveBeenCalled();
+	});
+
+	it('revokes the presented session before issuing the replacement', async () => {
+		const deps = dependencies();
+		const result = await loginWithPassword(input, deps, { previousSessionId: 'old-session' });
+		expect(result.ok).toBe(true);
+		expect(deps.invalidateSession).toHaveBeenCalledExactlyOnceWith('old-session');
+		expect(deps.invalidateSession).toHaveBeenCalledBefore(deps.createSession);
+	});
+
+	it('keeps the previous session when the password is rejected', async () => {
+		const deps = dependencies();
+		deps.verifyCredentials.mockResolvedValueOnce({
+			ok: false,
+			reason: 'password_mismatch',
+			message: 'Fel användarnamn eller lösenord'
+		});
+		const result = await loginWithPassword(input, deps, { previousSessionId: 'old-session' });
+		expect(result.ok).toBe(false);
+		expect(deps.invalidateSession).not.toHaveBeenCalled();
+		expect(deps.createSession).not.toHaveBeenCalled();
+	});
+
+	it('issues no replacement if revoking the presented session fails', async () => {
+		const deps = dependencies();
+		deps.invalidateSession.mockRejectedValueOnce(new Error('unavailable'));
+		await expect(
+			loginWithPassword(input, deps, { previousSessionId: 'old-session' })
+		).rejects.toThrow('unavailable');
+		expect(deps.createSession).not.toHaveBeenCalled();
 	});
 
 	it('reuses an API admission for the same IP without charging twice', async () => {

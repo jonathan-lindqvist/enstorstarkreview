@@ -233,16 +233,47 @@ test('navigation and controls fit phone and desktop in both themes, including si
 	}
 	await isolatedQuota(loginRateLimits, () => login(page, publisherUsername, publisherPassword));
 	await page.goto('/installningar');
+	for (const width of [375, 1024, 1280]) {
+		await page.setViewportSize({ width, height: 900 });
+		for (const theme of ['Ljust', 'Mörkt']) {
+			await page.getByRole('radio', { name: theme, exact: true }).check();
+			if (width < 1024) await page.getByRole('button', { name: 'Meny', exact: true }).click();
+			const logout = page.getByRole('button', { name: 'Logga ut', exact: true });
+			await expect(logout).toBeInViewport();
+			if (width >= 1024) {
+				await page.evaluate(() => document.fonts.ready.then(() => undefined));
+				const name = page
+					.getByRole('navigation', { name: 'Huvudmeny' })
+					.getByText('En Stor Stark Review', { exact: true });
+				expect(await name.evaluate((text) => text.scrollWidth <= text.clientWidth)).toBe(true);
+			}
+			await page.getByRole('link', { name: 'Skapa utkast' }).focus();
+			await page.keyboard.press('Tab');
+			await expect(logout).toBeFocused();
+			expect(await logout.evaluate((element) => element.matches(':focus-visible'))).toBe(true);
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+			).toBe(true);
+			await page.screenshot({
+				path: testInfo.outputPath(`settings-reviewer-${width}-${theme}.png`),
+				animations: 'disabled'
+			});
+			if (width < 1024) {
+				await page.keyboard.press('Escape');
+				await expect(page.getByRole('dialog', { name: 'Meny', exact: true })).not.toBeVisible();
+			}
+		}
+	}
 	await page.setViewportSize({ width: 1024, height: 900 });
-	await expect(page.getByRole('link', { name: 'Skapa utkast' })).toBeVisible();
-	expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-		true
-	);
 	await page.getByRole('checkbox', { name: 'Använd min position' }).focus();
 	await page.keyboard.press('Space');
 	await expect(page.getByRole('checkbox', { name: 'Använd min position' })).not.toBeChecked();
 	await page.keyboard.press('Tab');
 	await expect(page.getByRole('radio', { name: 'Mörkt', exact: true })).toBeFocused();
+	await page.setViewportSize({ width: 375, height: 900 });
+	await page.getByRole('button', { name: 'Meny', exact: true }).click();
+	await page.getByRole('button', { name: 'Logga ut', exact: true }).click();
+	await expect(page).toHaveURL('/');
 });
 
 test('disabling location clears a completed review-form position without restarting its watch', async ({

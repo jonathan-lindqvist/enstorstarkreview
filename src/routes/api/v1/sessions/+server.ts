@@ -37,7 +37,7 @@ export const POST = apiHandler(async (event) => {
 			channel: 'api'
 		},
 		loginDependencies,
-		{ ipAdmission: admission }
+		{ ipAdmission: admission, previousSessionId: event.locals.session?.id }
 	);
 
 	if (!result.ok) {

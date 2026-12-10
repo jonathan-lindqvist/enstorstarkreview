@@ -8,6 +8,7 @@
 	import Map from '@lucide/svelte/icons/map';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Settings from '@lucide/svelte/icons/settings';
+	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
 	import X from '@lucide/svelte/icons/x';
 	import { onMount } from 'svelte';
@@ -20,7 +21,8 @@
 		{ href: '/installningar', label: 'Inställningar', icon: Settings }
 	] as const;
 	const createLink = { href: '/admin/reviews/create', label: 'Skapa utkast', icon: Plus } as const;
-	const links = $derived(page.data?.user ? [...places, createLink] : places);
+	const signedIn = $derived(Boolean(page.data?.user));
+	const links = $derived(signedIn ? [...places, createLink] : places);
 
 	const FOCUS_RING =
 		'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500';
@@ -28,6 +30,8 @@
 	const REST =
 		'border-white/70 bg-white/55 text-slate-600 hover:border-white hover:bg-white/90 hover:text-slate-900';
 	const ACTIVE = 'border-white bg-white text-slate-900';
+	const MENU_PILL =
+		'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 xl:gap-2 xl:px-4';
 
 	let menu = $state<HTMLDialogElement>();
 	let menuOpen = $state(false);
@@ -68,10 +72,24 @@
 	}
 </script>
 
+{#snippet logoutButton(classes: string, iconSize: number, iconClasses: string)}
+	<form method="post" action={resolve('/login/logga-ut')}>
+		<button type="submit" class={classes}>
+			<LogOut
+				size={iconSize}
+				strokeWidth={1.75}
+				class="shrink-0 {iconClasses}"
+				aria-hidden="true"
+			/>
+			Logga ut
+		</button>
+	</form>
+{/snippet}
+
 <header
 	class="sticky top-0 z-30 shrink-0 border-b border-white/60 bg-white/65 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--color-glass-highlight)_90%,transparent)] backdrop-blur-xl"
 >
-	<nav aria-label="Huvudmeny" class="page-container flex h-16 items-center gap-3 lg:gap-6">
+	<nav aria-label="Huvudmeny" class="page-container flex h-16 items-center gap-3 lg:gap-4 xl:gap-6">
 		<a href={resolve('/')} class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl {FOCUS_RING}">
 			<img
 				src="/logo.svg"
@@ -94,15 +112,22 @@
 					<a
 						href={resolve(link.href)}
 						aria-current={active ? 'page' : undefined}
-						class="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 {GLASS_BUTTON} {active
-							? ACTIVE
-							: REST}"
+						class="{MENU_PILL} {GLASS_BUTTON} {active ? ACTIVE : REST}"
 					>
 						<Icon size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
 						{link.label}
 					</a>
 				</li>
 			{/each}
+			{#if signedIn}
+				<li>
+					{@render logoutButton(
+						`${MENU_PILL} cursor-pointer active:bg-white ${GLASS_BUTTON} ${REST}`,
+						15,
+						''
+					)}
+				</li>
+			{/if}
 		</ul>
 
 		<div class="flex shrink-0 items-center lg:hidden">
@@ -126,7 +151,7 @@
 			</button>
 		</div>
 
-		<!-- Narrow screens: a modal dialog listing the same destinations as the wide-screen pills. -->
+		<!-- Narrow screens: a modal dialog with the same links and controls as the wide-screen menu. -->
 		<dialog
 			id="site-menu"
 			closedby="closerequest"
@@ -159,6 +184,15 @@
 						</a>
 					</li>
 				{/each}
+				{#if signedIn}
+					<li>
+						{@render logoutButton(
+							`flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl px-4 text-base font-semibold text-slate-700 transition-colors duration-150 hover:bg-white hover:text-slate-900 active:bg-white ${FOCUS_RING}`,
+							20,
+							'text-slate-500'
+						)}
+					</li>
+				{/if}
 			</ul>
 		</dialog>
 	</nav>

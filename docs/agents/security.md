@@ -58,6 +58,32 @@ The upsert binds the normalized key preview as literal text because aggregation 
 Login (`/login`) hashes even for unknown usernames to avoid timing leaks; credential verification lives in `server/login/credentials.ts`.
 Login and `scripts/create-user.js` share `server/login/policy.js`; the Docker runtime copies this dependency-free ESM module for the standalone script.
 
+## Reviewer session policy
+
+Web cookie and native bearer sessions expire at the earlier of 14 days of inactivity and 30 days since successful password authentication.
+The server stores the sign-in timestamp and effective expiry in MongoDB and enforces both on every authenticated request.
+Authenticated page, page-data, and API requests renew the idle window.
+Image, RSS, sitemap, push-device maintenance, logout, and login-submission requests do not renew it.
+HEAD, OPTIONS, and requests identified as speculative prefetches also leave the idle window unchanged.
+Expired rows are eligible for MongoDB TTL cleanup.
+
+The 30-day maximum follows the overall timeout recommendation for password-only authentication in [NIST SP 800-63B-4](https://pages.nist.gov/800-63-4/sp800-63b.html).
+Fourteen days of inactivity accommodates reviewers who normally visit weekly and occasionally skip a week.
+Persistent cookies and native bearer tokens let reviewers return after closing the browser or app, a departure from NIST's recommendation against persisting bearer session secrets.
+The app limits reviewer accounts to provisioned users and uses server-enforced deadlines, server-side revocation, HTTPS, HttpOnly Secure web cookies in production, and native secure storage to reduce exposure.
+A stolen session can expose drafts and alter shared published reviews until revocation or expiry.
+
+Reviewers can have any number of independent browser and native sessions, with no maximum that blocks sign-in on another device.
+Successful sign-in revokes the active session presented by that browser or API client before issuing a new one.
+`Logga ut` uses a same-origin `POST /login/logga-ut` to revoke the current browser session and clear its cookie.
+The API revokes the current bearer session through `DELETE /api/v1/sessions/current`.
+
+The first rollout requires existing reviewers to sign in again because older session rows lack a verified authentication time.
+Verify the canonical HTTPS origin through the deployed proxy and exercise logout and a rejected cross-origin request with a controlled account.
+The timeout and logout verification covers `v5.0.0-7.1.1`, `v5.0.0-7.1.2`, `v5.0.0-7.2.4`, `v5.0.0-7.3.1`, `v5.0.0-7.3.2`, `v5.0.0-7.4.1`, `v5.0.0-7.4.4`, `v5.0.0-3.5.1`, and `v5.0.0-3.5.3`.
+See the [architecture test index](../architecture.md#rule-to-test-index) for evidence.
+Track offboarding revocation, operator revocation, reviewer session listing and revocation, the secure cookie prefix, and offline cleanup of already-rendered authenticated data separately under `v5.0.0-7.4.2`, `v5.0.0-7.4.5`, `v5.0.0-7.5.2`, `v5.0.0-3.3.1`, and `v5.0.0-14.3.1`.
+
 ## Response caching and sessions
 
 `server/cache-policy.ts` applies the central response policy in `hooks.server.ts` after SvelteKit resolves the request, including session and action cookies.
@@ -70,12 +96,12 @@ Anonymous GET/HEAD responses may retain an explicit public policy only on RSS, s
 Their existing resource lifetimes remain unchanged, and adapter-served static assets and internal public map/statistics caches are unaffected.
 The API uses bearer-only authentication and follows the [API response cache policy](../api.md#shared-writes-and-version-checks).
 An API response that unexpectedly sets a cookie is still made non-storable.
-HTTP regressions in `tests/cache-security.test.ts` exercise the production build, cookie renewal, private pages, independent anonymous clients, and API validators.
+HTTP regressions in `tests/cache-security.test.ts` exercise the production build, passive requests with session cookies, private pages, independent anonymous clients, and API validators.
 
-Before deploying this policy, inspect the actual Caddy/CDN configuration for shared response caching, cache keys, and header overrides.
+Before changing the shared caching policy, inspect the actual Caddy/CDN configuration for shared response caching, cache keys, and header overrides.
 Shared caches must honor `private`, `no-store`, and `Vary: Authorization`, and distinguish the complete URL including image preview queries.
 If shared caching was enabled for affected responses, purge those entries and revoke existing Lucia sessions once to invalidate potentially cached session cookies.
-Otherwise, retain existing sessions.
+For a cache-only rollout with no previous shared caching, retain existing sessions.
 Verify deployed anonymous headers and controlled-account renewal before declaring the rollout complete; new headers cannot purge previously stored responses by themselves.
 
 ## Images

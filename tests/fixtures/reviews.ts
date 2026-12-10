@@ -54,7 +54,12 @@ export let auditLogs: Collection;
 let users: Collection;
 export let loginRateLimits: Collection;
 export let reviewRequestRateLimits: Collection;
-export let sessions: Collection<{ _id: string; user_id: ObjectId; expires_at: Date }>;
+export let sessions: Collection<{
+	_id: string;
+	user_id: ObjectId;
+	created_at?: Date;
+	expires_at: Date;
+}>;
 
 // Quota tests and extra login coverage restore shared development state even on failure.
 // Playwright's single worker makes this safe for the database-backed feature specs.
