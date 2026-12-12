@@ -18,6 +18,7 @@ vi.mock('$lib/db/map-geocodes', () => ({
 	mapGeocodes: { find: mocks.geocodesFind, updateOne: mocks.write }
 }));
 vi.mock('$lib/server/reviews/production', () => ({ publishReviewDependencies: {} }));
+vi.mock('$lib/server/bar-awards', () => ({ loadBarAwardLabels: async () => ({}) }));
 vi.mock('$lib/server/audit', () => ({ logAuditEvent: vi.fn() }));
 vi.mock('$lib/server/review-map', () => ({ resolveOnePublicReviewMapMarker: mocks.geocode }));
 

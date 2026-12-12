@@ -211,6 +211,7 @@
 				>
 					<Card
 						title={bar.title}
+						awardLabels={data.awardLabelsByReviewId[bar._id]}
 						rating={bar.rating}
 						location={bar.location}
 						beerBrand={bar.beerBrand}

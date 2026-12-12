@@ -129,7 +129,7 @@ test('reviewers scroll through a continuous list, search by address, and choose 
 	await expect(addCard).toBeVisible();
 });
 
-test('visitors see all award categories and can open the awarded reviews', async ({
+test('visitors see all categories and homepage cards show awards in the top-left in both themes', async ({
 	page,
 	context,
 	baseURL,
@@ -173,6 +173,29 @@ test('visitors see all award categories and can open the awarded reviews', async
 		.getByRole('link', { name: title(29) })
 		.click();
 	await expect(page).toHaveURL(new RegExp(`/${slug(29)}$`));
+	for (const width of [375, 1152]) {
+		for (const theme of ['light', 'dark']) {
+			await page.setViewportSize({ width, height: 780 });
+			await context.addCookies([{ name: 'theme', value: theme, url: baseURL! }]);
+			await page.goto(`/?search=${encodeURIComponent(search)}`);
+			await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+			const card = page.locator(`main a[href="/${slug(29)}"]`);
+			const label = card.getByText('Bäst sunkhak', { exact: true });
+			await expect(label).toBeVisible();
+			await expect(card.getByText('Bäst pris', { exact: true })).toBeVisible();
+			await expect(card.getByText('+1', { exact: true })).toBeVisible();
+			const cardBounds = (await card.boundingBox())!;
+			const labelBounds = (await label.boundingBox())!;
+			expect(labelBounds.x - cardBounds.x).toBeCloseTo(12, 0);
+			expect(labelBounds.y - cardBounds.y).toBeCloseTo(12, 0);
+		}
+	}
+	expect((await assign(request, 'bast-vibe', ids[0].toHexString(), 0)).status()).toBe(204);
+	await page.reload();
+	const awardCard = page.locator(`main a[href="/${slug(0)}"]`);
+	await expect(awardCard).toHaveCount(0);
+	await page.locator('main .grid:has(h2) a').last().scrollIntoViewIfNeeded();
+	await expect(awardCard.getByText('Bäst vibe', { exact: true })).toBeVisible();
 });
 
 test('the picker supports native search, loading more, and assigning with JavaScript off', async ({

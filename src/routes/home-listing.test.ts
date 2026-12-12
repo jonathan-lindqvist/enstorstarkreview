@@ -1,9 +1,10 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 
-const mocks = vi.hoisted(() => ({ find: vi.fn(), coordinates: vi.fn() }));
+const mocks = vi.hoisted(() => ({ find: vi.fn(), coordinates: vi.fn(), awards: vi.fn() }));
 vi.mock('$lib/db/bars', () => ({ bars: { find: mocks.find } }));
 vi.mock('$lib/server/reviews/coordinates', () => ({ loadReviewCoordinates: mocks.coordinates }));
+vi.mock('$lib/server/bar-awards', () => ({ loadBarAwardLabels: mocks.awards }));
 import { load } from './+page.server';
 import { GET } from './recensioner/data/+server';
 import { PUBLIC_REVIEW_FILTER, ACTIVE_REVIEW_FILTER } from '$lib/server/review-publication';
@@ -31,6 +32,7 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	mocks.find.mockReturnValue({ toArray: async () => rows });
 	mocks.coordinates.mockResolvedValue({});
+	mocks.awards.mockResolvedValue({});
 });
 
 it('renders only the first 24 cards and exposes the next crawlable batch', async () => {
@@ -39,6 +41,14 @@ it('renders only the first 24 cards and exposes the next crawlable batch', async
 	expect(result?.nextPage).toBe(2);
 	expect(result?.bars[0]).not.toHaveProperty('changeLog');
 	expect(mocks.coordinates).toHaveBeenCalledWith(rows.slice(0, 24));
+});
+
+it('provides a public award label lookup alongside the review listing', async () => {
+	const awards = { [rows[24]._id.toHexString()]: ['Bäst läge', 'Bäst vibe'] };
+	mocks.awards.mockResolvedValue(awards);
+	const result = await load(event());
+	expect(result?.awardLabelsByReviewId).toEqual(awards);
+	expect(result?.bars).toHaveLength(24);
 });
 
 it('does not relabel an authenticated unknown-status card as public', async () => {
