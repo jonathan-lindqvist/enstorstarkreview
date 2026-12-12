@@ -91,6 +91,7 @@ export const getSeoMetadata = (url: URL, data: SeoPageData, status = 200) => {
 	const noindex =
 		status >= 400 ||
 		filtered ||
+		(url.pathname === '/utmarkelser' && url.searchParams.has('redigera')) ||
 		(!['/', '/karta', '/utmarkelser', '/statistik', '/about'].includes(url.pathname) &&
 			!publicReview);
 	const canonical = siteUrl(
