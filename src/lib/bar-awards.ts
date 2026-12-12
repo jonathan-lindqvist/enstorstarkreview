@@ -60,3 +60,16 @@ export type BarAwardKey = (typeof BAR_AWARD_CATEGORIES)[number]['key'];
 
 export const isBarAwardKey = (value: unknown): value is BarAwardKey =>
 	BAR_AWARD_CATEGORIES.some(({ key }) => key === value);
+
+export const barAwardPickerHref = (
+	category: BarAwardKey,
+	search = '',
+	cursor: string | null = null,
+	action?: 'winner'
+) => {
+	const params = new URLSearchParams({ redigera: category });
+	if (search) params.set('search', search);
+	if (cursor !== null) params.set('cursor', cursor);
+	if (action) params.set(`/${action}`, '');
+	return `/utmarkelser?${params}#${category}` as const;
+};

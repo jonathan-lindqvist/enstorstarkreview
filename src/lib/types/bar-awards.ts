@@ -19,3 +19,15 @@ export interface BarAward {
 	version: number;
 	winner: BarAwardWinner | null;
 }
+
+export interface BarAwardCandidate {
+	id: string;
+	title: string;
+	location: string;
+	photo?: BarAwardPhoto;
+}
+
+export interface BarAwardCandidateBatch {
+	reviews: BarAwardCandidate[];
+	nextCursor: string | null;
+}

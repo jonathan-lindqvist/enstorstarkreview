@@ -75,6 +75,60 @@ test.afterAll(async () => {
 	if (token) await sessions.deleteOne({ _id: token });
 });
 
+test('reviewers scroll through a continuous list, search by address, and choose a winner', async ({
+	page,
+	context,
+	baseURL
+}) => {
+	await context.addCookies([
+		{ name: 'auth_session', value: token, url: baseURL! },
+		{ name: 'analytics_consent', value: 'denied', url: baseURL! }
+	]);
+	await page.setViewportSize({ width: 320, height: 720 });
+	await page.goto('/utmarkelser');
+	const award = page.locator('#bast-sunkhak');
+	const addCard = award.getByRole('link', { name: 'Välj bar för Bäst sunkhak' });
+	await expect(addCard).toHaveCSS('border-top-style', 'dashed');
+	await expect(addCard).toHaveAccessibleDescription(
+		'Sliten inredning, enkel öl och gott om karaktär.'
+	);
+	const cardBounds = (await addCard.boundingBox())!;
+	const plusBounds = (await addCard.locator('svg').boundingBox())!;
+	const nextCard = page.getByRole('link', { name: 'Välj bar för Bäst pris' });
+	expect(cardBounds.x + cardBounds.width).toBeLessThan((await nextCard.boundingBox())!.x);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+	expect(plusBounds.x + plusBounds.width / 2).toBeCloseTo(cardBounds.x + cardBounds.width / 2, 0);
+	expect(plusBounds.y + plusBounds.height / 2).toBeCloseTo(cardBounds.y + cardBounds.height / 2, 0);
+	await addCard.focus();
+	await page.keyboard.press('Enter');
+	await expect(award.getByText('Sliten inredning, enkel öl och gott om karaktär.')).toBeVisible();
+	const query = award.getByRole('searchbox');
+	await expect(query).toBeFocused();
+	await query.fill(search);
+	const items = award.getByRole('list', { name: 'Publicerade recensioner' }).getByRole('listitem');
+	await expect(items).toHaveCount(24);
+	await expect(award.getByRole('link', { name: 'Visa fler' })).toHaveCount(0);
+	await items.last().scrollIntoViewIfNeeded();
+	await expect(items).toHaveCount(ids.length);
+	const candidate = award.getByRole('button', { name: `Välj ${title(0)}`, exact: true });
+	await expect(candidate.locator('img')).toHaveAttribute('src', /\/images\/.+\?preview=/);
+	await expect(candidate).toContainText(address(0));
+	await expect(candidate).toHaveAccessibleDescription(address(0));
+	await query.fill(address(0));
+	await expect(items).toHaveCount(1);
+	await candidate.focus();
+	await page.keyboard.press('Enter');
+	const winner = award.getByRole('link', { name: title(0) });
+	await expect(winner).toHaveAttribute('href', `/${slug(0)}`);
+	await award.getByRole('link', { name: 'Byt bar' }).click();
+	await award.getByRole('searchbox').fill(address(0));
+	await expect(award.getByRole('button', { name: `Vald bar: ${title(0)}` })).toBeDisabled();
+	await award.getByRole('link', { name: 'Stäng' }).click();
+	await expect(award.getByRole('link', { name: 'Byt bar' })).toBeFocused();
+	await award.getByRole('button', { name: 'Ta bort utmärkelsen' }).click();
+	await expect(addCard).toBeVisible();
+});
+
 test('visitors see all award categories and can open the awarded reviews', async ({
 	page,
 	context,
@@ -121,8 +175,96 @@ test('visitors see all award categories and can open the awarded reviews', async
 	await expect(page).toHaveURL(new RegExp(`/${slug(29)}$`));
 });
 
-test('award API writes enforce credentials, public visibility, body limits and atomic versions', async ({
+test('the picker supports native search, loading more, and assigning with JavaScript off', async ({
+	browser,
+	baseURL
+}) => {
+	const context = await browser.newContext({ javaScriptEnabled: false });
+	try {
+		await context.addCookies([{ name: 'auth_session', value: token, url: baseURL! }]);
+		const page = await context.newPage();
+		await page.goto('/utmarkelser?redigera=bast-pris');
+		const award = page.locator('#bast-pris');
+		await award.getByRole('searchbox').fill(search);
+		await award.getByRole('button', { name: 'Sök', exact: true }).click();
+		await award.getByRole('link', { name: 'Visa fler' }).click();
+		await award.getByRole('button', { name: `Välj ${title(0)}`, exact: true }).click();
+		await expect(award.getByRole('link', { name: title(0) })).toBeVisible();
+	} finally {
+		await context.close();
+	}
+});
+
+test('scrolling retains later public reviews when a previously seen review is deleted', async ({
 	request
+}) => {
+	const readBatch = async (position: Record<string, string> = {}) => {
+		const params = new URLSearchParams({ search, ...position });
+		const response = await request.get(`/utmarkelser/recensioner?${params}`, {
+			headers: { cookie: `auth_session=${token}` }
+		});
+		expect(response.status()).toBe(200);
+		return response.json();
+	};
+	const first = await readBatch();
+	expect(first.reviews).toHaveLength(24);
+	expect(first.nextCursor).toEqual(expect.any(String));
+	const next = { cursor: first.nextCursor };
+	const before = await readBatch(next);
+	expect(before.reviews).toHaveLength(6);
+	try {
+		await bars.updateOne({ _id: ids[29] }, { $set: { deletedAt: new Date() } });
+		expect((await readBatch(next)).reviews).toEqual(before.reviews);
+	} finally {
+		await bars.updateOne({ _id: ids[29] }, { $unset: { deletedAt: '' } });
+	}
+});
+
+for (const javaScriptEnabled of [true, false]) {
+	test(`keeps the picker and search after a stale save with JavaScript ${javaScriptEnabled ? 'on' : 'off'}`, async ({
+		browser,
+		baseURL,
+		request
+	}) => {
+		const context = await browser.newContext({ javaScriptEnabled });
+		try {
+			await context.addCookies([
+				{ name: 'auth_session', value: token, url: baseURL! },
+				{ name: 'analytics_consent', value: 'denied', url: baseURL! }
+			]);
+			const page = await context.newPage();
+			await page.goto('/utmarkelser?redigera=bast-pris#bast-pris');
+			const award = page.locator('#bast-pris');
+			const query = award.getByRole('searchbox');
+			const submitSearch = award.getByRole('button', { name: 'Sök', exact: true });
+			if (javaScriptEnabled) await expect(submitSearch).toHaveCount(0);
+			await query.fill(address(0));
+			if (!javaScriptEnabled) await submitSearch.click();
+			const candidate = award.getByRole('button', { name: `Välj ${title(0)}`, exact: true });
+			await expect(candidate).toBeVisible();
+			expect((await assign(request, 'bast-pris', ids[29].toHexString(), 0)).status()).toBe(204);
+			await candidate.click();
+			await expect(award.getByRole('alert')).toContainText(/utmärkelsen/i);
+			await expect(query).toHaveValue(address(0));
+			expect(await barAwards.findOne({ _id: 'bast-pris' })).toMatchObject({
+				reviewId: ids[29],
+				version: 1
+			});
+			await candidate.click();
+			await expect(award.getByRole('link', { name: title(0) })).toBeVisible();
+			expect(await barAwards.findOne({ _id: 'bast-pris' })).toMatchObject({
+				reviewId: ids[0],
+				version: 2
+			});
+		} finally {
+			await context.close();
+		}
+	});
+}
+
+test('award writes enforce credentials, public visibility, body limits and atomic versions', async ({
+	request,
+	baseURL
 }) => {
 	const url = '/api/v1/bar-awards/bast-lage';
 	const reviewId = ids[0].toHexString();
@@ -141,6 +283,25 @@ test('award API writes enforce credentials, public visibility, body limits and a
 			})
 		).status()
 	).toBe(401);
+	expect(
+		(await request.get('/utmarkelser/recensioner', { headers: { authorization } })).status()
+	).toBe(401);
+	expect(
+		(
+			await request.post('/utmarkelser?/winner', {
+				headers: { cookie, origin: 'https://other.example' },
+				form: { category: 'bast-lage', reviewId, version: '0' }
+			})
+		).status()
+	).toBe(403);
+	expect(
+		(
+			await request.post('/utmarkelser?/winner', {
+				headers: { cookie, origin: baseURL!, accept: 'text/html' },
+				form: { category: 'bast-lage', reviewId: 'x'.repeat(1024), version: '0' }
+			})
+		).status()
+	).toBe(413);
 	const oversized = await request.put(url, {
 		headers: { ...json, authorization },
 		data: { reviewId: 'x'.repeat(1024), version: 0 }
