@@ -101,6 +101,25 @@ it('filters and sorts the full collection before selecting the requested page', 
 	expect(input.setHeaders).toHaveBeenCalledWith({ 'cache-control': 'private, no-store' });
 });
 
+it('orders both homepage entry points by saved update time before paginating', async () => {
+	const input = event('?sort=updated&page=2');
+	const result = await load(input);
+	const response = await GET(input as never);
+	expect(result?.sort).toBe('updated');
+	expect(response.status).toBe(200);
+	expect((await response.json()).bars).toHaveLength(24);
+	expect(mocks.find).toHaveBeenCalledTimes(2);
+	for (const [filter, options] of mocks.find.mock.calls) {
+		expect(filter.$and[1]).toEqual(PUBLIC_REVIEW_FILTER);
+		expect(options).toMatchObject({
+			sort: { updatedAt: -1, createdAt: -1, _id: -1 },
+			skip: 24,
+			limit: 25
+		});
+		expect(options.projection).not.toHaveProperty('updatedAt');
+	}
+});
+
 it('returns 404 for empty later pages but permits an empty first page', async () => {
 	mocks.find.mockReturnValue({ toArray: async () => [] });
 	await expect(load(event('?page=2'))).rejects.toMatchObject({ status: 404 });

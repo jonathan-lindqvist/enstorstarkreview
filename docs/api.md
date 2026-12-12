@@ -29,7 +29,8 @@ The FAQ's link to the soda review parody at `https://enstorlaskreview.se` is als
 
 The homepage uses the separate cookie-authenticated web endpoint `GET /recensioner/data` for bounded card batches and the on-demand nearest index.
 Its parameters, visibility, private caching and limits are documented in [the web data contract](seo.md#web-data-contract).
-It does not change the bearer-only `/api/v1` contract or native generated clients.
+`GET /reviews` shares the homepage's `latest`, `oldest`, `score`, and `updated` ordering.
+See [the web data contract](seo.md#web-data-contract) for sort keys and tie-breakers.
 
 `POST /sessions` returns a bearer token and `expiresAt`, the earlier of the inactivity deadline and the absolute lifetime defined in the [reviewer session policy](agents/security.md#reviewer-session-policy).
 `GET /sessions/current` reports the effective expiry after processing that request as activity.

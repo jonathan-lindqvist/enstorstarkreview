@@ -31,7 +31,13 @@ Hooks resolve authentication first.
 
 - `search`: existing literal, case-insensitive review search, normalized to 80 characters.
 - `attributes`: repeated known keys, matching any selected attribute.
-- `sort`: `latest` (default), `oldest`, `score`, or `nearest`.
+- `sort`: `latest` (default), `updated`, `oldest`, `score`, or `nearest`.
+  Unknown values fall back to `latest`.
+  The homepage and native API share MongoDB ordering on the stored fields.
+  `latest` and `oldest` sort by creation time and then review ID in the requested direction.
+  `score` sorts by rating, creation time, and review ID, all descending.
+  **Senast uppdaterad** (`updated`) sorts by saved modification time, then creation time and review ID, all descending.
+  Reviews without a saved modification time follow dated reviews.
 - `page`: positive integer, at most 10,000.
   Missing means 1; an empty later page returns 404.
 - `ids`: at most 24 distinct lowercase ObjectIds, in the desired order.
@@ -44,7 +50,7 @@ URLs over 2,048 characters and malformed pagination/ID/view input return 400 bef
 Dependency failure returns a generic Swedish 503 without database details.
 There are no writes, geocoder requests or shared authenticated caches.
 The on-demand nearest index covers the whole matching collection; the browser calculates distances and requests missing cards in batches of 24.
-It reuses newest-first tie breaking and places bars without coordinates last.
+The browser preserves the index's newest-first order for equal distances and for bars without coordinates, which come last.
 
 ## Metadata and indexing
 
@@ -126,7 +132,7 @@ After deployment:
 2. Inspect raw homepage, `/?page=2` and review HTML for Swedish language, metadata, self canonicals and escaped JSON-LD.
    Check a draft while signed in and confirm noindex.
 3. Fetch `/sitemap.xml` and `/robots.txt`; confirm public review links and no private/deleted entries.
-4. Scroll through several batches, search for an older review, try nearest sorting and use Back.
+4. Scroll through several batches, search for an older review, try **Senast uppdaterad** and **Närmast**, and use Back.
    Repeat a clean Firefox check without extensions.
 5. In the verified production property in Google Search Console, submit `https://enstorstark.se/sitemap.xml` under **Sitemaps**.
    Inspect the homepage, page 2 and a public review URL.

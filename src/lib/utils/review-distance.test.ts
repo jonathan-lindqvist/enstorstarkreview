@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { distanceKm, formatDistanceKm, isValidCoordinates } from './review-distance';
-import { normalizeHomeReviewSort, sortHomeReviews } from './home-review-sort';
+import { normalizeHomeReviewSort, sortHomeReviewsByDistance } from './home-review-sort';
 import { normalizeReviewSort } from './review-sort';
 
 const origin = { latitude: 57.7089, longitude: 11.9746 };
@@ -47,16 +47,16 @@ describe('local straight-line distance', () => {
 
 describe('home distance sorting', () => {
 	const reviews = [
-		{ id: 'a', createdAt: '2026-01-01', rating: 3, distanceKm: 1.24 },
-		{ id: 'b', createdAt: '2026-01-02', rating: 2, distanceKm: null },
-		{ id: 'c', createdAt: '2026-01-03', rating: 1, distanceKm: 1.21 },
-		{ id: 'd', createdAt: '2026-01-04', rating: 2, distanceKm: 1.24 }
+		{ id: 'd', distanceKm: 1.24 },
+		{ id: 'c', distanceKm: 1.21 },
+		{ id: 'b', distanceKm: null },
+		{ id: 'a', distanceKm: 1.24 }
 	];
 	it('sorts unrounded distances, breaks ties by latest, and keeps unknown distances last', () => {
 		expect(
-			sortHomeReviews(reviews, 'nearest', (review) => review).map((review) => review.id)
+			sortHomeReviewsByDistance(reviews, (review) => review.distanceKm).map((review) => review.id)
 		).toEqual(['c', 'd', 'a', 'b']);
-		expect(reviews.map((review) => review.id)).toEqual(['a', 'b', 'c', 'd']);
+		expect(reviews.map((review) => review.id)).toEqual(['d', 'c', 'b', 'a']);
 	});
 	it('treats invalid distances as unknown and uses latest ordering without a position', () => {
 		const unknown = reviews.map((review, index) => ({
@@ -64,18 +64,14 @@ describe('home distance sorting', () => {
 			distanceKm: [null, -1, NaN, Infinity][index]
 		}));
 		expect(
-			sortHomeReviews(unknown, 'nearest', (review) => review).map((review) => review.id)
+			sortHomeReviewsByDistance(unknown, (review) => review.distanceKm).map((review) => review.id)
 		).toEqual(['d', 'c', 'b', 'a']);
 	});
 	it('keeps existing sorts and restricts nearest to the home contract', () => {
+		expect(normalizeHomeReviewSort('oldest')).toBe('oldest');
+		expect(normalizeHomeReviewSort('score')).toBe('score');
 		expect(normalizeHomeReviewSort('nearest')).toBe('nearest');
 		expect(normalizeHomeReviewSort('unexpected')).toBe('latest');
 		expect(normalizeReviewSort('nearest')).toBe('latest');
-		expect(
-			sortHomeReviews(reviews, 'oldest', (review) => review).map((review) => review.id)
-		).toEqual(['a', 'b', 'c', 'd']);
-		expect(
-			sortHomeReviews(reviews, 'score', (review) => review).map((review) => review.id)
-		).toEqual(['a', 'd', 'b', 'c']);
 	});
 });

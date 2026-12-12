@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { ObjectId, type Filter, type Sort } from 'mongodb';
+import { ObjectId, type Filter } from 'mongodb';
 import { HOME_REVIEW_PAGE_SIZE, normalizeHomeReviewQuery } from '$lib/home-reviews';
 import { normalizeBarAttributes } from '$lib/bar-attributes';
 import type { BarReview } from '$lib/types/bar-review';
@@ -9,7 +9,7 @@ import type {
 	HomeReviewQuery,
 	HomeReviewIndexEntry
 } from '$lib/types/home-reviews';
-import { buildReviewSearchFilter } from './listing';
+import { buildReviewSearchFilter, REVIEW_SORT_ORDERS } from './listing';
 import { getReviewPublicationStatus } from '../review-publication';
 import { loadReviewCoordinates } from './coordinates';
 import { listVisibleReviews } from './queries';
@@ -83,17 +83,12 @@ export const loadHomeReviewPage = async (
 	ids?: string[]
 ): Promise<HomeReviewPage> => {
 	const filter = listingFilter(query);
-	const direction = query.sort === 'oldest' ? 1 : -1;
-	const sort: Sort =
-		query.sort === 'score'
-			? { rating: -1, createdAt: -1, _id: -1 }
-			: { createdAt: direction, _id: direction };
 	const rows = await listVisibleReviews(
 		ids ? { $and: [filter, { _id: { $in: ids.map((id) => new ObjectId(id)) } }] } : filter,
 		authenticated,
 		{
 			projection: CARD_PROJECTION,
-			sort,
+			sort: REVIEW_SORT_ORDERS[query.sort === 'nearest' ? 'latest' : query.sort],
 			skip: ids ? 0 : (query.page - 1) * HOME_REVIEW_PAGE_SIZE,
 			limit: ids ? HOME_REVIEW_PAGE_SIZE : HOME_REVIEW_PAGE_SIZE + 1
 		}
@@ -116,7 +111,7 @@ export const loadHomeReviewIndex = async (
 ): Promise<HomeReviewIndexEntry[]> => {
 	const rows = await listVisibleReviews(listingFilter(query), authenticated, {
 		projection: { _id: 1, createdAt: 1, location: 1, publicationStatus: 1, mapPosition: 1 },
-		sort: { createdAt: -1, _id: -1 }
+		sort: REVIEW_SORT_ORDERS.latest
 	});
 	const coordinates = await loadReviewCoordinates(rows);
 	return rows.map((row) => ({
