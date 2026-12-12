@@ -284,17 +284,24 @@ describe('form', () => {
 		});
 	});
 
-	it.each(['about', 'api', 'installningar', 'karta', 'login', 'logout', 'statistik', ' logout '])(
-		'rejects the reserved review slug %s after normalization',
-		(slug) => {
-			expect(validateReviewFormData(createValidReviewForm({ slug }))).toMatchObject({
-				ok: false,
-				problem: { pointer: '/slug', message: 'Välj en annan adress för recensionen.' }
-			});
-		}
-	);
+	it.each([
+		'about',
+		'api',
+		'installningar',
+		'karta',
+		'login',
+		'logout',
+		'statistik',
+		'utmarkelser',
+		' logout '
+	])('rejects the reserved review slug %s after normalization', (slug) => {
+		expect(validateReviewFormData(createValidReviewForm({ slug }))).toMatchObject({
+			ok: false,
+			problem: { pointer: '/slug', message: 'Välj en annan adress för recensionen.' }
+		});
+	});
 
-	it.each(['admin', 'images', 'recensioner', 'logout-bar', 'Logout', 'feedxml'])(
+	it.each(['admin', 'barfavoriter', 'images', 'recensioner', 'logout-bar', 'Logout', 'feedxml'])(
 		'allows the review slug %s when its exact address is available',
 		(slug) => {
 			expect(validateReviewFormData(createValidReviewForm({ slug })).ok).toBe(true);

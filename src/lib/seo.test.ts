@@ -38,12 +38,15 @@ describe('server-rendered SEO metadata', () => {
 	])('excludes utility or alternative listing %s', (path) => {
 		expect(getSeoMetadata(url(path), {}).noindex).toBe(true);
 	});
-	it.each(['/', '/about', '/karta', '/statistik'])('describes public page %s', (path) => {
-		const seo = getSeoMetadata(url(path), {});
-		expect(seo.title).toContain('En Stor Stark Review');
-		expect(seo.description.length).toBeGreaterThan(30);
-		expect(seo.noindex).toBe(false);
-	});
+	it.each(['/', '/about', '/karta', '/statistik', '/utmarkelser'])(
+		'describes public page %s',
+		(path) => {
+			const seo = getSeoMetadata(url(path), {});
+			expect(seo.title).toContain('En Stor Stark Review');
+			expect(seo.description.length).toBeGreaterThan(30);
+			expect(seo.noindex).toBe(false);
+		}
+	);
 	it('describes only the displayed review and the actual rating scale', () => {
 		const seo = getSeoMetadata(url('/baren'), { bar, publishedAt: '2026-01-01T12:00:00.000Z' });
 		expect(seo.canonical).toBe('https://enstorstark.se/baren');

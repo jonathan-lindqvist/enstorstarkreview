@@ -65,6 +65,11 @@ export const getSeoMetadata = (url: URL, data: SeoPageData, status = 200) => {
 			title: 'Karta över recenserade barer',
 			description: 'Hitta recenserade barer på kartan och jämför ölpriser och betyg.'
 		},
+		'/utmarkelser': {
+			title: 'Utmärkelser',
+			description:
+				'Recensenternas utmärkelser för barer som sticker ut i pris, läge, stämning och mer.'
+		},
 		'/statistik': {
 			title: 'Statistik över ölpriser och barer',
 			description: 'Jämför ölpriser, ölmärken och betyg från våra publicerade barrecensioner.'
@@ -86,7 +91,8 @@ export const getSeoMetadata = (url: URL, data: SeoPageData, status = 200) => {
 	const noindex =
 		status >= 400 ||
 		filtered ||
-		(!['/', '/karta', '/statistik', '/about'].includes(url.pathname) && !publicReview);
+		(!['/', '/karta', '/utmarkelser', '/statistik', '/about'].includes(url.pathname) &&
+			!publicReview);
 	const canonical = siteUrl(
 		home
 			? homeReviewHref(query)

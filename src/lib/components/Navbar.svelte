@@ -6,6 +6,7 @@
 	import CircleHelp from '@lucide/svelte/icons/circle-help';
 	import ChartBar from '@lucide/svelte/icons/chart-line';
 	import Map from '@lucide/svelte/icons/map';
+	import Trophy from '@lucide/svelte/icons/trophy';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Settings from '@lucide/svelte/icons/settings';
 	import LogOut from '@lucide/svelte/icons/log-out';
@@ -16,6 +17,7 @@
 	const places = [
 		{ href: '/', label: 'Hem', icon: House },
 		{ href: '/karta', label: 'Karta', icon: Map },
+		{ href: '/utmarkelser', label: 'Utmärkelser', icon: Trophy },
 		{ href: '/statistik', label: 'Statistik', icon: ChartBar },
 		{ href: '/about', label: 'FAQ', icon: CircleHelp },
 		{ href: '/installningar', label: 'Inställningar', icon: Settings }
@@ -30,8 +32,7 @@
 	const REST =
 		'border-white/70 bg-white/55 text-slate-600 hover:border-white hover:bg-white/90 hover:text-slate-900';
 	const ACTIVE = 'border-white bg-white text-slate-900';
-	const MENU_PILL =
-		'inline-flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 xl:gap-2 xl:px-4';
+	const MENU_PILL = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-2';
 
 	let menu = $state<HTMLDialogElement>();
 	let menuOpen = $state(false);
@@ -104,7 +105,7 @@
 		</a>
 
 		<!-- Wide screens: every destination stays visible as a labelled pill. -->
-		<ul class="hidden shrink-0 items-center gap-1.5 text-sm font-semibold lg:flex">
+		<ul class="hidden shrink-0 items-center gap-1 text-sm font-semibold lg:flex xl:gap-1.5">
 			{#each links as link (link.href)}
 				{@const active = page.url.pathname === link.href}
 				{@const Icon = link.icon}
@@ -114,7 +115,12 @@
 						aria-current={active ? 'page' : undefined}
 						class="{MENU_PILL} {GLASS_BUTTON} {active ? ACTIVE : REST}"
 					>
-						<Icon size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+						<Icon
+							size={15}
+							strokeWidth={1.75}
+							class="hidden shrink-0 xl:block"
+							aria-hidden="true"
+						/>
 						{link.label}
 					</a>
 				</li>
@@ -124,7 +130,7 @@
 					{@render logoutButton(
 						`${MENU_PILL} cursor-pointer active:bg-white ${GLASS_BUTTON} ${REST}`,
 						15,
-						''
+						'hidden xl:block'
 					)}
 				</li>
 			{/if}
