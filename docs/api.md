@@ -215,6 +215,7 @@ Hook failures, framework method/origin checks, and outer proxy/body limits can r
 
 `GET /bar-awards` returns the complete Swedish award catalog in order, including a version and a winner or null per category.
 The winner contains the current public review ID, slug and title.
+The web award cards and the winner picker use review photos from the existing image route.
 The public award response explicitly projects the documented fields from the award view.
 Authenticated and anonymous reads use the same public projection, with ETag revalidation.
 
