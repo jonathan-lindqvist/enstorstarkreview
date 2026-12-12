@@ -16,7 +16,7 @@ export const loadPublicReviewSitemap = async () => {
 		projection: { slug: 1, updatedAt: 1, createdAt: 1 },
 		sort: { slug: 1 }
 	});
-	const entries = ['/', '/about', '/karta', '/statistik'].map(
+	const entries = ['/', '/about', '/utmarkelser', '/karta', '/statistik'].map(
 		(path) => `<url><loc>${escapeXml(siteUrl(path))}</loc></url>`
 	);
 	for (let page = 2; page <= Math.ceil(reviews.length / HOME_REVIEW_PAGE_SIZE); page += 1) {
