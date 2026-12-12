@@ -4,6 +4,44 @@
  */
 
 export interface paths {
+    "/bar-awards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the bar award categories and current winners. */
+        get: operations["listBarAwards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/bar-awards/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Assign, replace or clear an award winner.
+         * @description Any reviewer can choose any published review. Send the category version from
+         *     the list to avoid overwriting a newer assignment. A null reviewId clears the winner.
+         */
+        put: operations["setBarAwardWinner"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/images/{filename}": {
         parameters: {
             query?: never;
@@ -421,6 +459,28 @@ export interface components {
         BarAttributeKey: "quiz" | "liveMusic" | "boardGames" | "shuffleboard" | "darts" | "billiards" | "karaoke" | "sportsTv";
         /** @description Bar features such as quiz or darts, in display order, without duplicates. */
         BarAttributes: components["schemas"]["BarAttributeKey"][];
+        BarAward: {
+            key: components["schemas"]["BarAwardKey"];
+            label: string;
+            version: components["schemas"]["BarAwardVersion"];
+            winner: components["schemas"]["BarAwardWinner"] | null;
+        };
+        BarAwardAssignment: {
+            reviewId: components["schemas"]["BarAwardReviewId"] | null;
+            version: components["schemas"]["BarAwardVersion"] & unknown;
+        };
+        /** @enum {string} */
+        BarAwardKey: "bast-sunkhak" | "bast-pris" | "bast-lage" | "bast-vibe" | "basta-uteservering" | "basta-kvarterskrog" | "basta-pubquiz" | "bast-for-en-barrunda" | "bast-olutbud" | "basta-fatolen" | "basta-personal";
+        BarAwardList: {
+            categories: components["schemas"]["BarAward"][];
+        };
+        BarAwardReviewId: string;
+        BarAwardVersion: number;
+        BarAwardWinner: {
+            id: components["schemas"]["BarAwardReviewId"];
+            slug: string;
+            title: string;
+        };
         Beer: {
             /** @description Null when the brand is unknown, including older reviews without a brand. */
             brand: string | null;
@@ -978,6 +1038,62 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listBarAwards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The full category catalog, including categories without a winner. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["PublicDataCacheControl"];
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BarAwardList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            500: components["responses"]["InternalError"];
+        };
+    };
+    setBarAwardWinner: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                category: components["schemas"]["BarAwardKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BarAwardAssignment"];
+            };
+        };
+        responses: {
+            /** @description The selection was saved. Read the list for the current version. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            413: components["responses"]["PayloadTooLarge"];
+            415: components["responses"]["UnsupportedMediaType"];
+            422: components["responses"]["ValidationFailed"];
+            500: components["responses"]["InternalError"];
+        };
+    };
     getImage: {
         parameters: {
             query?: {

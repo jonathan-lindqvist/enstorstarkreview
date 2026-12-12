@@ -51,6 +51,7 @@ let client: MongoClient | undefined;
 let database: Db;
 export let bars: Collection;
 export let auditLogs: Collection;
+export let barAwards: Collection<{ _id: string; reviewId: ObjectId | null; version: number }>;
 let users: Collection;
 export let loginRateLimits: Collection;
 export let reviewRequestRateLimits: Collection;
@@ -97,6 +98,7 @@ const setupReviews = async () => {
 	database = client.db('enstorstark');
 	bars = database.collection('bars');
 	auditLogs = database.collection('audit_logs');
+	barAwards = database.collection('bar_awards');
 	users = database.collection('users');
 	loginRateLimits = database.collection('login_rate_limits');
 	reviewRequestRateLimits = database.collection('review_request_rate_limits');
