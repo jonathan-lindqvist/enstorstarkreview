@@ -149,6 +149,7 @@ If an assignment changed during a selection, the picker keeps the search and ref
 The first write claims the category's unique MongoDB ID, and later writes compare the expected version atomically.
 Clearing an award retains its versioned record so earlier writes cannot recreate it.
 Reads resolve the winning review's current title and slug through the public review filter, so a deleted or private target leaves the category open and a renamed review keeps its award.
+The homepage uses the same lookup for the card labels and can still render the review list during an awards read failure.
 
 The shared workflow verifies the target's public visibility, keeps the collaborative policy, and audits writes as `bar_award_update`.
 The browser action requires the session cookie and a matching origin, and the API uses bearer authentication.
