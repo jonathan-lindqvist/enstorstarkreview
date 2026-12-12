@@ -211,6 +211,20 @@ API handlers produce RFC 9457 `application/problem+json` with a stable `code`, S
 Their wrapper also converts unexpected handler errors to generic 500 problems.
 Hook failures, framework method/origin checks, and outer proxy/body limits can run before that wrapper and need not have the same response format.
 
+## Bar awards
+
+`GET /bar-awards` returns the complete Swedish award catalog in order, including a version and a winner or null per category.
+The winner contains the current public review ID, slug and title.
+The public award response explicitly projects the documented fields from the award view.
+Authenticated and anonymous reads use the same public projection, with ETag revalidation.
+
+`PUT /bar-awards/{category}` takes `{ reviewId, version }` from a bearer-authenticated reviewer and uses the shared [award workflow](agents/reviews.md#bar-awards).
+Pass a null review ID to clear the award, or the ID of an active published review to assign it.
+Use the version from the list, which starts at zero for a category that has never been assigned.
+A write returns 204, a stale version returns `409 concurrent_update`, and an unavailable target or category returns `404 not_found`.
+Clients can refresh the list after writing or receiving a conflict.
+The awards have separate versioning, and review payloads and review versions retain their existing contract.
+
 ## Push notifications
 
 The web has no notifications; these endpoints exist only for the native apps.

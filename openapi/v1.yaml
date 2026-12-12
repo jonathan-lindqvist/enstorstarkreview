@@ -624,6 +624,72 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthorized'
 
+  /bar-awards:
+    get:
+      tags: [Reviews]
+      operationId: listBarAwards
+      summary: List the bar award categories and current winners.
+      security:
+        - {}
+      responses:
+        '200':
+          description: The full category catalog, including categories without a winner.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+            Cache-Control:
+              $ref: '#/components/headers/PublicDataCacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BarAwardList'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
+  /bar-awards/{category}:
+    put:
+      tags: [Reviews]
+      operationId: setBarAwardWinner
+      summary: Assign, replace or clear an award winner.
+      description: |
+        Any reviewer can choose any published review. Send the category version from
+        the list to avoid overwriting a newer assignment. A null reviewId clears the winner.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: category
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/BarAwardKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BarAwardAssignment'
+      responses:
+        '204':
+          description: The selection was saved. Read the list for the current version.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationFailed'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
   /statistics:
     get:
       tags: [Statistics]
@@ -1195,6 +1261,83 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ImageContentType'
+
+    BarAwardKey:
+      type: string
+      enum:
+        - bast-sunkhak
+        - bast-pris
+        - bast-lage
+        - bast-vibe
+        - basta-uteservering
+        - basta-kvarterskrog
+        - basta-pubquiz
+        - bast-for-en-barrunda
+        - bast-olutbud
+        - basta-fatolen
+        - basta-personal
+
+    BarAwardVersion:
+      type: integer
+      minimum: 0
+      maximum: 9007199254740991
+
+    BarAwardReviewId:
+      type: string
+      pattern: '^[0-9a-f]{24}$'
+
+    BarAwardWinner:
+      type: object
+      additionalProperties: false
+      required: [id, title, slug]
+      properties:
+        id:
+          $ref: '#/components/schemas/BarAwardReviewId'
+        title:
+          type: string
+        slug:
+          type: string
+
+    BarAward:
+      type: object
+      additionalProperties: false
+      required: [key, label, version, winner]
+      properties:
+        key:
+          $ref: '#/components/schemas/BarAwardKey'
+        label:
+          type: string
+        version:
+          $ref: '#/components/schemas/BarAwardVersion'
+        winner:
+          oneOf:
+            - $ref: '#/components/schemas/BarAwardWinner'
+            - type: 'null'
+
+    BarAwardList:
+      type: object
+      additionalProperties: false
+      required: [categories]
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/BarAward'
+
+    BarAwardAssignment:
+      type: object
+      additionalProperties: false
+      x-max-body-bytes: 1024
+      required: [reviewId, version]
+      properties:
+        reviewId:
+          oneOf:
+            - $ref: '#/components/schemas/BarAwardReviewId'
+            - type: 'null'
+        version:
+          allOf:
+            - $ref: '#/components/schemas/BarAwardVersion'
+            - maximum: 9007199254740990
 
     ReviewSort:
       type: string

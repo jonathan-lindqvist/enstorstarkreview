@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { API_TYPES_PATH, renderApiTypes } from '../../../../scripts/generate-api-types.js';
 import { getSchemaValidator, openApiDocument, type ApiSchemaName } from './openapi';
 import { REVIEW_IMAGE_PRESETS } from '$lib/review-image-previews';
+import { BAR_AWARD_CATEGORIES } from '$lib/bar-awards';
 
 const API_ROUTES_DIRECTORY = join(process.cwd(), 'src', 'routes', 'api', 'v1');
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
@@ -51,6 +52,21 @@ const getDocumentedOperations = () =>
 		.sort();
 
 describe('API contract', () => {
+	it('documents every award category and its empty state', () => {
+		const validate = getSchemaValidator('BarAwardList');
+		const categories = BAR_AWARD_CATEGORIES.map(({ key, label }) => ({
+			key,
+			label,
+			version: 0,
+			winner: null
+		}));
+		expect(validate({ categories }), JSON.stringify(validate.errors)).toBe(true);
+		const components = openApiDocument.components as {
+			schemas: { BarAwardKey: { enum: string[] } };
+		};
+		expect(components.schemas.BarAwardKey.enum).toEqual(categories.map(({ key }) => key));
+	});
+
 	it('exposes exactly the configured image presets through OpenAPI', () => {
 		const paths = openApiDocument.paths as Record<
 			string,
