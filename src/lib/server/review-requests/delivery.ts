@@ -75,7 +75,8 @@ export const deliverReviewRequest = async (
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify(buildReviewRequestDiscordPayload(submission)),
-			signal: controller.signal
+			signal: controller.signal,
+			redirect: 'error'
 		});
 
 		if (!response.ok) {

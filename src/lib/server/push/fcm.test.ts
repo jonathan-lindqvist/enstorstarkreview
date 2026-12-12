@@ -194,4 +194,43 @@ describe('FCM sender', () => {
 		);
 		expect(fetch).toHaveBeenCalledTimes(1);
 	});
+
+	it.each([
+		['token exchange', TOKEN_URL],
+		['message send', SEND_URL]
+	])('rejects a redirect during the %s', async (_operation, redirectedUrl) => {
+		const reply = (url: string) =>
+			url === TOKEN_URL
+				? json(200, { access_token: 'access-1', expires_in: 3599 })
+				: json(200, { name: 'm' });
+		const redirectDestination = vi.fn(reply);
+		const fetch = vi.fn<typeof globalThis.fetch>(async (url, init) => {
+			if (String(url) !== redirectedUrl) return reply(String(url));
+			if (init?.redirect === 'error') throw new TypeError('Redirect refused');
+			return redirectDestination(String(url));
+		});
+		const sender = createFcmSender({
+			serviceAccount: {
+				projectId: 'enstorstark',
+				clientEmail: 'push@enstorstark.iam',
+				privateKey: PEM
+			},
+			fetch,
+			now: () => clock
+		});
+		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		try {
+			const send = sender.send([androidDevice('token-1')], notification);
+			if (redirectedUrl === TOKEN_URL) {
+				await expect(send).rejects.toThrow('Redirect refused');
+				expect(fetch.mock.calls.map(([url]) => url)).toEqual([TOKEN_URL]);
+			} else {
+				await expect(send).resolves.toEqual({ delivered: 0, failed: 1, invalidTokens: [] });
+				expect(fetch.mock.calls.map(([url]) => url)).toEqual([TOKEN_URL, SEND_URL]);
+			}
+			expect(redirectDestination).not.toHaveBeenCalled();
+		} finally {
+			consoleError.mockRestore();
+		}
+	});
 });

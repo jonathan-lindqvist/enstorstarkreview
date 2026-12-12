@@ -12,8 +12,10 @@ The commands below are for running only the database, with the app started separ
 ```mermaid
 flowchart TD
     Image["db/Dockerfile: MongoDB with<br/>init.js"] -->|"start container"| Volume{"Existing database files?"}
-    Volume -->|"fresh volume"| Init["Mongo entrypoint runs init.js"]
-    Init -->|"seed demo users and baseline<br/>indexes"| DB[("enstorstark database")]
+    Volume -->|"fresh volume"| Init["Mongo entrypoint runs initialization scripts"]
+    Init -->|"bar and map-geocode indexes"| DB[("enstorstark database")]
+    Init -->|"development image only"| Demo["seed-dev-users.js"]
+    Demo -->|"demo application accounts"| DB
     Volume -->|"existing volume"| DB
     Dev["make dev / standalone db<br/>Makefile"] -->|"development Mongo volume"| DB
     Prod["Production Compose"] -->|"authenticated Mongo;<br/>production volume"| DB
@@ -27,8 +29,6 @@ The [development Compose stack](../docker-compose.dev.yml), [standalone Makefile
 Starting one does not copy data from another.
 CI uses disposable storage.
 
-The same database image seeds demo application accounts on a fresh production volume.
-Database authentication does not disable those logins; follow the existing production notes below before exposing a new deployment.
 Review images are stored separately from MongoDB, so recovery needs both database and image backups.
 
 ## Run from repo root
@@ -91,7 +91,7 @@ The Compose stacks use their own database volumes.
 
 Initialization scripts run only for a fresh data directory.
 Rebuilding or restarting keeps existing users, including any demo users seeded by an older production image.
-This change does not remove or migrate accounts in existing databases.
+For an existing production volume, verify that any application accounts left by legacy demo seeding have been removed or disabled (`v5.0.0-6.3.2`).
 
 ## Development demo users
 

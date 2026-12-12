@@ -137,6 +137,21 @@ The brace-expansion fixes cover [GHSA-mh99-v99m-4gvg](https://github.com/advisor
   The application cookie policy and API bearer-only transport are unchanged.
 - No API schema, database, mobile, or deployment-policy changes are needed.
 
+## Remediation deadlines
+
+Fix or mitigate vulnerabilities in third-party components within the following calendar-day deadlines, measured from identification (`v5.0.0-15.1.1`).
+
+<!-- prettier-ignore -->
+| Severity | Deadline |
+| --- | --- |
+| Critical | 7 days |
+| High | 14 days |
+| Medium | 30 days |
+| Low | 90 days |
+
+Review routine dependency updates monthly.
+When a patch is unavailable, document the advisory ID, dependency chain, exposure, mitigation, remaining limitation, and next review date.
+
 ## Repeatable maintenance
 
 Start with the full audit and dependency paths, then select patched compatible versions:
@@ -170,7 +185,6 @@ Run the full unit and integration suites, `npm run check`, `npm run lint`, and `
 Contract/type freshness is covered by the unit suite; unchanged OpenAPI does not require regenerating types.
 Browser tests require the development MongoDB and local mock webhook described in the README.
 
-If a later advisory has no fix, document its ID, dependency chain, exposure, mitigation, and remaining limitation.
 Never report a restricted or ignored audit as a clean full audit.
 
 ## Regression evidence
