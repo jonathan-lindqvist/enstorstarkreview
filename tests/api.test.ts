@@ -335,6 +335,7 @@ test('public API response bodies conform to the contract', async ({ request }) =
 	for (const [path, schema] of [
 		['/review-metadata', 'ReviewMetadata'],
 		['/reviews', 'ReviewList'],
+		['/reviews?sort=updated', 'ReviewList'],
 		[`/reviews/${legacySlug}`, 'Review'],
 		[`/reviews/${legacySlug}/history`, 'ReviewHistory'],
 		['/map', 'ReviewMap'],

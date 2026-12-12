@@ -29,6 +29,7 @@
 
 	const sortOptions: Array<{ value: HomeReviewSort; label: string }> = [
 		{ value: 'latest', label: 'Senaste' },
+		{ value: 'updated', label: 'Senast uppdaterad' },
 		{ value: 'oldest', label: 'Äldsta' },
 		{ value: 'score', label: 'Högst betyg' },
 		{ value: 'nearest', label: 'Närmast' }
@@ -164,7 +165,7 @@
 				<div class="min-w-0 flex-1 basis-full sm:basis-0">
 					<SearchBar value={search} onSearch={handleSearch} />
 				</div>
-				<label class="flex flex-1 flex-col gap-2 sm:w-48 sm:flex-none">
+				<label class="flex flex-1 flex-col gap-2 sm:w-52 sm:flex-none">
 					<span class="field-label">Sortera</span>
 					<span class="relative">
 						<select

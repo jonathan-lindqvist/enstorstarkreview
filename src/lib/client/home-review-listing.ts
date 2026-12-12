@@ -1,5 +1,5 @@
 import { HOME_REVIEW_PAGE_SIZE, homeReviewParams } from '$lib/home-reviews';
-import { sortHomeReviews } from '$lib/utils/home-review-sort';
+import { sortHomeReviewsByDistance } from '$lib/utils/home-review-sort';
 import { distanceKm } from '$lib/utils/review-distance';
 import type {
 	HomeReviewIndexEntry,
@@ -82,12 +82,9 @@ export const createHomeReviewListing = ({
 				for (const entry of index!) {
 					if (entry.coordinates) coordinates[entry.id] = entry.coordinates;
 				}
-				const ordered = sortHomeReviews(index!, 'nearest', (entry) => ({
-					id: entry.id,
-					createdAt: entry.createdAt,
-					rating: 0,
-					distanceKm: distanceKm(selectedPosition, entry.coordinates)
-				}));
+				const ordered = sortHomeReviewsByDistance(index!, (entry) =>
+					distanceKm(selectedPosition, entry.coordinates)
+				);
 				const count = append ? nearestCount + HOME_REVIEW_PAGE_SIZE : nearestCount;
 				const wanted = ordered.slice(0, count);
 				const missing = wanted.filter((entry) => !cards.has(entry.id));

@@ -6,6 +6,7 @@ import {
 	apiPrivateSlug,
 	mapGeocodes,
 	runId,
+	shortSlug,
 	test,
 	isolatedQuota,
 	loginRateLimits,
@@ -13,7 +14,7 @@ import {
 	publisherPassword,
 	sessions
 } from './fixtures/reviews';
-import { installGeolocationMock, emitGeolocationPosition } from './fixtures/browser';
+import { installGeolocationMock, emitGeolocationPosition, login } from './fixtures/browser';
 import { normalizeMapAddress } from '../src/lib/utils/map-address';
 
 const search = `SEO-${runId}`;
@@ -23,7 +24,7 @@ const slug = (number: number) => `seo-${runId}-${number}`;
 const location = (number: number) => `Sökgatan ${number} ${runId}, Göteborg`;
 
 test.beforeAll(async () => {
-	const template = await bars.findOne({ slug: legacySlug });
+	const template = await bars.findOne({ slug: legacySlug }, { projection: { updatedAt: 0 } });
 	await bars.insertMany(
 		ids.map((_id, number) => ({
 			...template,
@@ -35,8 +36,10 @@ test.beforeAll(async () => {
 				number === 0
 					? '</script><script>window.seoInjected=true</script> & gott öl'
 					: 'En recension med **öl**.',
-			createdAt: new Date(Date.UTC(2027, 0, 1) + number * 1000),
-			updatedAt: new Date('2026-01-01'),
+			createdAt: new Date(Date.UTC(2027, 0, 1) + (number === 2 ? 1 : number) * 1000),
+			...(number === 59
+				? {}
+				: { updatedAt: new Date(Date.UTC(2027, 0, number >= 60 ? 3 : number <= 2 ? 2 : 1)) }),
 			attributes: number % 2 ? ['quiz'] : ['darts'],
 			publicationStatus:
 				number === 60 ? 'draft' : number === 61 ? 'unknown' : number === 63 ? null : 'published',
@@ -145,6 +148,141 @@ test('search and filters cover reviews beyond the loaded batch and preserve dire
 	await expect(page.locator('main a h2').first()).toHaveText(title(1));
 	await page.locator('main a h2').last().scrollIntoViewIfNeeded();
 	await expect(page.locator('main a h2')).toHaveCount(30);
+});
+
+test('sorts the entire homepage by last update across reloads, filters and later batches', async ({
+	page,
+	request
+}) => {
+	await page.goto(`/?search=${search}`);
+	const reviews = page.locator('main a h2');
+	const sort = page.getByLabel('Sortera');
+	await expect(sort).toHaveValue('latest');
+	await expect(reviews.first()).toHaveText(title(59));
+	await expect(reviews.filter({ hasText: title(0) })).toHaveCount(0);
+	await sort.selectOption({ label: 'Senast uppdaterad' });
+	await expect(page).toHaveURL(`/?search=${search}&sort=updated`);
+	const ordered = [2, 1, 0, ...Array.from({ length: 56 }, (_, index) => 58 - index), 59];
+	await expect(reviews).toHaveText(ordered.slice(0, 24).map(title));
+	await page.reload();
+	await expect(sort).toHaveValue('updated');
+	await expect(reviews).toHaveText(ordered.slice(0, 24).map(title));
+	await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, follow');
+	await reviews.last().scrollIntoViewIfNeeded();
+	await expect(reviews).toHaveText(ordered.slice(0, 48).map(title));
+	await reviews.last().scrollIntoViewIfNeeded();
+	await expect(reviews).toHaveText(ordered.map(title));
+
+	const apiResponse = await request.get(`/api/v1/reviews?search=${search}&sort=updated`);
+	expect(apiResponse.status()).toBe(200);
+	const { reviews: apiReviews } = await apiResponse.json();
+	expect(apiReviews.map((review: { slug: string }) => review.slug)).toEqual(ordered.map(slug));
+
+	await page.getByRole('button', { name: 'Filter', exact: true }).click();
+	await page.getByRole('button', { name: 'Quiz', exact: true }).click();
+	await expect(sort).toHaveValue('updated');
+	await expect(reviews).toHaveText(
+		ordered
+			.filter((number) => number % 2)
+			.slice(0, 24)
+			.map(title)
+	);
+});
+
+test('shares exact review ordering and public visibility across the web and API sorts', async ({
+	request
+}) => {
+	const term = `sorteringsordning-${runId}`;
+	const template = await bars.findOne(
+		{ slug: legacySlug },
+		{ projection: { updatedAt: 0, publicationStatus: 0 } }
+	);
+	if (!template) throw new Error('Missing legacy review fixture');
+	const rows = [
+		{ createdAt: new Date('2020-01-01'), rating: 3 },
+		{ createdAt: new Date('2020-01-02'), rating: 0, updatedAt: new Date('2020-01-05') },
+		{ createdAt: new Date('2020-01-02'), rating: 3, updatedAt: new Date('2020-01-04') },
+		{ createdAt: new Date('2020-01-03'), rating: 3, updatedAt: new Date('2020-01-04') },
+		{
+			createdAt: new Date('2020-01-06'),
+			updatedAt: new Date('2020-01-06'),
+			rating: 3,
+			publicationStatus: 'draft'
+		}
+	].map((row, index) => ({
+		...template,
+		...(index === 0 ? {} : { publicationStatus: 'published' }),
+		...row,
+		_id: new ObjectId(),
+		slug: `${term}-${index}`,
+		title: `${term} ${index}`
+	}));
+	await bars.insertMany(rows);
+	try {
+		for (const [sort, order] of [
+			['latest', [3, 2, 1, 0]],
+			['oldest', [0, 1, 2, 3]],
+			['score', [3, 2, 0, 1]],
+			['updated', [1, 3, 2, 0]]
+		] as const) {
+			const query = `?search=${term}&sort=${sort}`;
+			const [web, api] = await Promise.all([
+				request.get(`/recensioner/data${query}`),
+				request.get(`/api/v1/reviews${query}`)
+			]);
+			expect(web.status()).toBe(200);
+			expect(api.status()).toBe(200);
+			const expected = order.map((index) => rows[index].slug);
+			expect(
+				(await web.json()).bars.map((bar: { slug: string }) => bar.slug),
+				sort
+			).toEqual(expected);
+			expect(
+				(await api.json()).reviews.map((bar: { slug: string }) => bar.slug),
+				sort
+			).toEqual(expected);
+		}
+	} finally {
+		await bars.deleteMany({ _id: { $in: rows.map((row) => row._id) } });
+	}
+});
+
+test('promotes an older review after saving an edit in the browser', async ({ page }) => {
+	const term = `sortering-efter-redigering-${runId}`;
+	const template = await bars.findOne({ slug: shortSlug });
+	if (!template) throw new Error('Missing published review fixture');
+	const rows = ['2020-01-01', '2020-01-02'].map((date, index) => ({
+		...template,
+		_id: new ObjectId(),
+		slug: `${term}-${index}`,
+		title: `${term} ${index}`,
+		createdAt: new Date(date),
+		updatedAt: new Date(date)
+	}));
+	const [older, newer] = rows;
+	await bars.insertMany(rows);
+	try {
+		await isolatedQuota(loginRateLimits, () => login(page, publisherUsername, publisherPassword));
+		const homepage = `/?search=${term}&sort=updated`;
+		const cards = page.locator('main a h2');
+		await page.goto(homepage);
+		await expect(cards).toHaveText([newer.title, older.title]);
+		await page
+			.getByRole('link')
+			.filter({ has: page.getByRole('heading', { name: older.title }) })
+			.click();
+		await page.getByRole('link', { name: 'Redigera recension' }).click();
+		const description = 'Den här recensionen har fått en ny beskrivning.';
+		await page.getByLabel('Din recension').fill(description);
+		await page.getByRole('button', { name: 'Uppdatera recension' }).click();
+		await expect(page).toHaveURL(`/${older.slug}`);
+		await expect(page.getByText(description, { exact: true })).toBeVisible();
+		await page.goto(homepage);
+		await expect(page.getByLabel('Sortera')).toHaveValue('updated');
+		await expect(cards).toHaveText([older.title, newer.title]);
+	} finally {
+		await bars.deleteMany({ _id: { $in: rows.map((row) => row._id) } });
+	}
 });
 
 test('nearest ordering includes the closest review outside the initial batch without transmitting visitor coordinates', async ({
@@ -288,6 +426,7 @@ test('keeps draft batches session-protected and out of the sitemap for signed-in
 	const { token } = await login.json();
 	try {
 		const path = `/recensioner/data?ids=${ids[60].toHexString()}`;
+		const updatedPath = `/recensioner/data?search=${search}&sort=updated`;
 		const deniedHeaders: Record<string, string>[] = [
 			{},
 			{ cookie: 'auth_session=invalid' },
@@ -295,6 +434,9 @@ test('keeps draft batches session-protected and out of the sitemap for signed-in
 		];
 		for (const headers of deniedHeaders) {
 			expect((await (await request.get(path, { headers })).json()).bars).toEqual([]);
+			const sorted = await request.get(updatedPath, { headers });
+			expect(sorted.headers()['cache-control']).toBe('private, no-store');
+			expect((await sorted.json()).bars[0].slug).toBe(slug(2));
 			for (const number of [60, 61, 62, 63]) {
 				const alias = slug(number).replace('seo-', 'seo--');
 				const response = await request.get(`/${alias}`, { headers, maxRedirects: 0 });
@@ -304,6 +446,16 @@ test('keeps draft batches session-protected and out of the sitemap for signed-in
 			}
 		}
 		const headers = { cookie: `auth_session=${token}` };
+		const updated = await (await request.get(updatedPath, { headers })).json();
+		expect(updated.bars.map((bar: { slug: string }) => bar.slug)).toContain(slug(60));
+		expect(updated.bars.map((bar: { slug: string }) => bar.slug)).not.toContain(slug(62));
+		const api = await request.get(`/api/v1/reviews?search=${search}&sort=updated`, {
+			headers: { authorization: `Bearer ${token}` }
+		});
+		expect(api.headers()['cache-control']).toBe('private, no-store');
+		const apiSlugs = (await api.json()).reviews.map((review: { slug: string }) => review.slug);
+		expect(apiSlugs).toContain(slug(60));
+		expect(apiSlugs).not.toContain(slug(62));
 		const alias = slug(60).replace('seo-', 'seo--');
 		const redirect = await request.get(`/${alias}`, { headers, maxRedirects: 0 });
 		expect(redirect.status()).toBe(308);

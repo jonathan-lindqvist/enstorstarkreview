@@ -1,6 +1,16 @@
-import type { Filter } from 'mongodb';
+import type { Filter, Sort } from 'mongodb';
 import type { BarReview } from '$lib/types/bar-review';
+import type { ReviewSort } from '$lib/utils/review-sort';
 export { MAX_REVIEW_SEARCH_LENGTH, sanitizeReviewSearch } from '$lib/utils/review-search';
+
+const LATEST_REVIEW_SORT = { createdAt: -1, _id: -1 } as const;
+
+export const REVIEW_SORT_ORDERS = {
+	latest: LATEST_REVIEW_SORT,
+	oldest: { createdAt: 1, _id: 1 },
+	score: { rating: -1, ...LATEST_REVIEW_SORT },
+	updated: { updatedAt: -1, ...LATEST_REVIEW_SORT }
+} satisfies Record<ReviewSort, Sort>;
 
 const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

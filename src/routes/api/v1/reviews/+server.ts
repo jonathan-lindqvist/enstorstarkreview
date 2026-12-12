@@ -13,9 +13,13 @@ import { logAuditEvent } from '$lib/server/audit';
 import { getRequestIp } from '$lib/server/request';
 import { findActiveReviewById, listVisibleReviews } from '$lib/server/reviews/queries';
 import { createDraftReview } from '$lib/server/reviews/create';
-import { buildReviewSearchFilter, sanitizeReviewSearch } from '$lib/server/reviews/listing';
+import {
+	buildReviewSearchFilter,
+	REVIEW_SORT_ORDERS,
+	sanitizeReviewSearch
+} from '$lib/server/reviews/listing';
 import { createReviewDependencies } from '$lib/server/reviews/production';
-import { normalizeReviewSort, sortReviews } from '$lib/utils/review-sort';
+import { normalizeReviewSort } from '$lib/utils/review-sort';
 
 export const GET = apiHandler(async (event) => {
 	const search = sanitizeReviewSearch(event.url.searchParams.get('search'));
@@ -23,15 +27,11 @@ export const GET = apiHandler(async (event) => {
 
 	const reviews = await listVisibleReviews(
 		buildReviewSearchFilter(search),
-		Boolean(event.locals.user)
+		Boolean(event.locals.user),
+		{ sort: REVIEW_SORT_ORDERS[sort] }
 	);
-	const sorted = sortReviews(reviews, sort, (review) => ({
-		id: review._id.toString(),
-		createdAt: review.createdAt,
-		rating: review.rating
-	}));
 
-	const body: ApiSchemas['ReviewList'] = { reviews: sorted.map(toApiReview) };
+	const body: ApiSchemas['ReviewList'] = { reviews: reviews.map(toApiReview) };
 	return cachedJsonResponse(event, body);
 });
 

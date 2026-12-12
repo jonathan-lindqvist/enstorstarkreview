@@ -269,6 +269,7 @@ export interface paths {
          * List reviews.
          * @description Anonymous clients get only published reviews. Authenticated clients also get drafts.
          *     The search matches the title, location, description, beer brand and authors.
+         *     Use `sort=updated` to see the most recently updated reviews first.
          */
         get: operations["listReviews"];
         put?: never;
@@ -813,7 +814,7 @@ export interface components {
          * @default latest
          * @enum {string}
          */
-        ReviewSort: "latest" | "oldest" | "score";
+        ReviewSort: "latest" | "updated" | "oldest" | "score";
         /** @description Statistics for public active reviews. Price and value averages, sample counts, rankings and brand aggregates exclude happy hour prices. Review counts and ratings include happy hour reviews; happy hour findings are counted separately. Estimated reviewer spending includes happy hour prices. */
         ReviewStatistics: {
             averageBeerPrice: number | null;

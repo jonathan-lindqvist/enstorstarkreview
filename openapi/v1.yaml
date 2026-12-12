@@ -155,6 +155,7 @@ paths:
       description: |
         Anonymous clients get only published reviews. Authenticated clients also get drafts.
         The search matches the title, location, description, beer brand and authors.
+        Use `sort=updated` to see the most recently updated reviews first.
       parameters:
         - name: search
           in: query
@@ -1341,7 +1342,7 @@ components:
 
     ReviewSort:
       type: string
-      enum: [latest, oldest, score]
+      enum: [latest, updated, oldest, score]
       default: latest
 
     PublicationStatus:
