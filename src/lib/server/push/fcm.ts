@@ -97,7 +97,8 @@ export const createFcmSender = (config: FcmSenderConfig): PushSender => {
 				grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
 				assertion: `${signedPart}.${signature}`
 			}).toString(),
-			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+			redirect: 'error'
 		});
 		if (!response.ok) {
 			throw new Error(`FCM access token request failed with ${response.status}`);
@@ -136,7 +137,8 @@ export const createFcmSender = (config: FcmSenderConfig): PushSender => {
 						method: 'POST',
 						headers: { authorization, 'content-type': 'application/json' },
 						body: buildMessage(device.token, notification),
-						signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+						signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+						redirect: 'error'
 					});
 				} catch (error) {
 					console.error('FCM request failed:', error);

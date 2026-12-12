@@ -1,5 +1,5 @@
 import { mkdirSync, unlinkSync, writeFileSync } from 'fs';
-import { isAbsolute, join, resolve } from 'path';
+import { extname, isAbsolute, join, resolve } from 'path';
 import { ObjectId } from 'mongodb';
 import {
 	ALLOWED_REVIEW_IMAGE_MIME_TYPES,
@@ -169,6 +169,9 @@ export const uploadReviewImage = async (
 
 	if (!matchesImageSignature(bytes, image.type)) {
 		return { ok: false, problem: imageProblem('Bildens innehåll matchar inte filtypen') };
+	}
+	if (getReviewImageMimeType(extname(image.name)) !== image.type) {
+		return { ok: false, problem: imageProblem('Filändelsen matchar inte bildtypen') };
 	}
 
 	let sanitized: Awaited<ReturnType<typeof sanitizeReviewImage>>;

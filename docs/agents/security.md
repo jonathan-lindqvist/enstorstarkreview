@@ -58,6 +58,13 @@ The upsert binds the normalized key preview as literal text because aggregation 
 Login (`/login`) hashes even for unknown usernames to avoid timing leaks; credential verification lives in `server/login/credentials.ts`.
 Login and `scripts/create-user.js` share `server/login/policy.js`; the Docker runtime copies this dependency-free ESM module for the standalone script.
 
+## Outbound provider redirects
+
+Nominatim, Photon, Discord, and both FCM requests reject redirects and use their existing transport failure paths (`v5.0.0-15.3.2`).
+Use the direct provider endpoint for each configured URL.
+After rollout, verify direct success from redacted results of normal traffic.
+Use mocked providers for automated tests and keep webhook URLs, assertions, access tokens, and device tokens out of verification records.
+
 ## Reviewer session policy
 
 Web cookie and native bearer sessions expire at the earlier of 14 days of inactivity and 30 days since successful password authentication.
@@ -109,7 +116,11 @@ Verify deployed anonymous headers and controlled-account renewal before declarin
 
 ## Images
 
-`src/lib/server/review-images.ts` accepts JPEG/PNG/WebP, verifying both MIME type and magic-byte signature, then re-encodes through `sharp` (strips EXIF, auto-rotates) and writes an `<ObjectId>.<ext>` file.
+`src/lib/server/review-images.ts` checks the claimed MIME type and magic-byte signature before matching the final filename extension case-insensitively (`v5.0.0-5.2.2`).
+Use `.jpg` or `.jpeg` for JPEG, `.png` for PNG, and `.webp` for WebP.
+The API constructs a matching filename from the submitted MIME type before calling the shared workflow.
+Missing, unsupported, or mismatched extensions return a form error at `/image` before re-encoding or writing the file.
+Accepted uploads are re-encoded through `sharp` (strips EXIF, auto-rotates) and stored as an `<ObjectId>.<ext>` file.
 Storage dir resolves to `REVIEW_IMAGE_DIR`, else `/app/uploads/images` in production, else `uploads/images` in dev (gitignored).
 The encoder's rotated output supplies trusted photo dimensions; shared writes save them with the new filename and never accept client-supplied dimensions.
 Development uploads must stay outside `static`, or Vite can bypass route authorization.

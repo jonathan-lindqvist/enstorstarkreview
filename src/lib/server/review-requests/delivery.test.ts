@@ -80,6 +80,21 @@ describe('review request delivery', () => {
 		expect(fetchImplementation).toHaveBeenCalledTimes(1);
 	});
 
+	it('rejects a webhook redirect without delivering to the destination', async () => {
+		const webhookUrl = 'https://discord.example/webhook';
+		const redirectDestination = vi.fn(() => new Response(null, { status: 204 }));
+		const fetchImplementation = vi.fn<typeof fetch>(async (_url, init) => {
+			if (init?.redirect === 'error') throw new TypeError('Redirect refused');
+			return redirectDestination();
+		});
+
+		await expect(
+			deliverReviewRequest(submission, { webhookUrl, fetchImplementation })
+		).rejects.toThrow(new ReviewRequestDeliveryError('Discord webhook request failed'));
+		expect(fetchImplementation).toHaveBeenCalledTimes(1);
+		expect(redirectDestination).not.toHaveBeenCalled();
+	});
+
 	it('aborts delivery after the configured timeout', async () => {
 		vi.useFakeTimers();
 		const fetchImplementation = vi.fn(

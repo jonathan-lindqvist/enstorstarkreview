@@ -568,6 +568,26 @@ describe('gradual public geocoding', () => {
 		);
 	});
 
+	it('rejects a Nominatim redirect without geocoding through the destination or fallback', async () => {
+		mocks.barRows.mockResolvedValueOnce([tallinnReview]);
+		const redirectDestination = vi.fn(() => Response.json([tallinnResult]));
+		const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
+			if (init?.redirect === 'error') throw new TypeError('Redirect refused');
+			return redirectDestination();
+		});
+		vi.stubGlobal('fetch', fetchMock);
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const { resolveOnePublicReviewMapMarker } = await loadModule();
+
+		await expect(resolveOnePublicReviewMapMarker()).resolves.toBeNull();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(redirectDestination).not.toHaveBeenCalled();
+		expect(mocks.geocodesUpdateOne).toHaveBeenLastCalledWith(
+			expect.objectContaining({ addressKey: normalizeMapAddress(tallinnReview.location) }),
+			expect.objectContaining({ $set: expect.objectContaining({ status: 'failed' }) })
+		);
+	});
+
 	it('does not start a second geocoding request while one is in flight', async () => {
 		let resolveFetch: (value: Response) => void;
 		const fetchMock = vi.fn(() => new Promise<Response>((resolve) => (resolveFetch = resolve)));

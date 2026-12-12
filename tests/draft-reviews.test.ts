@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 import {
 	chooseBeerBrand,
 	expectAnonymousNotFound,
@@ -144,7 +145,11 @@ test.describe.serial('publication', () => {
 		await creatorPage.getByRole('checkbox', { name: 'Karaoke', exact: true }).check();
 		await creatorPage.getByLabel('Ange vilken öl').fill(customBeerBrand);
 		await creatorPage.getByLabel('Pris för en stor stark').fill('1');
-		await creatorPage.locator('#image').setInputFiles(fixtureImagePath);
+		await creatorPage.locator('#image').setInputFiles({
+			name: 'photo.jpg',
+			mimeType: 'image/png',
+			buffer: await readFile(fixtureImagePath)
+		});
 		await creatorPage
 			.getByLabel('Din recension')
 			.fill('En fullständig recension som börjar privat.');
@@ -166,6 +171,19 @@ test.describe.serial('publication', () => {
 		await creatorPage.getByLabel('Adress').fill('Utkastgatan 1');
 		await expect(creatorPage.getByLabel('Barens namn')).toHaveValue(draftTitle);
 		await expect(creatorPage.getByLabel('Adress')).toHaveValue('Utkastgatan 1');
+		const invalidUpload = creatorPage.waitForResponse(
+			(response) =>
+				response.request().method() === 'POST' &&
+				new URL(response.url()).pathname === '/admin/reviews/create'
+		);
+		await creatorPage.getByRole('button', { name: 'Spara utkast' }).click();
+		expect((await invalidUpload).status()).toBe(400);
+		await expect(
+			creatorPage.locator('#image-picker-section').getByText('Filändelsen matchar inte bildtypen')
+		).toBeVisible();
+		expect(await bars.findOne({ slug: draftSlug })).toBeNull();
+
+		await creatorPage.locator('#image').setInputFiles(fixtureImagePath);
 		await creatorPage.getByRole('button', { name: 'Spara utkast' }).click();
 		await creatorPage.waitForURL(`**/${draftSlug}`);
 

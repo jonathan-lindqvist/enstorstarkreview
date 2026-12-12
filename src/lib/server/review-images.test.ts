@@ -11,7 +11,7 @@ import { join } from 'path';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import sharp from 'sharp';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const createImageWithExif = async (mimeType: string): Promise<Buffer> => {
 	const image = sharp({
@@ -252,4 +252,56 @@ describe('images', () => {
 			}
 		);
 	}
+});
+
+describe('upload filename extensions', () => {
+	let directory: string;
+
+	beforeEach(async () => {
+		directory = await mkdtemp(join(tmpdir(), 'review-image-extension-'));
+		vi.stubEnv('REVIEW_IMAGE_DIR', directory);
+	});
+
+	afterEach(async () => {
+		vi.unstubAllEnvs();
+		await rm(directory, { recursive: true, force: true });
+	});
+
+	it.each([
+		['photo.jpg', 'image/jpeg'],
+		['photo.jpeg', 'image/jpeg'],
+		['photo.JPEG', 'image/jpeg'],
+		['photo.png', 'image/png'],
+		['photo.webp', 'image/webp']
+	])('accepts %s with matching contents', async (name, type) => {
+		const bytes = await createImageWithExif(type);
+		const result = await uploadReviewImage(new File([bytes], name, { type }), {
+			required: true,
+			writeFailureMessage: 'Kunde inte ladda upp bilden'
+		});
+
+		expect(result).toMatchObject({ ok: true, upload: { dimensions: { width: 2, height: 2 } } });
+		expect(await readdir(directory)).toEqual([
+			expect.stringMatching(/^[\da-f]{24}\.(jpg|png|webp)$/)
+		]);
+	});
+
+	it.each(['photo.png', 'photo.gif', 'photo', 'jpg', 'photo.jpg.png'])(
+		'rejects JPEG content named %s without writing a file',
+		async (name) => {
+			const type = 'image/jpeg';
+			const bytes = await createImageWithExif(type);
+
+			await expect(
+				uploadReviewImage(new File([bytes], name, { type }), {
+					required: false,
+					writeFailureMessage: 'Kunde inte uppdatera recensionen'
+				})
+			).resolves.toEqual({
+				ok: false,
+				problem: { status: 400, pointer: '/image', message: 'Filändelsen matchar inte bildtypen' }
+			});
+			expect(await readdir(directory)).toEqual([]);
+		}
+	);
 });

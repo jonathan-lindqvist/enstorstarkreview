@@ -48,7 +48,8 @@ export const createNominatimClient = ({
 				accept: 'application/json',
 				'user-agent': NOMINATIM_USER_AGENT
 			},
-			signal: AbortSignal.timeout(10_000)
+			signal: AbortSignal.timeout(10_000),
+			redirect: 'error'
 		});
 		if (!response.ok) throw new Error(`Nominatim returned ${response.status}`);
 
