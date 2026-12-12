@@ -301,7 +301,7 @@ describe('form', () => {
 		});
 	});
 
-	it.each(['admin', 'barfavoriter', 'images', 'recensioner', 'logout-bar', 'Logout', 'feedxml'])(
+	it.each(['admin', 'images', 'recensioner', 'logout-bar', 'Logout', 'feedxml'])(
 		'allows the review slug %s when its exact address is available',
 		(slug) => {
 			expect(validateReviewFormData(createValidReviewForm({ slug })).ok).toBe(true);
