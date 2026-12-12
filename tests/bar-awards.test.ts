@@ -75,6 +75,52 @@ test.afterAll(async () => {
 	if (token) await sessions.deleteOne({ _id: token });
 });
 
+test('visitors see all award categories and can open the awarded reviews', async ({
+	page,
+	context,
+	baseURL,
+	request
+}) => {
+	for (const key of keys.slice(0, 3)) {
+		expect((await assign(request, key, ids[29].toHexString(), 0)).status()).toBe(204);
+	}
+	await context.addCookies([{ name: 'analytics_consent', value: 'denied', url: baseURL! }]);
+	await page.setViewportSize({ width: 1152, height: 900 });
+	await page.goto('/');
+	const awardsLink = page.getByRole('link', { name: 'Utmärkelser', exact: true });
+	await expect(awardsLink).toHaveAttribute('href', '/utmarkelser');
+	await awardsLink.click();
+	await expect(page).toHaveURL('/utmarkelser');
+	await expect(page.getByRole('heading', { name: 'Utmärkelser', level: 1 })).toBeVisible();
+	await expect(page).toHaveTitle(/^Utmärkelser \|/);
+	await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+		'href',
+		'https://enstorstark.se/utmarkelser'
+	);
+	const sitemap = await request.get('/sitemap.xml');
+	expect(await sitemap.text()).toContain('<loc>https://enstorstark.se/utmarkelser</loc>');
+	await expect(page.locator('#bast-pris')).toContainText('En stor stark som är ovanligt billig.');
+	await expect(page.locator('#bast-vibe')).toContainText(
+		'Stämningen som får oss att vilja stanna en öl till.'
+	);
+	await expect(page.getByRole('heading', { name: 'Utdelade utmärkelser' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Öppna kategorier' })).toBeVisible();
+	await expect(page.locator('main')).not.toContainText(/vinnare/i);
+	await expect(page.getByRole('heading', { level: 3 })).toHaveCount(11);
+	await expect(page.locator('#bast-vibe')).toContainText('Bäst vibe');
+	await expect(page.getByRole('link', { name: title(29) })).toHaveCount(3);
+	await expect(page.getByRole('link', { name: 'Välj bar för' })).toHaveCount(0);
+	const winnerCard = page.locator('#bast-sunkhak').getByRole('link', { name: title(29) });
+	const locationCard = page.locator('#bast-lage').getByRole('link', { name: title(29) });
+	expect((await winnerCard.boundingBox())!.y).toBeCloseTo((await locationCard.boundingBox())!.y, 0);
+	await expect(winnerCard.locator('img')).toHaveAttribute('src', /\/images\/.+\?preview=/);
+	await page
+		.locator('#bast-sunkhak')
+		.getByRole('link', { name: title(29) })
+		.click();
+	await expect(page).toHaveURL(new RegExp(`/${slug(29)}$`));
+});
+
 test('award API writes enforce credentials, public visibility, body limits and atomic versions', async ({
 	request
 }) => {

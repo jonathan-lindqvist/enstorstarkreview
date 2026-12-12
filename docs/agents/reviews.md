@@ -61,7 +61,9 @@ Run this read-only query against the target database before the logout rollout.
 ```js
 db.bars.find(
 	{
-		slug: { $in: ['about', 'api', 'installningar', 'karta', 'login', 'logout', 'statistik'] },
+		slug: {
+			$in: ['about', 'api', 'installningar', 'karta', 'login', 'logout', 'statistik', 'utmarkelser']
+		},
 		deletedAt: { $exists: false }
 	},
 	{ _id: 0, slug: 1 }
@@ -70,6 +72,7 @@ db.bars.find(
 
 Report any results and pause rollout if `logout` is present.
 Rename an existing review at a reserved address through the [review edit API](../api.md#shared-writes-and-version-checks).
+Before rolling out Utmärkelser, resolve any active review at `utmarkelser`.
 
 ## Beer brand picker
 
@@ -129,6 +132,12 @@ Saving a changed address clears a stale position.
 See [Map data and geocoding](map.md#map-data-and-geocoding) for how publication prepares the marker.
 
 ## Bar awards
+
+`/utmarkelser` lists the fixed award categories from `lib/bar-awards.ts`.
+An award has one current winner chosen by any signed-in reviewer, and a published review can hold several titles across the catalog.
+Empty categories remain visible.
+Every category displays a short description of what the award recognises.
+Utmärkelser shows winners as photo cards that link to the public review and keep its saved photo crop.
 
 `server/bar-awards.ts` stores each assignment in `bar_awards` under the category key, with the review ID and a version.
 The first write claims the category's unique MongoDB ID, and later writes compare the expected version atomically.

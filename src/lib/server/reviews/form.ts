@@ -32,7 +32,8 @@ const RESERVED_REVIEW_SLUGS = new Set([
 	'karta',
 	'login',
 	'logout',
-	'statistik'
+	'statistik',
+	'utmarkelser'
 ]);
 
 const formNumber = (value: FormDataEntryValue | null): number => {
