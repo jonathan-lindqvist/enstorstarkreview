@@ -83,6 +83,9 @@ test('the release step passes the build number override and nothing else', () =>
 });
 
 test('iOS releases with the Xcode pinned in mobile/ios/.xcode-version', () => {
+	const pinned = readFileSync(new URL('../../mobile/ios/.xcode-version', import.meta.url), 'utf8');
+	// App Store Connect requires the iOS 27 SDK from April 2027, and only xcode-27 has Xcode 27.
+	assert.equal(workflow.jobs.ios['runs-on'], `xcode-${pinned.split('.')[0]}`);
 	const select = workflow.jobs.ios.steps.find((step) => step.run?.includes('xcode-select'));
 	assert.match(
 		select.run,
@@ -144,5 +147,6 @@ test('Android releases get the Firebase settings, so Play builds have notificati
 test('iOS signs in the cloud with the App Store Connect key', () => {
 	const { env } = releaseStep(workflow.jobs.ios);
 	assert.ok(env.ASC_KEY_ID && env.ASC_ISSUER_ID);
-	assert.match(workflow.jobs.ios['runs-on'], /^macos-/);
+	// xcode-* images are macOS images with one major Xcode.
+	assert.match(workflow.jobs.ios['runs-on'], /^(macos|xcode)-/);
 });
