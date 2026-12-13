@@ -492,6 +492,86 @@ class ChangedTests(TempRepositoryTest):
         self.repo.commit("documentation only")
         self.assertEqual(self.changed(), {"ios": False, "android": False})
 
+    def test_tests_and_tooling_inside_the_app_folders_do_not_count(self):
+        self.released("ios")
+        self.released("android")
+        self.repo.write("mobile/ios/Tests/EnStorStarkModelTests/FormattingTests.swift", "test")
+        self.repo.write("mobile/ios/Tests/EnStorStarkModelTests/Fixtures/statistics.json", "{}")
+        self.repo.write("mobile/ios/scripts/android-icon.mjs", "icon generator")
+        self.repo.write("mobile/android/app/src/test/kotlin/FormattingTest.kt", "test")
+        self.repo.write("mobile/android/app/src/test/screenshots/About.png", "png")
+        self.repo.commit("tests and tooling only")
+        self.assertEqual(self.changed(), {"ios": False, "android": False})
+
+    CONTRACT = """openapi: 3.1.0
+info:
+  title: API
+  description: |
+    The first text.
+    More of it.
+
+    A last paragraph.
+paths:
+  /reviews:
+    get:
+      summary: List reviews.
+      description: >-
+        Folded text
+        over lines.
+      responses:
+        '200':
+          description: The reviews.
+components:
+  schemas:
+    Review:
+      type: object
+      description: A review.
+      properties:
+        title:
+          type: string
+          description: The bar's name.
+"""
+
+    def contract_changed(self, contract):
+        self.repo.write("openapi/v1.yaml", self.CONTRACT)
+        self.repo.commit("contract")
+        self.released("ios")
+        self.released("android")
+        self.repo.write("openapi/v1.yaml", contract)
+        self.repo.commit("contract change")
+        return self.changed()
+
+    def test_contract_wording_alone_does_not_count(self):
+        reworded = (
+            self.CONTRACT.replace("The first text.", "Reworded.")
+            .replace("    A last paragraph.\n", "")
+            .replace("List reviews.", "List all reviews.")
+            .replace("Folded text", "Other folded text")
+            .replace("description: The reviews.", "description: |\n            Many reviews.")
+            .replace("The bar's name.", "The name of the bar.")
+            .replace("      description: A review.\n", "")
+        )
+        self.assertEqual(self.contract_changed(reworded), {"ios": False, "android": False})
+
+    def test_a_contract_change_beside_wording_still_counts(self):
+        changed = self.CONTRACT.replace("List reviews.", "Reviews.").replace(
+            "          type: string\n", "          type: [string, 'null']\n"
+        )
+        self.assertEqual(self.contract_changed(changed), {"ios": True, "android": True})
+
+    def test_a_property_named_description_or_summary_counts(self):
+        for name in ("description", "summary"):
+            with self.subTest(name=name):
+                self.setUp()
+                added = self.CONTRACT + f"        {name}:\n          type: string\n"
+                self.assertEqual(self.contract_changed(added), {"ios": True, "android": True})
+
+    def test_a_contract_added_since_the_release_counts(self):
+        self.released("ios")
+        self.repo.write("openapi/v1.yaml", self.CONTRACT)
+        self.repo.commit("first contract")
+        self.assertEqual(self.changed("ios"), {"ios": True})
+
     def test_a_code_change_beside_documentation_still_counts(self):
         self.released("ios")
         self.repo.write("mobile/ios/README.md", "ios docs")
