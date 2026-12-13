@@ -10,7 +10,8 @@ The goal is work that looks designed for this product, not assembled from the de
 
 - **What it is:** a small, friendly, slightly tongue-in-cheek review site for bars in and around Göteborg, judged by what a large lager costs and how the evening felt.
   Copy is Swedish.
-- **Surfaces:** warm cream background with soft blurred blobs, translucent white "glass" panels (`bg-white/70` plus `--color-glass-highlight` / `--color-glass-shadow`), amber as the beer accent, slate for text.
+- **Surfaces:** light mode uses a warm off-white canvas, a warm oat navigation bar, slate text and amber accents.
+  The Grafit dark theme uses a cool graphite canvas, lighter grey glass, off-white text and a Pilsner yellow accent for active choices.
   Light is the default; dark is opt-in and composed separately in `src/app.css`, not inverted.
 - **Type:** Archivo (`font-serif` utility, headings and display) and IBM Plex Sans (`font-sans`, body and UI).
   Don't add a third family without a role only it can fill.
@@ -27,10 +28,11 @@ The goal is work that looks designed for this product, not assembled from the de
 - **Review cards:** the entire card is a square photo with light foreground in both themes.
   Keep the dark gradient behind the bottom information area so the upper photo stays clear.
   Status and distance sit at the top; name, address, beer, price and activity tags sit at the bottom.
-  Published winners show up to two amber award labels in the top-left corner, with `+N` and accessible names for additional awards.
+  Published winners show up to two award labels in the top-left corner, with `+N` and accessible names for additional awards.
   Names take at most two lines, streets and beer brands one.
   An unknown beer brand reads "Stor stark" on the card; the detail page leaves it out.
   Show two activity tags and `+N` for the rest.
+  Place optional tags above the name and the happy hour note beside the price so the beer and price stay anchored to the bottom.
   Descriptions belong on the full review page, including when a card is shown in the wizard preview.
 - **Detail rating:** place the mug inside the photo's top-right corner, inset 12px: 64px on phones and 80px from `sm` upward.
   Zero adds no visible badge or space to the text column.
@@ -120,8 +122,11 @@ Surface habits:
 - Colours are roles, not a bag of swatches: canvas, raised surface, primary/secondary text, action, focus, selection, borders, and success/warning/error/info.
 - Use palette utilities and `var(--color-*)` only; never hard-code colours (see [Theming implementation](#theming-implementation)).
   A new palette family needs a dark mapping in `app.css`.
-- Amber is the accent: primary actions, selection, state, and the beer-specific moments.
-  Don't scatter it as decoration or put saturated accents on inactive states.
+- Use amber in light mode.
+  In Grafit, reserve Pilsner yellow for the current navigation link, selected controls and rating points.
+  Keep primary actions, prices and award labels neutral in Grafit.
+  Keep the logo, illustrated mugs and semantic status colours distinct.
+  Don't scatter the accent as decoration or put saturated accents on inactive states.
 - Gray text on a coloured surface looks washed out.
   Derive secondary text from that surface's hue instead (e.g. `text-amber-900/80` on amber).
 - Contrast: body text ≥ 4.5:1, large text ≥ 3:1, icons, controls, and focus rings ≥ 3:1.
@@ -139,11 +144,21 @@ Surface habits:
 - Reuse the same component vocabulary across pages: one button shape per role, one form-control style, one icon style.
   If "save" looks different in two places, one is wrong.
 - Main navigation pages put their heading and introduction directly on the canvas, above any content panels.
-  FAQ and settings retain their reading/control panels below the heading.
-- Statistics panels share a 24px gap, 24px padding on phones and 32px from `sm` upward.
-  The Göteborg, Sverige and Världen links form one segmented control below the introduction, with amber for the selected region.
+  The navigation and pages share an 84rem frame.
+  The home grid grows from one column to two at `sm`, three at `lg` and four at `xl`.
+  FAQ groups questions in two independent columns from `lg` and stacks them in reading order on smaller screens.
+  Use `page-title` for all visible page titles and align the map heading with the navigation logo.
+  Leave inactive navigation links transparent until hover and mark the current page with a honey-coloured background.
+  Keep navigation icons visible whenever the desktop links fit and give the settings gear an accessible name.
+  The phone menu lists settings as a labelled row like the other links, while the desktop header shows only the gear.
+  Reserve the subtle `summary-panel` surface for the rating breakdown and statistics overview.
+  Use space and fine dividers to separate sections on reading pages and forms.
+  Settings open in a shared modal dialog with a fixed heading and close button above the scrollable controls.
+  Settings and the phone menu share a dark backdrop and a 200 ms scale and fade transition that respects reduced motion.
+- Statistics sections share the page edges and a 24px gap.
+  The Göteborg, Sverige and Världen links form one segmented control below the introduction, with the theme accent for the selected region.
   Keep the control above the results and available in the empty state.
-  Keep tables inside that frame; do not reclaim space with negative panel margins.
+  Align tables with the section headings.
   The beer-brand table has three sortable columns (brand, price and kr/cl) that fit on phones without horizontal scrolling.
   Use proportional columns and allow headings to wrap when text is enlarged.
   Long brand names wrap while prices and value sample counts stay readable; units may wrap when needed.
@@ -163,7 +178,8 @@ Surface habits:
 - Timing: 100–150 ms for feedback, 150–300 ms for state changes, 300–500 ms for overlays/layout.
   Exits are faster than entrances.
   Ease out (`cubic-bezier(0.16, 1, 0.3, 1)`); no bounce or elastic.
-- Content is visible by default; animation never hides it if scripts fail.
+- Crossfade pages on client-side path changes with a slight upward entrance, keeping navigation stationary.
+  Skip the transition on initial loads, filter changes and when reduced motion is enabled.
 - Animate transform and opacity, not layout properties.
   Every animation has a `prefers-reduced-motion` path that removes movement but keeps meaningful feedback.
 
@@ -185,7 +201,7 @@ Keep hierarchy, some colour, and personality: quiet is not grey, flat, or unifor
 ## Theming implementation
 
 Light/dark mode is driven entirely by CSS variables in `src/app.css`.
-Light is always the default; dark mode is opt-in through the light/dark choices on `/installningar` (never the OS preference) and is remembered in the `theme` cookie.
+Light is always the default; dark mode is opt-in through the light/dark choices in the settings dialog (never the OS preference) and is remembered in the `theme` cookie.
 `hooks.server.ts` renders `<html data-theme="light|dark">` from that cookie (parsed by `src/lib/theme.ts`, which also owns theme updates and theme-change events) so the first paint never flashes.
 `color-scheme` selects the branch of each `light-dark()` palette override in `@theme static`.
 Keep using ordinary palette utilities (`bg-white/70`, `text-slate-600`, `bg-amber-100 text-amber-950`); `white` is the glass surface colour and the used palette families are remapped for dark mode.

@@ -23,32 +23,77 @@ test('links to the soda review parody only from FAQ content', async ({ page }) =
 	await expect(page.getByRole('link', { name: 'En stor läsk', exact: true })).toHaveCount(0);
 });
 
-test('FAQ and settings headings sit above their content panels', async ({ page }, testInfo) => {
-	for (const [path, title, content] of [
-		['/about', 'Vanliga frågor', 'Hur recenserar ni?'],
-		['/installningar', 'Inställningar', 'Platsåtkomst']
-	]) {
-		await page.goto(path);
-		if (path === '/about') {
-			await page.getByRole('button', { name: 'Avböj', exact: true }).click();
+test('navigation keeps its icons and aligns page titles at compact desktop widths', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1024, height: 820 });
+	await page.route('https://tiles.openfreemap.org/styles/*', (route) =>
+		route.fulfill({ json: { version: 8, sources: {}, layers: [] } })
+	);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Avböj', exact: true }).click();
+	const nav = page.getByRole('navigation', { name: 'Huvudmeny' });
+	const gear = nav.getByRole('button', { name: 'Inställningar' });
+	await expect(gear.locator('svg')).toBeVisible();
+	await expect(gear).toHaveText('');
+	expect(await gear.evaluate((el) => el.clientWidth <= el.clientHeight)).toBe(true);
+	const title = page.getByRole('heading', { level: 1 });
+	const size = await title.evaluate((el) => getComputedStyle(el).fontSize);
+	const top = (await title.boundingBox())!.y;
+	const edge = (await nav.locator('img').boundingBox())!.x;
+	for (const name of ['Karta', 'Utmärkelser', 'Statistik', 'FAQ', 'Hem']) {
+		const link = nav.getByRole('link', { name, exact: true });
+		await expect(link.locator('svg')).toBeVisible();
+		await link.click();
+		await expect(link).toHaveAttribute('aria-current', 'page');
+		await expect(title).toHaveCSS('font-size', size);
+		const box = (await title.boundingBox())!;
+		expect(box.x).toBeCloseTo(edge);
+		expect(box.y).toBeCloseTo(top);
+	}
+});
+
+test('FAQ uses both columns on desktop and stacks them on phones', async ({ page }) => {
+	await page.goto('/about');
+	const first = page.getByRole('heading', { name: 'Hur recenserar ni?' });
+	const follow = page.getByRole('heading', { name: 'Hur följer jag nya recensioner?' });
+	for (const width of [1280, 375]) {
+		await page.setViewportSize({ width, height: 800 });
+		const start = (await first.boundingBox())!;
+		const other = (await follow.boundingBox())!;
+		if (width === 1280) {
+			expect(other.x).toBeGreaterThan(start.x + start.width);
+			expect(other.y).toBeCloseTo(start.y);
+		} else {
+			expect(other.x).toBeCloseTo(start.x);
+			expect(other.y).toBeGreaterThan(start.y);
 		}
-		const heading = page.getByRole('heading', { name: title, exact: true });
-		const panel = page.locator('.glass-panel').filter({
-			has: page.getByRole('heading', { name: content, exact: true })
-		});
-		const headingBounds = await heading.boundingBox();
-		const panelBounds = await panel.boundingBox();
-		expect(panelBounds!.y - headingBounds!.y - headingBounds!.height).toBeGreaterThanOrEqual(24);
-		await expect(page.getByRole('contentinfo')).toBeVisible();
-		for (const width of [375, 1280]) {
-			await page.setViewportSize({ width, height: 900 });
-			for (const theme of ['light', 'dark']) {
-				await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
-				await page.screenshot({
-					path: testInfo.outputPath(`${path.slice(1)}-${width}-${theme}.png`),
-					fullPage: true
-				});
-			}
+	}
+});
+
+test('FAQ questions align with the title without an enclosing panel', async ({
+	page
+}, testInfo) => {
+	const path = '/about';
+	const title = 'Vanliga frågor';
+	const content = 'Hur recenserar ni?';
+	await page.goto(path);
+	await page.getByRole('button', { name: 'Avböj', exact: true }).click();
+	const heading = page.getByRole('heading', { name: title, exact: true });
+	const panel = page.getByRole('heading', { name: content, exact: true });
+	const headingBounds = await heading.boundingBox();
+	const panelBounds = await panel.boundingBox();
+	expect(panelBounds!.x).toBeCloseTo(headingBounds!.x);
+	expect(panelBounds!.y - headingBounds!.y - headingBounds!.height).toBeGreaterThanOrEqual(24);
+	await expect(page.getByRole('contentinfo')).toBeVisible();
+	for (const width of [375, 1280]) {
+		await page.setViewportSize({ width, height: 900 });
+		for (const theme of ['light', 'dark']) {
+			await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+			await page.screenshot({
+				path: testInfo.outputPath(`${path.slice(1)}-${width}-${theme}.png`),
+				fullPage: true
+			});
 		}
 	}
 });
@@ -208,9 +253,7 @@ test('brand table headers stay separate with enlarged text on a phone', async ({
 	}
 });
 
-test('statistics panels share padding, edges, and gaps at every breakpoint', async ({
-	page
-}, testInfo) => {
+test('statistics sections share edges and gaps at every breakpoint', async ({ page }, testInfo) => {
 	await page.goto('/statistik');
 	await page.getByRole('button', { name: 'Avböj', exact: true }).click();
 	const names = ['Överblick', 'Billigast och dyrast', 'Öl för pengarna', 'Snittpris per ölmärke'];
@@ -233,14 +276,8 @@ test('statistics panels share padding, edges, and gaps at every breakpoint', asy
 			const bounds = [];
 			for (const name of names) {
 				const panel = page.getByRole('region', { name, exact: true });
-				const padding = await panel.evaluate((element) => {
-					const style = getComputedStyle(element);
-					return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft];
-				});
-				const inset = width < 640 ? '24px' : '32px';
-				expect(padding, `${name}, ${width}px`).toEqual(
-					name === 'Billigast och dyrast' ? ['16px', inset, '16px', inset] : Array(4).fill(inset)
-				);
+				const heading = page.getByRole('heading', { level: 1 });
+				expect((await panel.boundingBox())!.x).toBeCloseTo((await heading.boundingBox())!.x);
 				bounds.push((await panel.boundingBox())!);
 			}
 			const [overview, prices, value, brands] = bounds;

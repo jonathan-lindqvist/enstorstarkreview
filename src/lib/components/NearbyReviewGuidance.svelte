@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SettingsButton from '$lib/components/SettingsButton.svelte';
 	import { onDestroy, onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
@@ -102,9 +103,7 @@
 			{#if !savedPosition && locationDisabled}
 				<p class="field-help mt-2">
 					Platsåtkomst är avstängd. Ändra i
-					<a href={resolve('/installningar')} class="font-semibold underline underline-offset-4"
-						>Inställningar</a
-					>.
+					<SettingsButton />.
 				</p>
 			{/if}
 			{#if locationError}<p class="field-error mt-2">{locationError}</p>{/if}

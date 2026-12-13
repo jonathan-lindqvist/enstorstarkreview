@@ -10,7 +10,7 @@
 	import type { ReviewImageDimensions } from '$lib/types/review-image';
 
 	const CARD_IMAGE_SIZES =
-		'(min-width: 1152px) 350px, (min-width: 1024px) calc((100vw - 104px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)';
+		'(min-width: 1344px) 305px, (min-width: 1280px) calc((100vw - 124px) / 4), (min-width: 1024px) calc((100vw - 104px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)';
 
 	interface Props {
 		title: string;
@@ -113,10 +113,11 @@
 			class="pointer-events-none absolute inset-x-0 -top-16 bottom-0 -z-10 bg-gradient-to-t from-black/90 via-black/50 via-80% to-transparent"
 			aria-hidden="true"
 		></div>
+		<BarAttributePills {attributes} variant="photo" maxVisible={2} />
 		<div>
 			<div class="flex items-end justify-between gap-3">
 				<h2
-					class="line-clamp-2 min-w-0 break-words text-xl font-semibold leading-tight text-shadow-sm"
+					class="line-clamp-2 min-w-0 break-words text-lg font-semibold leading-tight text-shadow-sm"
 					{title}
 				>
 					{title}
@@ -125,21 +126,18 @@
 			</div>
 			<p class="mt-1 truncate text-sm text-on-photo/85" title={location}>{street}</p>
 		</div>
-		<div>
-			<div class="flex items-baseline justify-between gap-3">
-				<p class="min-w-0 truncate text-base font-semibold leading-tight" title={beerBrandDisplay}>
-					{beerBrandDisplay}
-				</p>
-				{#if beerPriceDisplay}
-					<p class="shrink-0 whitespace-nowrap text-base font-semibold leading-tight tabular-nums">
-						{beerPriceDisplay.text}
-					</p>
-				{/if}
-			</div>
-			{#if beerPriceDisplay?.note}
-				<p class="mt-1 text-xs leading-tight text-on-photo/85">{beerPriceDisplay.note}</p>
+		<div class="flex items-baseline justify-between gap-3">
+			<p class="min-w-0 truncate text-sm font-semibold leading-tight" title={beerBrandDisplay}>
+				{beerBrandDisplay}
+			</p>
+			{#if beerPriceDisplay}
+				<div class="flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
+					<p class="text-sm font-semibold leading-tight tabular-nums">{beerPriceDisplay.text}</p>
+					{#if beerPriceDisplay.note}
+						<span class="text-xs leading-tight text-on-photo/85">{beerPriceDisplay.note}</span>
+					{/if}
+				</div>
 			{/if}
 		</div>
-		<BarAttributePills {attributes} variant="photo" maxVisible={2} />
 	</div>
 </div>

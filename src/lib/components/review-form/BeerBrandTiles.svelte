@@ -61,7 +61,7 @@
 				class="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0"
 			/>
 			<span
-				class="relative block aspect-square w-full overflow-hidden rounded-xl ring-1 ring-slate-200 transition-shadow duration-150 peer-hover:ring-slate-400 peer-checked:ring-3 peer-checked:ring-amber-700 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-sky-500 motion-reduce:transition-none"
+				class="relative block aspect-square w-full overflow-hidden rounded-xl ring-1 ring-slate-200 transition-shadow duration-150 peer-hover:ring-slate-400 peer-checked:ring-3 peer-checked:ring-selected peer-focus-visible:outline-2 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-sky-500 motion-reduce:transition-none"
 			>
 				{#if option.image}
 					<img
@@ -91,7 +91,7 @@
 				{/if}
 				{#if checked}
 					<span
-						class="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-amber-700 text-white"
+						class="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-full bg-selected text-on-selected"
 					>
 						<Check class="size-4" aria-hidden="true" />
 					</span>

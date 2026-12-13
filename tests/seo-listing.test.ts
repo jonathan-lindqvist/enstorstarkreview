@@ -40,7 +40,7 @@ test.beforeAll(async () => {
 			...(number === 59
 				? {}
 				: { updatedAt: new Date(Date.UTC(2027, 0, number >= 60 ? 3 : number <= 2 ? 2 : 1)) }),
-			attributes: number % 2 ? ['quiz'] : ['darts'],
+			attributes: number === 58 ? [] : [number % 2 ? 'quiz' : 'darts'],
 			publicationStatus:
 				number === 60 ? 'draft' : number === 61 ? 'unknown' : number === 63 ? null : 'published',
 			...(number === 62 ? { deletedAt: new Date() } : {}),
@@ -482,6 +482,51 @@ test('keeps draft batches session-protected and out of the sitemap for signed-in
 		expect(unknown).not.toContain('"@type":"Review"');
 	} finally {
 		await sessions.deleteOne({ _id: token });
+	}
+});
+
+test('aligns review details across cards with and without activities', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await page.goto(`/?search=${search}`);
+	const cards = page.locator('main a:has(h2)');
+	await expect(cards.nth(3)).toBeAttached();
+	await page.evaluate(() => document.fonts.ready.then(() => undefined));
+	const rows = await cards.evaluateAll((links) =>
+		links.slice(0, 4).map((link) => ({
+			tagged: !!link.querySelector('ul'),
+			positions: [...link.querySelectorAll('h2, p')]
+				.slice(0, 3)
+				.map((el) => Math.round(el.getBoundingClientRect().bottom))
+		}))
+	);
+	expect(new Set(rows.map((row) => row.tagged)).size).toBe(2);
+	const bottom = (await cards.first().boundingBox())!;
+	expect(bottom.y + bottom.height - rows[0].positions[2]).toBeLessThanOrEqual(18);
+	for (const row of rows) expect(row.positions).toEqual(rows[0].positions);
+});
+
+test('fits one to four reviews per row within the navigation edges', async ({ page }) => {
+	await page.goto(`/?search=${search}`);
+	const cards = page.locator('main a:has(h2)');
+	await expect(cards.nth(4)).toBeAttached();
+	for (const [width, columns] of [
+		[375, 1],
+		[640, 2],
+		[1024, 3],
+		[1279, 3],
+		[1280, 4],
+		[1600, 4]
+	]) {
+		await page.setViewportSize({ width, height: 900 });
+		const first = (await cards.first().boundingBox())!;
+		const last = (await cards.nth(columns - 1).boundingBox())!;
+		const next = (await cards.nth(columns).boundingBox())!;
+		const logo = (await page.getByLabel('Huvudmeny').locator('img').boundingBox())!;
+		expect(first.x).toBeCloseTo(logo.x);
+		expect(last.y).toBeCloseTo(first.y);
+		expect(next.y).toBeGreaterThan(first.y);
+		expect(next.x).toBeCloseTo(first.x);
+		expect(first.width).toBeCloseTo(first.height, 0);
 	}
 });
 

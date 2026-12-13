@@ -18,7 +18,7 @@
 					class="peer absolute inset-0 z-10 size-full cursor-pointer opacity-0"
 				/>
 				<span
-					class="chip chip-off peer-checked:border-amber-700 peer-checked:bg-amber-700 peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky-500"
+					class="chip chip-off peer-checked:border-selected peer-checked:bg-selected peer-checked:text-on-selected peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky-500"
 				>
 					{attribute.label}
 				</span>

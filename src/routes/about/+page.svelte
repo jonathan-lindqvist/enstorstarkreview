@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SettingsButton from '$lib/components/SettingsButton.svelte';
 	import { enhance } from '$app/forms';
 	import RatingGlass from '$lib/components/RatingGlass.svelte';
 	import { resolve } from '$app/paths';
@@ -27,10 +28,10 @@
 </script>
 
 <div class="page-shell">
-	<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-4xl">Vanliga frågor</h1>
+	<h1 class="page-title">Vanliga frågor</h1>
 
-	<div class="glass-panel mt-8 p-6 sm:p-8">
-		<div class="max-w-prose space-y-10">
+	<div class="mt-8 grid gap-y-10 lg:grid-cols-2 lg:gap-x-16">
+		<div class="space-y-10">
 			<section id="sa-recenserar-vi" class="scroll-mt-24">
 				<h2 class="text-2xl font-semibold text-slate-900">Hur recenserar ni?</h2>
 				<p class="mt-2 text-slate-700">
@@ -92,7 +93,8 @@
 					är en parodisida som recenserar läsk i stället för öl.
 				</p>
 			</section>
-
+		</div>
+		<div class="space-y-10">
 			<section>
 				<h2 class="text-2xl font-semibold text-slate-900">Hur följer jag nya recensioner?</h2>
 				<p class="mt-2 text-slate-700">
@@ -132,10 +134,8 @@
 					Din position används och uppdateras bara i webbläsaren medan startsidan, recensionen eller
 					kartan är öppen. Vi skickar inte positionen till vår server eller Nominatim och sparar den
 					inte. Du kan stänga av platsåtkomst för hela sajten i
-					<a href={resolve('/installningar')} class="font-semibold underline underline-offset-4"
-						>Inställningar</a
-					>. Om du tidigare har nekat behörighet behöver du också tillåta den i webbläsarens
-					platsinställningar.
+					<SettingsButton />. Om du tidigare har nekat behörighet behöver du också tillåta den i
+					webbläsarens platsinställningar.
 				</p>
 			</section>
 
@@ -144,10 +144,7 @@
 					Hur ändrar jag tema och analyscookies?
 				</h2>
 				<p class="mt-2 text-slate-700">
-					Öppna <a
-						href={resolve('/installningar')}
-						class="font-semibold underline underline-offset-4">Inställningar</a
-					>
+					Öppna <SettingsButton />
 					för att välja ljust eller mörkt tema och ändra ditt val för analyscookies. Ändringar sparas
 					automatiskt i den här webbläsaren och kräver inget konto. Om du avböjer analyscookies görs
 					fortfarande en begränsad mätning utan analyscookies. Din position skickas aldrig.
@@ -182,45 +179,46 @@
 
 	<section
 		id="onska-bar"
-		class="glass-panel mt-6 scroll-mt-24 p-6 sm:p-10"
+		class="mt-10 grid scroll-mt-24 gap-y-6 border-t border-slate-200 pt-8 lg:grid-cols-2 lg:gap-x-16"
 		aria-labelledby="review-request-heading"
 	>
-		<h2
-			id="review-request-heading"
-			class="text-balance text-2xl font-semibold text-slate-900 sm:text-3xl"
-		>
-			Vilken bar borde vi recensera?
-		</h2>
-		<p class="mt-3 max-w-prose text-slate-700">
-			Tipsa oss om ett ställe och berätta gärna varför det borde stå näst på tur. Formuläret frågar
-			inte efter några kontaktuppgifter.
-		</p>
-		<p class="mt-3 max-w-prose text-slate-700">
-			Du kan också mejla ditt tips till
-			<a
-				href="mailto:tipsa@enstorstark.se"
-				class="font-semibold text-slate-900 underline underline-offset-4 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-600 active:text-slate-950"
-				>tipsa@enstorstark.se</a
-			>.
-		</p>
-
-		{#if form?.message}
-			<div
-				class="mt-6 max-w-2xl rounded-2xl border p-4 text-sm {form.success
-					? 'border-emerald-300/70 bg-emerald-50 text-emerald-800'
-					: 'border-red-300/70 bg-red-50 text-red-700'}"
-				role={form.success ? 'status' : 'alert'}
-				aria-live="polite"
-				data-testid="review-request-status"
+		<div>
+			<h2
+				id="review-request-heading"
+				class="text-balance text-2xl font-semibold text-slate-900 sm:text-3xl"
 			>
-				{form.message}
-			</div>
-		{/if}
+				Vilken bar borde vi recensera?
+			</h2>
+			<p class="mt-3 max-w-prose text-slate-700">
+				Tipsa oss om ett ställe och berätta gärna varför det borde stå näst på tur. Formuläret
+				frågar inte efter några kontaktuppgifter.
+			</p>
+			<p class="mt-3 max-w-prose text-slate-700">
+				Du kan också mejla ditt tips till
+				<a
+					href="mailto:tipsa@enstorstark.se"
+					class="font-semibold text-slate-900 underline underline-offset-4 hover:text-slate-600 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-600 active:text-slate-950"
+					>tipsa@enstorstark.se</a
+				>.
+			</p>
 
+			{#if form?.message}
+				<div
+					class="mt-6 rounded-2xl border p-4 text-sm {form.success
+						? 'border-emerald-300/70 bg-emerald-50 text-emerald-800'
+						: 'border-red-300/70 bg-red-50 text-red-700'}"
+					role={form.success ? 'status' : 'alert'}
+					aria-live="polite"
+					data-testid="review-request-status"
+				>
+					{form.message}
+				</div>
+			{/if}
+		</div>
 		<form
 			action="?/requestReview"
 			method="post"
-			class="relative mt-6 flex max-w-2xl flex-col gap-5"
+			class="relative flex min-w-0 flex-col gap-5"
 			aria-busy={submitting}
 			use:enhance={enhanceReviewRequest}
 			data-testid="review-request-form"

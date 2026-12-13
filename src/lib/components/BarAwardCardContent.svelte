@@ -4,7 +4,7 @@
 	import type { BarAwardPhoto } from '$lib/types/bar-awards';
 
 	const photoSizes =
-		'(min-width: 1152px) 350px, (min-width: 1024px) calc((100vw - 104px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)';
+		'(min-width: 1344px) 414px, (min-width: 1024px) calc((100vw - 104px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)';
 
 	interface Props {
 		title: string;

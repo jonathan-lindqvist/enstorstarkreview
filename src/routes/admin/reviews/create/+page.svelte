@@ -9,7 +9,7 @@
 
 <div class="page-shell">
 	<div>
-		<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-4xl">Skapa utkast</h1>
+		<h1 class="page-title">Skapa utkast</h1>
 		<p class="mt-2 max-w-prose text-slate-600">
 			Fånga atmosfären, serveringen och helhetsupplevelsen. Utkastet är privat tills det publiceras.
 		</p>

@@ -79,10 +79,6 @@ export const getSeoMetadata = (url: URL, data: SeoPageData, status = 200) => {
 			description:
 				'Så fungerar våra barrecensioner, betyg och prisjämförelser på En Stor Stark Review.'
 		},
-		'/installningar': {
-			title: 'Inställningar',
-			description: 'Välj tema, platsåtkomst och analysinställningar.'
-		},
 		'/login': { title: 'Logga in', description: DEFAULT_DESCRIPTION }
 	};
 	const filtered =

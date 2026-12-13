@@ -122,7 +122,7 @@
 								data-suggested={metric.key === 'price' && priceValueSuggestion?.rating === option
 									? ''
 									: undefined}
-								class="flex aspect-square max-h-14 w-full items-center justify-center rounded-full bg-slate-900/8 text-xl font-semibold text-slate-900 tabular-nums transition-colors duration-150 peer-checked:bg-amber-700 peer-checked:text-white peer-hover:bg-slate-900/12 peer-checked:peer-hover:bg-amber-800 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky-500 data-suggested:ring-2 data-suggested:ring-amber-700 data-suggested:ring-offset-2"
+								class="flex aspect-square max-h-14 w-full items-center justify-center rounded-full bg-slate-900/8 text-xl font-semibold text-slate-900 tabular-nums transition-colors duration-150 peer-checked:bg-selected peer-checked:text-on-selected peer-hover:bg-slate-900/12 peer-checked:peer-hover:bg-selected-hover peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-sky-500 data-suggested:ring-2 data-suggested:ring-amber-700 data-suggested:ring-offset-2"
 							>
 								{option}<span class="sr-only">, {ratingWord(metric.key, option)}</span>
 							</span>

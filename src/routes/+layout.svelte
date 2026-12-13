@@ -1,10 +1,12 @@
 <script lang="ts">
+	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
 	import AnalyticsBanner from '$lib/components/AnalyticsBanner.svelte';
 	import Footer from '$lib/components/Footer.svelte';
 	import Seo from '$lib/components/Seo.svelte';
 	import Navbar from '../lib/components/Navbar.svelte';
 	import '../app.css';
 	import type { LayoutProps } from './$types';
+	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import archivo from '$lib/fonts/archivo-latin.woff2?url';
 	import ibmPlexSans from '$lib/fonts/ibm-plex-sans-latin.woff2?url';
@@ -16,6 +18,25 @@
 
 	let { children, data }: Props = $props();
 	const mapPage = $derived(page.route.id === '/karta');
+
+	onNavigate(({ from, to, complete }) => {
+		if (
+			!document.startViewTransition ||
+			!from ||
+			!to ||
+			from.url.pathname === to.url.pathname ||
+			matchMedia('(prefers-reduced-motion: reduce)').matches
+		)
+			return;
+		// Commit the new route between the browser's two snapshots.
+		return new Promise<void>((resolve) => {
+			document.startViewTransition(async () => {
+				resolve();
+				// Rendering is paused during capture. Some pages need a frame to finish loading.
+				await Promise.race([complete, new Promise((resume) => setTimeout(resume, 80))]);
+			});
+		});
+	});
 </script>
 
 <svelte:head>
@@ -42,6 +63,7 @@
 	{/if}
 </div>
 
+<SettingsDialog />
 <AnalyticsBanner consent={data.analyticsConsent} />
 
 <style>

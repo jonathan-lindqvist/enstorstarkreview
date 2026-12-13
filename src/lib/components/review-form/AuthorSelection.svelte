@@ -25,7 +25,7 @@
 					bind:group={authors}
 					aria-invalid={hasError('authors')}
 					aria-describedby={hasError('authors') ? 'authors-error' : undefined}
-					class="size-5 cursor-pointer rounded accent-amber-700"
+					class="size-5 cursor-pointer rounded accent-selected"
 				/>
 				<span class="text-sm text-slate-700 font-medium flex-1">{username}</span>
 			</label>

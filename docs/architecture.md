@@ -105,7 +105,7 @@ Failed attempts consume admission, unsafe state fails closed, and the workflow r
   Location never enters shared server state, network requests, logs, analytics, or storage.
 - [src/lib/preferences.ts](../src/lib/preferences.ts) owns visitor location/analytics cookie parsing, browser persistence, and `preferenceschange` notifications.
   Root layout data seeds server-rendered controls; mounted consumers read cookies to reconcile changes made during client navigation.
-  `/installningar` is public and saves immediately without account or database writes.
+  The settings dialog is public and saves immediately without account or database writes.
   A missing location cookie enables location; malformed values disable it.
   Analytics defaults to undecided, with storage denied.
   The consent banner and settings share updates, always deny advertising consent, and retain limited Consent Mode measurement when declined.
@@ -318,7 +318,7 @@ See [container logging and Mongo maintenance](deployment.md#container-logging-an
 | Statistics table sorting, Swedish ties, missing values and keyboard controls | `utils/beer-brand-sort.ts`, `/statistik` | Adjacent utility tests, [tests/review-guidance.test.ts](../tests/review-guidance.test.ts) |
 | Strict public queries and geocoding policy | [src/lib/server/map/](../src/lib/server/map/) | [src/lib/server/map/service.test.ts](../src/lib/server/map/service.test.ts) |
 | Distance calculations, nearest sorting, browser location, authorized coordinate enrichment | `utils/review-distance.ts`, `utils/home-review-sort.ts`, `client/user-location.ts`, `server/map/coordinates.ts`, `server/reviews/coordinates.ts`, home/detail loaders and `ReviewDistance.svelte` | Adjacent utility, watcher, coordinate and route unit tests; [tests/review-distance.test.ts](../tests/review-distance.test.ts) |
-| Visitor preferences, location suppression, theme persistence, analytics consent | `lib/preferences.ts`, `lib/theme.ts`, root layout, `/installningar`, `AnalyticsBanner.svelte`, `client/user-location.ts` | Adjacent preference, theme, watcher and layout unit tests; [tests/settings.test.ts](../tests/settings.test.ts) |
+| Visitor preferences, location suppression, theme persistence, analytics consent | `lib/preferences.ts`, `lib/theme.ts`, root layout, `SettingsDialog.svelte`, `AnalyticsBanner.svelte`, `client/user-location.ts` | Adjacent preference, theme, watcher and layout unit tests; [tests/settings.test.ts](../tests/settings.test.ts) |
 | Marker selection, refreshed data and prices, keyboard use, location cleanup | [src/lib/components/ReviewMap.svelte](../src/lib/components/ReviewMap.svelte), `review-map/` | [tests/review-map.test.ts](../tests/review-map.test.ts), [tests/bar-attributes.test.ts](../tests/bar-attributes.test.ts), [tests/page-layout.test.ts](../tests/page-layout.test.ts) |
 | External map attribution sanitization | MapLibre's sanitizer through `ReviewMap.svelte` | [tests/review-map.test.ts](../tests/review-map.test.ts), malicious adjacent event attributes and safe attribution preservation |
 | Browser-only building shadows, Swedish time, bounded geometry reuse, workers and disposal | `utils/sun-shadow-*`, `components/review-map/sun-shadows*`, `SunControls.svelte`; [model and limits](agents/map.md#sun-and-shade) | Adjacent helper/controller tests; [tests/sun-shadows.test.ts](../tests/sun-shadows.test.ts) |

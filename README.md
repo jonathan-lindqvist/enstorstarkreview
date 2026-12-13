@@ -193,10 +193,10 @@ See [database setup](db/README.md).
 
 If you are wiring this app to a separate Caddy stack, attach the app to the shared external Docker network named `caddy_net`.
 
-The site includes a Google Analytics consent banner and a public settings page at `/installningar`.
+The site includes a Google Analytics consent banner and a public settings dialog.
 Visitors can change location access, light/dark theme, and analytics-cookie consent without logging in.
 Choices apply immediately and are saved in the current browser for one year.
-Settings are available in the desktop navigation and phone menu; theme controls live on the settings page.
+Open settings from the desktop navigation or phone menu without leaving the current page.
 Light is the default, independently of the OS theme, and the saved theme renders on the first paint.
 
 The banner and settings share analytics consent.
@@ -528,12 +528,12 @@ The shared browser helper uses balanced accuracy, permits a cached fix up to 15 
 These values are not a polling interval: the browser decides how often to provide updates and may reduce them in a background tab.
 
 Location is enabled by default.
-Turn it off in `/installningar` to stop location requests throughout the site, including the review form's explicit location action.
+Turn it off in settings to stop location requests throughout the site, including the review form's explicit location action.
 The `location_enabled` cookie stores only `true` or `false`, never coordinates; a missing cookie enables location and an invalid value disables it.
 Turning location off clears active watchers, browser positions, distances, and the map location marker.
 Nearest sorting falls back to latest and links to settings.
 Turning it on does not override a browser permission denial.
-The settings page never starts location tracking itself.
+The settings dialog never starts location tracking itself.
 
 Home sorting defaults to `Senaste`.
 The optional `Närmast` selection (`sort=nearest`) orders matching bars by their unrounded straight-line distance, with newest-first ordering for ties.

@@ -223,7 +223,7 @@ test('private HTML and page data stay non-storable and inaccessible to an indepe
 test('anonymous HTML is non-storable even when it contains only browser preferences', async ({
 	request
 }) => {
-	for (const path of ['/login', '/about', '/karta', '/statistik', '/installningar']) {
+	for (const path of ['/login', '/about', '/karta', '/statistik']) {
 		const response = await request.get(path, {
 			headers: { cookie: 'theme=dark; analytics_consent=denied; location_enabled=false' }
 		});

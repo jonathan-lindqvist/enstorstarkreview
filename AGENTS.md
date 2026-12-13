@@ -100,7 +100,7 @@ Browser-facing contracts belong in `lib/types`, never in server modules.
 Keep native form fields, error focus, object-URL cleanup, and browser-location disposal intact.
 
 **Visitor settings.**
-`/installningar` is public and saves browser preferences immediately.
+The settings dialog is public and saves browser preferences immediately.
 `lib/preferences.ts` owns location/analytics cookies and browser notifications; `lib/theme.ts` owns theme changes.
 Enforce location preferences in `client/user-location.ts`, including explicit review-form requests.
 Keep coordinates in memory only.

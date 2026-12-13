@@ -50,7 +50,7 @@
 			<span class="relative">
 				<img src={previewUrl} alt="" class="size-14 rounded-xl object-cover" />
 				<span
-					class="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center rounded-full bg-amber-700 text-white"
+					class="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center rounded-full bg-selected text-on-selected"
 				>
 					<Check class="size-3.5" strokeWidth={3} aria-hidden="true" />
 				</span>

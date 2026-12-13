@@ -51,7 +51,7 @@
 		<input
 			type="checkbox"
 			name="happy-hour-price"
-			class="size-5 rounded accent-amber-700"
+			class="size-5 rounded accent-selected"
 			bind:checked={isHappyHourPrice}
 		/>
 		<span>Happy hour</span>

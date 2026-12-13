@@ -52,8 +52,9 @@ for (const browserName of ['chromium', 'firefox'] as const) {
 						.toBe(true);
 					await page.getByRole('link', { name: 'FAQ', exact: true }).click();
 					await expect(page).toHaveURL('/about');
-					await page.getByRole('link', { name: 'Inställningar', exact: true }).first().click();
-					await expect(page).toHaveURL('/installningar');
+					await page.getByRole('button', { name: 'Inställningar', exact: true }).first().click();
+					await expect(page.getByRole('dialog', { name: 'Inställningar' })).toBeVisible();
+					await expect(page).toHaveURL('/about');
 					expect(
 						await page.evaluate(
 							() => (window as unknown as { cspViolations: string[] }).cspViolations

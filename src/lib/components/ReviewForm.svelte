@@ -234,7 +234,7 @@
 
 <form method="post" enctype="multipart/form-data" class="space-y-6" onsubmit={handleSubmit}>
 	<!-- Grundinformation -->
-	<div class="glass-panel p-6 sm:p-8">
+	<div>
 		<h2 class="mb-6 text-xl font-semibold text-slate-900">Grundinformation</h2>
 
 		<div>
@@ -298,7 +298,7 @@
 	</div>
 
 	<!-- Beskrivning -->
-	<div class="glass-panel p-6 sm:p-8">
+	<div class="border-t border-slate-200 pt-6">
 		<h2 class="mb-6 text-xl font-semibold text-slate-900">Beskrivning</h2>
 
 		<label for="description" class="field-label mb-2"> Din recension (Markdown) </label>
@@ -333,7 +333,7 @@
 		selectedPosition={venueSelection.position}
 	/>
 	<!-- Avancerade inställningar -->
-	<div class="glass-panel p-6 sm:p-8">
+	<div class="border-t border-slate-200 pt-6">
 		<h2 class="mb-6 text-xl font-semibold text-slate-900">Avancerade inställningar</h2>
 
 		<div class="flex flex-col gap-2 sm:flex-row sm:items-end">

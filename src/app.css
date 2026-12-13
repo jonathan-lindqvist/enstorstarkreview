@@ -25,37 +25,51 @@
   <style> blocks and arbitrary shadow values reference them through var().
 */
 @theme static {
-	/* White is the glass surface colour; in dark mode it becomes a dark slate surface. */
-	--color-white: light-dark(#fff, oklch(25.5% 0.024 262));
+	--color-canvas: light-dark(#faf9f6, #1c1d1f);
+	--color-navigation: light-dark(rgb(244 239 228 / 94%), rgb(56 58 61 / 65%));
+	--color-navigation-current: light-dark(#ffda84, var(--color-selected));
+	--color-navigation-ink: #30230d;
+	--color-navigation-hover: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 9%));
+	--color-navigation-edge: light-dark(#e9e3d6, rgb(56 58 61 / 60%));
+	--color-summary: light-dark(#efefeb, rgb(56 58 61 / 60%));
+
+	/* White is the glass surface colour; in dark mode it becomes a graphite surface. */
+	--color-white: light-dark(#fff, #383a3d);
 	--color-glass-highlight: light-dark(#fff, oklch(100% 0 0 / 0.07));
 	--color-glass-shadow: light-dark(oklch(70.4% 0.04 256.788), #000);
 	--color-map-building: #293747;
 	--color-map-shadow: light-dark(#334155, #94a3b8);
 	--color-map-shadow-outline: #cbd5e1;
 
-	/* Light tints and dark text shades swap; mid tones stay mid so accents keep their hue. */
-	--color-slate-50: light-dark(oklch(98.4% 0.003 247.858), oklch(12.9% 0.042 264.695));
-	--color-slate-100: light-dark(oklch(96.8% 0.007 247.896), oklch(20.8% 0.042 265.755));
-	--color-slate-200: light-dark(oklch(92.9% 0.013 255.508), oklch(27.9% 0.041 260.031));
-	--color-slate-300: light-dark(oklch(86.9% 0.022 252.894), oklch(37.2% 0.044 257.287));
-	--color-slate-400: light-dark(oklch(70.4% 0.04 256.788), oklch(55.4% 0.046 257.417));
-	--color-slate-500: light-dark(oklch(55.4% 0.046 257.417), oklch(70.4% 0.04 256.788));
-	--color-slate-600: light-dark(oklch(44.6% 0.043 257.281), oklch(70.4% 0.04 256.788));
-	--color-slate-700: light-dark(oklch(37.2% 0.044 257.287), oklch(86.9% 0.022 252.894));
-	--color-slate-800: light-dark(oklch(27.9% 0.041 260.031), oklch(92.9% 0.013 255.508));
-	--color-slate-900: light-dark(oklch(20.8% 0.042 265.755), oklch(96.8% 0.007 247.896));
-	--color-slate-950: light-dark(oklch(12.9% 0.042 264.695), oklch(98.4% 0.003 247.858));
-	--color-gray-50: light-dark(oklch(98.5% 0.002 247.839), oklch(13% 0.028 261.692));
-	--color-gray-100: light-dark(oklch(96.7% 0.003 264.542), oklch(21% 0.034 264.665));
-	--color-gray-200: light-dark(oklch(92.8% 0.006 264.531), oklch(27.8% 0.033 256.848));
-	--color-gray-300: light-dark(oklch(87.2% 0.01 258.338), oklch(37.3% 0.034 259.733));
-	--color-gray-400: light-dark(oklch(70.7% 0.022 261.325), oklch(55.1% 0.027 264.364));
-	--color-gray-500: light-dark(oklch(55.1% 0.027 264.364), oklch(70.7% 0.022 261.325));
-	--color-gray-600: light-dark(oklch(44.6% 0.03 256.802), oklch(70.7% 0.022 261.325));
-	--color-gray-700: light-dark(oklch(37.3% 0.034 259.733), oklch(87.2% 0.01 258.338));
-	--color-gray-800: light-dark(oklch(27.8% 0.033 256.848), oklch(92.8% 0.006 264.531));
-	--color-gray-900: light-dark(oklch(21% 0.034 264.665), oklch(96.7% 0.003 264.542));
-	--color-gray-950: light-dark(oklch(13% 0.028 261.692), oklch(98.5% 0.002 247.839));
+	/* Pilsner highlights selected controls and rating points. */
+	--color-selected: light-dark(var(--color-amber-700), #ffca56);
+	--color-rating-fill: light-dark(var(--color-amber-500), #f2b841);
+	--color-selected-hover: light-dark(var(--color-amber-800), #ffda84);
+	--color-on-selected: light-dark(#fff, #30230d);
+
+	/* Grafit uses cool greys for surfaces, actions and focus. Status colours retain their hue. */
+	--color-slate-50: light-dark(oklch(98.4% 0.003 247.858), #1c1d1f);
+	--color-slate-100: light-dark(oklch(96.8% 0.007 247.896), #2b2d30);
+	--color-slate-200: light-dark(oklch(92.9% 0.013 255.508), #57595c);
+	--color-slate-300: light-dark(oklch(86.9% 0.022 252.894), #6a6c70);
+	--color-slate-400: light-dark(oklch(70.4% 0.04 256.788), #a0a3a7);
+	--color-slate-500: light-dark(oklch(55.4% 0.046 257.417), #c3c6ca);
+	--color-slate-600: light-dark(oklch(44.6% 0.043 257.281), #c3c6ca);
+	--color-slate-700: light-dark(oklch(37.2% 0.044 257.287), #c3c6ca);
+	--color-slate-800: light-dark(oklch(27.9% 0.041 260.031), #f2f3f4);
+	--color-slate-900: light-dark(oklch(20.8% 0.042 265.755), #f2f3f4);
+	--color-slate-950: light-dark(oklch(12.9% 0.042 264.695), #fafafa);
+	--color-gray-50: light-dark(oklch(98.5% 0.002 247.839), #1c1d1f);
+	--color-gray-100: light-dark(oklch(96.7% 0.003 264.542), #2b2d30);
+	--color-gray-200: light-dark(oklch(92.8% 0.006 264.531), #57595c);
+	--color-gray-300: light-dark(oklch(87.2% 0.01 258.338), #6a6c70);
+	--color-gray-400: light-dark(oklch(70.7% 0.022 261.325), #a0a3a7);
+	--color-gray-500: light-dark(oklch(55.1% 0.027 264.364), #c3c6ca);
+	--color-gray-600: light-dark(oklch(44.6% 0.03 256.802), #c3c6ca);
+	--color-gray-700: light-dark(oklch(37.3% 0.034 259.733), #c3c6ca);
+	--color-gray-800: light-dark(oklch(27.8% 0.033 256.848), #f2f3f4);
+	--color-gray-900: light-dark(oklch(21% 0.034 264.665), #f2f3f4);
+	--color-gray-950: light-dark(oklch(13% 0.028 261.692), #fafafa);
 	--color-red-50: light-dark(oklch(97.1% 0.013 17.38), oklch(25.8% 0.092 26.042));
 	--color-red-100: light-dark(oklch(93.6% 0.032 17.717), oklch(39.6% 0.141 25.723));
 	--color-red-200: light-dark(oklch(88.5% 0.062 18.334), oklch(44.4% 0.177 26.899));
@@ -67,17 +81,17 @@
 	--color-red-800: light-dark(oklch(44.4% 0.177 26.899), oklch(88.5% 0.062 18.334));
 	--color-red-900: light-dark(oklch(39.6% 0.141 25.723), oklch(93.6% 0.032 17.717));
 	--color-red-950: light-dark(oklch(25.8% 0.092 26.042), oklch(97.1% 0.013 17.38));
-	--color-amber-50: light-dark(oklch(98.7% 0.022 95.277), oklch(27.9% 0.077 45.635));
-	--color-amber-100: light-dark(oklch(96.2% 0.059 95.617), oklch(41.4% 0.112 45.904));
-	--color-amber-200: light-dark(oklch(92.4% 0.12 95.746), oklch(47.3% 0.137 46.201));
-	--color-amber-300: light-dark(oklch(87.9% 0.169 91.605), oklch(55.5% 0.163 48.998));
-	--color-amber-400: light-dark(oklch(82.8% 0.189 84.429), oklch(82.8% 0.189 84.429));
-	--color-amber-500: light-dark(oklch(76.9% 0.188 70.08), oklch(76.9% 0.188 70.08));
-	--color-amber-600: light-dark(oklch(66.6% 0.179 58.318), oklch(82.8% 0.189 84.429));
-	--color-amber-700: light-dark(oklch(55.5% 0.163 48.998), oklch(87.9% 0.169 91.605));
-	--color-amber-800: light-dark(oklch(47.3% 0.137 46.201), oklch(92.4% 0.12 95.746));
-	--color-amber-900: light-dark(oklch(41.4% 0.112 45.904), oklch(96.2% 0.059 95.617));
-	--color-amber-950: light-dark(oklch(27.9% 0.077 45.635), oklch(98.7% 0.022 95.277));
+	--color-amber-50: light-dark(oklch(98.7% 0.022 95.277), #303236);
+	--color-amber-100: light-dark(oklch(96.2% 0.059 95.617), #3d4044);
+	--color-amber-200: light-dark(oklch(92.4% 0.12 95.746), #56595e);
+	--color-amber-300: light-dark(oklch(87.9% 0.169 91.605), #82868b);
+	--color-amber-400: light-dark(oklch(82.8% 0.189 84.429), #d0d5da);
+	--color-amber-500: light-dark(oklch(76.9% 0.188 70.08), #aeb4bc);
+	--color-amber-600: light-dark(oklch(66.6% 0.179 58.318), #c3c9cf);
+	--color-amber-700: light-dark(oklch(55.5% 0.163 48.998), #d0d5da);
+	--color-amber-800: light-dark(oklch(47.3% 0.137 46.201), #e6e9ec);
+	--color-amber-900: light-dark(oklch(41.4% 0.112 45.904), #f2f3f4);
+	--color-amber-950: light-dark(oklch(27.9% 0.077 45.635), #fafbfc);
 	--color-emerald-50: light-dark(oklch(97.9% 0.021 166.113), oklch(26.2% 0.051 172.552));
 	--color-emerald-100: light-dark(oklch(95% 0.052 163.051), oklch(37.8% 0.077 168.94));
 	--color-emerald-200: light-dark(oklch(90.5% 0.093 164.15), oklch(43.2% 0.095 166.913));
@@ -89,17 +103,17 @@
 	--color-emerald-800: light-dark(oklch(43.2% 0.095 166.913), oklch(90.5% 0.093 164.15));
 	--color-emerald-900: light-dark(oklch(37.8% 0.077 168.94), oklch(95% 0.052 163.051));
 	--color-emerald-950: light-dark(oklch(26.2% 0.051 172.552), oklch(97.9% 0.021 166.113));
-	--color-sky-50: light-dark(oklch(97.7% 0.013 236.62), oklch(29.3% 0.066 243.157));
-	--color-sky-100: light-dark(oklch(95.1% 0.026 236.824), oklch(39.1% 0.09 240.876));
-	--color-sky-200: light-dark(oklch(90.1% 0.058 230.902), oklch(44.3% 0.11 240.79));
-	--color-sky-300: light-dark(oklch(82.8% 0.111 230.318), oklch(50% 0.134 242.749));
-	--color-sky-400: light-dark(oklch(74.6% 0.16 232.661), oklch(74.6% 0.16 232.661));
-	--color-sky-500: light-dark(oklch(68.5% 0.169 237.323), oklch(68.5% 0.169 237.323));
-	--color-sky-600: light-dark(oklch(58.8% 0.158 241.966), oklch(74.6% 0.16 232.661));
-	--color-sky-700: light-dark(oklch(50% 0.134 242.749), oklch(82.8% 0.111 230.318));
-	--color-sky-800: light-dark(oklch(44.3% 0.11 240.79), oklch(90.1% 0.058 230.902));
-	--color-sky-900: light-dark(oklch(39.1% 0.09 240.876), oklch(95.1% 0.026 236.824));
-	--color-sky-950: light-dark(oklch(29.3% 0.066 243.157), oklch(97.7% 0.013 236.62));
+	--color-sky-50: light-dark(oklch(97.7% 0.013 236.62), #25272a);
+	--color-sky-100: light-dark(oklch(95.1% 0.026 236.824), #303236);
+	--color-sky-200: light-dark(oklch(90.1% 0.058 230.902), #757b83);
+	--color-sky-300: light-dark(oklch(82.8% 0.111 230.318), #9298a0);
+	--color-sky-400: light-dark(oklch(74.6% 0.16 232.661), #b7bec6);
+	--color-sky-500: light-dark(oklch(68.5% 0.169 237.323), #d0d5da);
+	--color-sky-600: light-dark(oklch(58.8% 0.158 241.966), #d9dfe5);
+	--color-sky-700: light-dark(oklch(50% 0.134 242.749), #e0e5ea);
+	--color-sky-800: light-dark(oklch(44.3% 0.11 240.79), #e9ecef);
+	--color-sky-900: light-dark(oklch(39.1% 0.09 240.876), #f2f3f4);
+	--color-sky-950: light-dark(oklch(29.3% 0.066 243.157), #fafbfc);
 	--color-rose-50: light-dark(oklch(96.9% 0.015 12.422), oklch(27.1% 0.105 12.094));
 	--color-rose-100: light-dark(oklch(94.1% 0.03 12.58), oklch(41% 0.159 10.272));
 	--color-rose-200: light-dark(oklch(89.2% 0.058 10.001), oklch(45.5% 0.188 13.697));
@@ -117,22 +131,63 @@
 	--color-primary-gray: oklch(0.19 0.0026 247.96);
 	--color-nav-gray: oklch(0.26 0.0119 248.29);
 	--color-cream: oklch(0.97 0.02 90);
-	--color-ink: light-dark(oklch(0.24 0.03 255), oklch(0.93 0.012 255));
-	--color-ember: light-dark(oklch(0.58 0.16 255), oklch(0.74 0.12 255));
+	--color-ink: light-dark(oklch(0.24 0.03 255), #f2f3f4);
+	--color-ember: light-dark(oklch(0.58 0.16 255), #d0d5da);
 	--color-clay: oklch(0.84 0.04 245);
 	--color-moss: oklch(0.5 0.09 210);
-	--color-char: light-dark(oklch(0.32 0.03 250), oklch(0.86 0.025 250));
+	--color-char: light-dark(oklch(0.32 0.03 250), #c3c6ca);
 	/* Text laid over photos (on a dark scrim) stays light in both themes. */
 	--color-on-photo: oklch(0.985 0.003 248);
 	--font-sans: 'IBM Plex Sans', sans-serif;
 	--font-serif: 'Archivo', sans-serif;
 }
 
+/* Keep the sticky navigation independent of the page crossfade. */
+@media (prefers-reduced-motion: no-preference) {
+	.site-shell > header {
+		view-transition-name: site-navigation;
+	}
+
+	::view-transition {
+		pointer-events: none;
+	}
+
+	::view-transition-group(site-navigation),
+	::view-transition-new(site-navigation) {
+		animation: none;
+	}
+
+	::view-transition-old(site-navigation) {
+		display: none;
+	}
+
+	::view-transition-old(root) {
+		animation: page-out 180ms ease-in both;
+	}
+
+	::view-transition-new(root) {
+		animation: page-in 360ms cubic-bezier(0.22, 0.7, 0.25, 1) 60ms both;
+	}
+}
+
+@keyframes page-out {
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes page-in {
+	from {
+		opacity: 0;
+		transform: translateY(14px);
+	}
+}
+
 /* Shared horizontal frame so the navbar and every page line up on the same edges. */
 @utility page-container {
 	margin-inline: auto;
 	width: 100%;
-	max-width: var(--container-6xl);
+	max-width: 84rem;
 	padding-inline: --spacing(4);
 
 	@variant sm {
@@ -144,23 +199,17 @@
 	}
 }
 
+@utility page-title {
+	@apply text-balance text-2xl font-semibold text-slate-900 sm:text-3xl;
+}
+
 /* Page frame plus the standard vertical rhythm below the navbar. */
 @utility page-shell {
-	margin-inline: auto;
-	width: 100%;
-	max-width: var(--container-6xl);
-	padding-inline: --spacing(4);
-	padding-top: --spacing(8);
-	padding-bottom: --spacing(14);
+	@apply page-container pt-8 pb-14 sm:pt-10;
+}
 
-	@variant sm {
-		padding-inline: --spacing(6);
-		padding-top: --spacing(10);
-	}
-
-	@variant lg {
-		padding-inline: --spacing(8);
-	}
+@utility back-link {
+	@apply inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 bg-white/80 px-3 text-sm font-semibold text-slate-700 transition-colors duration-150 hover:border-slate-300 hover:bg-white hover:text-slate-900 active:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500;
 }
 
 /*
@@ -173,6 +222,36 @@
 @utility glass-panel {
 	@apply rounded-3xl border border-white/90 bg-white/68 backdrop-blur-xl;
 	box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-glass-highlight) 90%, transparent);
+}
+
+@utility dialog-transition {
+	@apply not-open:scale-95 starting:open:scale-95;
+
+	&::backdrop {
+		@apply bg-black/50;
+	}
+
+	&,
+	&::backdrop {
+		@apply transition-[opacity,scale,display,overlay] transition-discrete duration-200 ease-out motion-reduce:transition-none;
+	}
+
+	&:not([open]),
+	&:not([open])::backdrop {
+		opacity: 0;
+		pointer-events: none;
+	}
+
+	@starting-style {
+		&[open],
+		&[open]::backdrop {
+			opacity: 0;
+		}
+	}
+}
+
+@utility summary-panel {
+	@apply rounded-2xl bg-summary p-5 sm:p-6;
 }
 
 @utility field-label {
@@ -209,7 +288,7 @@
 	@apply border-red-700 bg-red-700 text-white hover:border-red-800 hover:bg-red-800 hover:text-white;
 }
 
-/* Toggle chips (filters, attributes). Selection is amber, like every other selected state. */
+/* Toggle chips (filters, attributes). Selection uses the same accent as checked inputs. */
 @utility chip {
 	@apply inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-2 text-sm font-medium transition-colors duration-150;
 }
@@ -219,7 +298,7 @@
 }
 
 @utility chip-on {
-	@apply border-amber-700 bg-amber-700 text-white hover:border-amber-800 hover:bg-amber-800;
+	@apply border-selected bg-selected text-on-selected hover:border-selected-hover hover:bg-selected-hover;
 }
 
 /*
@@ -244,7 +323,7 @@
 	  transparent (white), which iOS Safari shows behind its toolbar and in overscroll.
 	*/
 	html {
-		background-color: light-dark(oklch(0.95 0.03 75), oklch(0.15 0.02 262));
+		background-color: var(--color-canvas);
 	}
 
 	body {
@@ -253,19 +332,15 @@
 		background:
 			radial-gradient(
 				900px 500px at 10% -10%,
-				light-dark(oklch(0.98 0.05 80), oklch(0.3 0.05 70 / 0.55)),
+				light-dark(transparent, rgb(61 64 68 / 55%)),
 				transparent 60%
 			),
 			radial-gradient(
 				700px 500px at 110% 10%,
-				light-dark(oklch(0.97 0.06 40), oklch(0.28 0.06 40 / 0.45)),
+				light-dark(transparent, rgb(48 50 54 / 45%)),
 				transparent 60%
 			),
-			linear-gradient(
-				180deg,
-				light-dark(oklch(0.98 0.02 90), oklch(0.19 0.02 262)),
-				light-dark(oklch(0.95 0.03 75), oklch(0.15 0.02 262))
-			);
+			linear-gradient(180deg, light-dark(var(--color-canvas), #26272a), var(--color-canvas));
 		min-height: 100dvh;
 	}
 
