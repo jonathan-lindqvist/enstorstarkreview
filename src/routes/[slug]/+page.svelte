@@ -22,7 +22,7 @@
 	import { isReviewImageFilename } from '$lib/utils/review-image';
 
 	const DETAIL_IMAGE_SIZES =
-		'(min-width: 1344px) 486px, (min-width: 1024px) calc(38vw - 24px), (min-width: 768px) calc((100vw - 88px) / 2), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)';
+		'(min-width: 1344px) 486px, (min-width: 1024px) calc(38vw - 24px), (min-width: 768px) calc(38vw - 18px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)';
 
 	// The edit tool stays quiet: icon-only, no border. Deleting lives on the edit page.
 	const ICON_ACTION =
@@ -109,24 +109,24 @@
 
 	<article class="mt-6 [overflow-wrap:anywhere]">
 		<div
-			class="grid gap-x-10 md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_38%] lg:gap-x-16 lg:gap-y-10"
+			class="grid md:grid-cols-[minmax(0,1fr)_38%] md:items-start md:gap-8 lg:gap-x-16 lg:gap-y-10"
 		>
 			<header
-				class="flex flex-col gap-3 md:col-start-2 md:row-start-1 md:self-end lg:col-span-2 lg:col-start-1 lg:flex-row lg:items-center lg:justify-between lg:gap-10"
+				class="flex flex-col gap-3 md:col-span-2 md:flex-row md:items-center md:justify-between md:gap-8 lg:gap-10"
 			>
 				<h1
-					class="page-title lg:text-6xl lg:font-extrabold lg:tracking-tight xl:text-[5rem] xl:leading-none"
+					class="page-title md:text-5xl md:font-extrabold md:tracking-tight lg:text-6xl xl:text-[5rem] xl:leading-none"
 				>
 					{data.bar.title}
 				</h1>
 				<div
-					class="flex flex-col items-start lg:max-w-[38%] lg:shrink-0 lg:items-end lg:text-right"
+					class="flex flex-col items-start md:max-w-[38%] md:shrink-0 md:items-end md:text-right"
 				>
 					<a
 						href={googleMapsUrl}
 						target="_blank"
 						rel="external noopener noreferrer"
-						class="inline-flex items-start gap-1.5 lg:self-end text-slate-600 underline-offset-4 transition-colors hover:text-slate-900 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+						class="inline-flex items-start gap-1.5 text-slate-600 underline-offset-4 transition-colors hover:text-slate-900 hover:underline focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
 					>
 						<MapPin size={18} strokeWidth={1.75} class="mt-0.5 shrink-0" aria-hidden="true" />
 						<span>{data.bar.location}</span>
@@ -138,8 +138,8 @@
 				</div>
 			</header>
 
-			<div class="contents lg:col-start-2 lg:row-start-2 lg:block">
-				<div class="order-first mb-6 md:col-start-1 md:row-span-3 md:row-start-1 md:mb-0">
+			<div class="contents md:col-start-2 md:row-start-2 md:block">
+				<div class="order-first mb-6 md:mb-0">
 					<a
 						href={isReviewImageFilename(data.bar.image)
 							? resolve('/images/[filename]', { filename: data.bar.image })
@@ -147,7 +147,7 @@
 						target="_blank"
 						rel="noopener noreferrer"
 						aria-label={`Öppna originalbild för ${data.bar.title} i en ny flik`}
-						class="relative block cursor-zoom-in overflow-hidden rounded-xl lg:rounded-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500"
+						class="relative block cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500"
 					>
 						<ReviewImage
 							class="w-full"
@@ -168,26 +168,29 @@
 					</a>
 				</div>
 				{#if beerFacts.length}
-					<div class="mt-4 md:col-start-2 md:row-start-2">
+					<div class="mt-4">
 						<p class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-lg text-slate-900">
-							<Beer class="hidden size-6 self-center lg:mr-1 lg:block" aria-hidden="true" />
+							<Beer
+								class="hidden size-5 self-center md:mr-1 md:block lg:size-6"
+								aria-hidden="true"
+							/>
 							{#each beerFacts as fact, index (fact.kind)}
 								{#if index > 0}
 									<span
-										class="text-slate-400 {fact.kind === 'price' ? 'lg:hidden' : ''}"
+										class="text-slate-400 {fact.kind === 'price' ? 'md:hidden' : ''}"
 										aria-hidden="true">·</span
 									>
 								{/if}
 								<span
 									class="font-semibold {fact.kind === 'brand' ? '' : 'tabular-nums'} {fact.kind ===
 									'price'
-										? 'lg:mx-1 lg:text-2xl lg:font-bold lg:text-amber-800 dark:lg:text-slate-900'
+										? 'md:mx-1 md:text-xl md:font-bold md:text-amber-800 lg:text-2xl dark:md:text-slate-900'
 										: ''}">{fact.text}</span
 								>
 							{/each}
 							{#if beerValue !== null}
 								<span
-									class="mt-1 basis-full text-base font-semibold tabular-nums text-slate-700 lg:mt-0 lg:basis-auto lg:text-sm lg:font-normal lg:text-slate-600"
+									class="mt-1 basis-full text-base font-semibold tabular-nums text-slate-700 md:mt-0 md:basis-auto md:text-sm md:font-normal md:text-slate-600"
 									data-testid="beer-value"
 								>
 									{formatKrPerCl(beerValue)}
@@ -201,8 +204,8 @@
 				{/if}
 			</div>
 
-			<div class="contents lg:col-start-1 lg:row-start-2 lg:flex lg:flex-col">
-				<div class="md:col-start-2 md:row-start-3 lg:order-1">
+			<div class="contents md:col-start-1 md:row-start-2 md:flex md:flex-col">
+				<div class="md:order-1">
 					<div class="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-slate-600">
 						<span
 							>Av <span class="text-slate-900"
@@ -215,23 +218,23 @@
 					<p class="mt-1 text-xs text-slate-500">Uppdaterad {formatDate(data.bar.updatedAt)}</p>
 				</div>
 
-				<div class="mt-10 space-y-6 md:col-span-2 lg:mt-0">
+				<div class="mt-10 space-y-6 md:mt-0">
 					<BarAttributePills attributes={data.bar.attributes} />
-					<section class="max-w-prose space-y-3 lg:max-w-none">
+					<section class="max-w-prose space-y-3 md:max-w-none">
 						<h2 class="text-xl font-semibold text-slate-900 lg:text-2xl">Recension</h2>
 						<ReviewDescription description={data.bar.description} editorial />
 					</section>
 				</div>
 
-				<section class="mt-10 space-y-5 md:col-span-2 lg:order-2">
+				<section class="mt-8 space-y-3 md:order-2">
 					<h2 class="text-xl font-semibold text-slate-900 lg:text-2xl">Betygsfördelning</h2>
-					<ul class="grid gap-2">
+					<ul class="grid gap-2.5">
 						{#each REVIEW_RATING_METRICS as field (field.key)}
 							{@const value = data.bar[field.key]}
 							<li class="grid grid-cols-[1fr_40%_2.5rem] items-center gap-x-3">
-								<p class="font-medium text-slate-900" title={field.description}>
-									{field.label}
-									<span class="sr-only">{field.description}</span>
+								<p class="font-medium leading-tight text-slate-900">{field.label}</p>
+								<p class="col-span-full row-start-2 text-[0.6875rem] leading-4 text-slate-600">
+									{field.description}
 								</p>
 								<div class="grid grid-cols-5 gap-1" aria-hidden="true">
 									{#each { length: 5 }, index (index)}
@@ -242,8 +245,8 @@
 										></span>
 									{/each}
 								</div>
-								<p class="text-right tabular-nums">
-									<span class="text-lg font-semibold text-slate-900">{value}</span><span
+								<p class="text-right leading-tight tabular-nums">
+									<span class="font-semibold text-slate-900">{value}</span><span
 										class="text-xs text-slate-500">/5</span
 									>
 								</p>

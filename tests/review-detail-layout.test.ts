@@ -2,7 +2,7 @@ import { expect } from '@playwright/test';
 import { expectSquare } from './fixtures/browser';
 import { legacySlug, legacyTitle, test } from './fixtures/reviews';
 
-for (const width of [375, 820, 1440]) {
+for (const width of [375, 767, 768, 820, 1440]) {
 	test(`keeps detail ratings in aligned rows at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
 		await page.goto(`/${legacySlug}`);
@@ -33,9 +33,17 @@ for (const width of [375, 820, 1440]) {
 			expect(scale.bottom).toBeLessThanOrEqual(Math.min(label.bottom, score.bottom));
 		}
 
+		const sound = rows.filter({ hasText: 'Ljudnivå' });
+		const explanation = sound.getByText('Ljudnivå (0=högljutt, 5=tyst)', { exact: true });
+		await expect(explanation).toBeVisible();
+		const hint = (await explanation.boundingBox())!;
+		const label = (await sound.getByText('Ljudnivå', { exact: true }).boundingBox())!;
+		expect(hint.y).toBeGreaterThanOrEqual(label.y + label.height);
+		expect(hint.width).toBeGreaterThan(label.width);
+
 		const image = (await photo.boundingBox())!;
 		const review = (await page.getByTestId('review-description').boundingBox())!;
-		if (width >= 1024) {
+		if (width >= 768) {
 			expect(review.x + review.width).toBeLessThan(image.x);
 			expect(review.y).toBeLessThan(image.y + image.height);
 		} else {

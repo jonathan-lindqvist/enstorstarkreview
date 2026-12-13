@@ -13,7 +13,8 @@
 <div
 	class={[
 		'review-description text-sm leading-relaxed text-slate-700 sm:text-base',
-		editorial && 'lg:text-xl lg:leading-relaxed lg:text-slate-900 xl:text-2xl xl:leading-normal'
+		editorial &&
+			'md:text-lg md:leading-relaxed md:text-slate-900 lg:text-xl lg:leading-relaxed xl:text-2xl xl:leading-normal'
 	]}
 	data-testid="review-description"
 >

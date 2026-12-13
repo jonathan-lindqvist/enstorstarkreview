@@ -36,10 +36,11 @@ The goal is work that looks designed for this product, not assembled from the de
   Descriptions belong on the full review page, including when a card is shown in the wizard preview.
 - **Detail rating:** place the mug inside the photo's top-right corner, inset 12px: 64px on phones and 80px from `sm` upward.
   Zero adds no visible badge or space to the text column.
-- **Review detail:** from `lg` upward, set the bar name and address across the top.
+- **Review detail:** from `md` upward, set the bar name and address across the top.
   Keep the review, byline and single-column ratings on the left and the square photo with beer details beneath it on the right.
   On phones, lead with the photo.
   At every width, use spacing between sections and keep each rating label, five segments and score on one row.
+  Show the explanation below each rating across the full width of the row.
 - **Wizard rating control:** keep the touch area fixed across all states.
   Decode all three mounted positive mug images before enabling cycling and switch their visibility, keeping the picture and selected value together even when browser caching is disabled.
   Loading and retry feedback stays in Swedish; the current value remains intact while loading.
