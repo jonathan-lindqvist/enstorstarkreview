@@ -150,6 +150,7 @@ Surface habits:
   Use `page-title` for all visible page titles and align the map heading with the navigation logo.
   Leave inactive navigation links transparent until hover and mark the current page with a honey-coloured background.
   Keep navigation icons visible whenever the desktop links fit and give the settings gear an accessible name.
+  The phone menu lists settings as a labelled row like the other links, while the desktop header shows only the gear.
   Reserve the subtle `summary-panel` surface for the rating breakdown and statistics overview.
   Use space and fine dividers to separate sections on reading pages and forms.
   Settings open in a shared modal dialog with a fixed heading and close button above the scrollable controls.

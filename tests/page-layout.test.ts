@@ -35,6 +35,7 @@ test('navigation keeps its icons and aligns page titles at compact desktop width
 	const nav = page.getByRole('navigation', { name: 'Huvudmeny' });
 	const gear = nav.getByRole('button', { name: 'Inställningar' });
 	await expect(gear.locator('svg')).toBeVisible();
+	await expect(gear).toHaveText('');
 	expect(await gear.evaluate((el) => el.clientWidth <= el.clientHeight)).toBe(true);
 	const title = page.getByRole('heading', { level: 1 });
 	const size = await title.evaluate((el) => getComputedStyle(el).fontSize);

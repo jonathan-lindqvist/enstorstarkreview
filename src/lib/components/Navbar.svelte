@@ -194,9 +194,10 @@
 						{:else}
 							<SettingsButton
 								beforeOpen={closeMenu}
-								class="flex size-12 items-center justify-center {NAV_BUTTON} {REST}"
+								class="flex min-h-12 w-full items-center gap-3 px-4 text-base font-semibold {NAV_BUTTON} {REST}"
 							>
 								<Icon size={20} strokeWidth={1.75} class="text-slate-500" aria-hidden="true" />
+								Inställningar
 							</SettingsButton>
 						{/if}
 					</li>

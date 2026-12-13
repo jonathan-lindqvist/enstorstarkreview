@@ -77,7 +77,10 @@ test('settings and phone menu share motion and a dark backdrop', async ({ page }
 		await page.getByRole('button', { name: 'Meny', exact: true }).click();
 		const menu = page.getByRole('dialog', { name: 'Meny' });
 		const expected = await menu.evaluate(appearance);
-		await menu.getByRole('button', { name: 'Inställningar' }).click();
+		const settings = menu.getByRole('button', { name: 'Inställningar' });
+		await expect(settings).toHaveText('Inställningar');
+		await expect(settings.locator('svg')).toBeVisible();
+		await settings.click();
 		const dialog = page.getByRole('dialog', { name: 'Inställningar' });
 		expect(await dialog.evaluate(appearance)).toEqual(expected);
 		expect(expected.transition).toContain(reducedMotion === 'reduce' ? 'none' : 'scale');
