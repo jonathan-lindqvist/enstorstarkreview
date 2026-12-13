@@ -36,6 +36,11 @@ The goal is work that looks designed for this product, not assembled from the de
   Descriptions belong on the full review page, including when a card is shown in the wizard preview.
 - **Detail rating:** place the mug inside the photo's top-right corner, inset 12px: 64px on phones and 80px from `sm` upward.
   Zero adds no visible badge or space to the text column.
+- **Review detail:** from `md` upward, set the bar name and address across the top.
+  Keep the review, byline and single-column ratings on the left and the square photo with beer details beneath it on the right.
+  On phones, lead with the photo.
+  At every width, use spacing between sections and keep each rating label, five segments and score on one row.
+  Show the explanation below each rating across the full width of the row.
 - **Wizard rating control:** keep the touch area fixed across all states.
   Decode all three mounted positive mug images before enabling cycling and switch their visibility, keeping the picture and selected value together even when browser caching is disabled.
   Loading and retry feedback stays in Swedish; the current value remains intact while loading.
@@ -151,7 +156,7 @@ Surface habits:
   Leave inactive navigation links transparent until hover and mark the current page with a honey-coloured background.
   Keep navigation icons visible whenever the desktop links fit and give the settings gear an accessible name.
   The phone menu lists settings as a labelled row like the other links, while the desktop header shows only the gear.
-  Reserve the subtle `summary-panel` surface for the rating breakdown and statistics overview.
+  Reserve the subtle `summary-panel` surface for the statistics overview.
   Use space and fine dividers to separate sections on reading pages and forms.
   Settings open in a shared modal dialog with a fixed heading and close button above the scrollable controls.
   Settings and the phone menu share a dark backdrop and a 200 ms scale and fade transition that respects reduced motion.

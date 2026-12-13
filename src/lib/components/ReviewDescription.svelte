@@ -3,14 +3,19 @@
 
 	interface Props {
 		description: string;
+		editorial?: boolean;
 	}
 
-	let { description }: Props = $props();
+	let { description, editorial = false }: Props = $props();
 	const html = $derived(renderReviewMarkdown(description));
 </script>
 
 <div
-	class="review-description text-sm leading-relaxed text-slate-700 sm:text-base"
+	class={[
+		'review-description text-sm leading-relaxed text-slate-700 sm:text-base',
+		editorial &&
+			'md:text-lg md:leading-relaxed md:text-slate-900 lg:text-xl lg:leading-relaxed xl:text-2xl xl:leading-normal'
+	]}
 	data-testid="review-description"
 >
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- MarkdownIt escapes raw HTML before this is rendered. -->
