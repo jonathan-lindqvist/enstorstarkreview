@@ -41,7 +41,7 @@
 </script>
 
 <!-- Betyg -->
-<div class="glass-panel p-6 sm:p-8">
+<div class="border-t border-slate-200 pt-6">
 	<h2 class="text-xl font-semibold text-slate-900">Betygsätt din upplevelse</h2>
 	<p class="field-help mt-2 mb-6">Betygsätt varje del från 0 (svagt) till 5 (utmärkt)</p>
 
@@ -145,7 +145,7 @@
 		width: 20px;
 		height: 20px;
 		border-radius: 50%;
-		background: var(--color-amber-700);
+		background: var(--color-selected);
 		cursor: pointer;
 	}
 
@@ -153,7 +153,7 @@
 		width: 20px;
 		height: 20px;
 		border-radius: 50%;
-		background: var(--color-amber-700);
+		background: var(--color-selected);
 		cursor: pointer;
 		border: none;
 	}
@@ -182,6 +182,6 @@
 
 	.slider-labels span.suggested {
 		color: var(--color-slate-900);
-		box-shadow: 0 0 0 2px var(--color-amber-700);
+		box-shadow: 0 0 0 2px var(--color-selected);
 	}
 </style>

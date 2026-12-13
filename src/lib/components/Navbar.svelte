@@ -8,6 +8,7 @@
 	import Map from '@lucide/svelte/icons/map';
 	import Trophy from '@lucide/svelte/icons/trophy';
 	import Plus from '@lucide/svelte/icons/plus';
+	import SettingsButton from './SettingsButton.svelte';
 	import Settings from '@lucide/svelte/icons/settings';
 	import LogOut from '@lucide/svelte/icons/log-out';
 	import Menu from '@lucide/svelte/icons/menu';
@@ -20,7 +21,7 @@
 		{ href: '/utmarkelser', label: 'Utmärkelser', icon: Trophy },
 		{ href: '/statistik', label: 'Statistik', icon: ChartBar },
 		{ href: '/about', label: 'FAQ', icon: CircleHelp },
-		{ href: '/installningar', label: 'Inställningar', icon: Settings }
+		{ href: null, icon: Settings }
 	] as const;
 	const createLink = { href: '/admin/reviews/create', label: 'Skapa utkast', icon: Plus } as const;
 	const signedIn = $derived(Boolean(page.data?.user));
@@ -28,11 +29,10 @@
 
 	const FOCUS_RING =
 		'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500';
-	const GLASS_BUTTON = `border shadow-[inset_0_1px_0_color-mix(in_oklab,var(--color-glass-highlight)_85%,transparent)] transition-colors duration-150 ease-out ${FOCUS_RING}`;
-	const REST =
-		'border-white/70 bg-white/55 text-slate-600 hover:border-white hover:bg-white/90 hover:text-slate-900';
-	const ACTIVE = 'border-white bg-white text-slate-900';
-	const MENU_PILL = 'inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-2';
+	const NAV_BUTTON = `rounded-xl transition-colors duration-150 ease-out ${FOCUS_RING}`;
+	const REST = 'text-slate-700 hover:bg-navigation-hover hover:text-slate-900 active:bg-slate-200';
+	const ACTIVE = 'bg-navigation-current text-navigation-ink';
+	const MENU_LINK = 'inline-flex h-10 items-center gap-1.5 whitespace-nowrap px-2 xl:gap-2 xl:px-3';
 
 	let menu = $state<HTMLDialogElement>();
 	let menuOpen = $state(false);
@@ -58,6 +58,10 @@
 		if (menu && !menu.open) menu.showModal();
 	}
 
+	function closeMenu() {
+		menu?.close();
+	}
+
 	// Tap-outside is handled here rather than with `closedby="any"`: native light dismiss closes the
 	// dialog as the finger lifts, so on touch screens the follow-up click lands on the page below.
 	// Closing inside the click itself means the backdrop consumes that click.
@@ -73,7 +77,7 @@
 	}
 </script>
 
-{#snippet logoutButton(classes: string, iconSize: number, iconClasses: string)}
+{#snippet logoutButton(classes: string, iconSize: number, iconClasses = '')}
 	<form method="post" action={resolve('/logout')}>
 		<button type="submit" class={classes}>
 			<LogOut
@@ -88,7 +92,7 @@
 {/snippet}
 
 <header
-	class="sticky top-0 z-30 shrink-0 border-b border-white/60 bg-white/65 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--color-glass-highlight)_90%,transparent)] backdrop-blur-xl"
+	class="sticky top-0 z-30 shrink-0 border-b border-navigation-edge bg-navigation shadow-[inset_0_1px_0_color-mix(in_oklab,var(--color-glass-highlight)_90%,transparent)] backdrop-blur-xl"
 >
 	<nav aria-label="Huvudmeny" class="page-container flex h-16 items-center gap-3 lg:gap-4 xl:gap-6">
 		<a href={resolve('/')} class="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl {FOCUS_RING}">
@@ -104,34 +108,32 @@
 			</span>
 		</a>
 
-		<!-- Wide screens: every destination stays visible as a labelled pill. -->
 		<ul class="hidden shrink-0 items-center gap-1 text-sm font-semibold lg:flex xl:gap-1.5">
 			{#each links as link (link.href)}
 				{@const active = page.url.pathname === link.href}
 				{@const Icon = link.icon}
 				<li>
-					<a
-						href={resolve(link.href)}
-						aria-current={active ? 'page' : undefined}
-						class="{MENU_PILL} {GLASS_BUTTON} {active ? ACTIVE : REST}"
-					>
-						<Icon
-							size={15}
-							strokeWidth={1.75}
-							class="hidden shrink-0 xl:block"
-							aria-hidden="true"
-						/>
-						{link.label}
-					</a>
+					{#if link.href}
+						<a
+							href={resolve(link.href)}
+							aria-current={active ? 'page' : undefined}
+							class="{MENU_LINK} {NAV_BUTTON} {active ? ACTIVE : REST}"
+						>
+							<Icon size={15} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+							{link.label}
+						</a>
+					{:else}
+						<SettingsButton
+							class="inline-flex size-10 items-center justify-center {NAV_BUTTON} {REST}"
+						>
+							<Icon size={18} strokeWidth={1.75} class="shrink-0" aria-hidden="true" />
+						</SettingsButton>
+					{/if}
 				</li>
 			{/each}
 			{#if signedIn}
 				<li>
-					{@render logoutButton(
-						`${MENU_PILL} cursor-pointer active:bg-white ${GLASS_BUTTON} ${REST}`,
-						15,
-						'hidden xl:block'
-					)}
+					{@render logoutButton(`${MENU_LINK} cursor-pointer ${NAV_BUTTON} ${REST}`, 15)}
 				</li>
 			{/if}
 		</ul>
@@ -145,7 +147,7 @@
 				aria-controls="site-menu"
 				aria-expanded={menuOpen}
 				aria-label="Meny"
-				class="inline-flex size-11 cursor-pointer items-center justify-center rounded-full lg:hidden {GLASS_BUTTON} {menuOpen
+				class="inline-flex size-11 cursor-pointer items-center justify-center lg:hidden {NAV_BUTTON} {menuOpen
 					? ACTIVE
 					: REST}"
 			>
@@ -166,28 +168,37 @@
 			ontoggle={(event) => (menuOpen = (event as ToggleEvent).newState === 'open')}
 			onclose={() => (menuOpen = false)}
 			onclick={closeOnBackdropTap}
-			class="fixed inset-x-3 top-[4.25rem] overscroll-contain bottom-auto m-0 max-h-[calc(100dvh-5rem)] w-auto max-w-none origin-top-right overflow-y-auto rounded-3xl border border-white/90 bg-white/90 p-2 text-slate-900 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--color-glass-highlight)_95%,transparent)] backdrop-blur-2xl transition-[opacity,scale,display,overlay] transition-discrete duration-200 ease-out backdrop:bg-slate-950/20 not-open:scale-95 not-open:opacity-0 starting:open:scale-95 starting:open:opacity-0 motion-reduce:transition-none sm:left-auto sm:right-6 sm:w-96 lg:hidden"
+			class="fixed inset-x-3 top-[4.25rem] overscroll-contain bottom-auto m-0 max-h-[calc(100dvh-5rem)] w-auto max-w-none origin-top-right overflow-y-auto rounded-3xl border border-white/90 bg-white/90 p-2 text-slate-900 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--color-glass-highlight)_95%,transparent)] backdrop-blur-2xl dialog-transition sm:left-auto sm:right-6 sm:w-96 lg:hidden"
 		>
 			<ul class="flex flex-col gap-1">
 				{#each links as link (link.href)}
 					{@const active = page.url.pathname === link.href}
 					{@const Icon = link.icon}
 					<li>
-						<a
-							href={resolve(link.href)}
-							aria-current={active ? 'page' : undefined}
-							class="flex min-h-12 items-center gap-3 rounded-2xl px-4 text-base font-semibold transition-colors duration-150 {FOCUS_RING} {active
-								? 'bg-amber-100 text-amber-950'
-								: 'text-slate-700 hover:bg-white hover:text-slate-900'}"
-						>
-							<Icon
-								size={20}
-								strokeWidth={1.75}
-								class={active ? 'text-amber-800' : 'text-slate-500'}
-								aria-hidden="true"
-							/>
-							{link.label}
-						</a>
+						{#if link.href}
+							<a
+								href={resolve(link.href)}
+								aria-current={active ? 'page' : undefined}
+								class="flex min-h-12 items-center gap-3 px-4 text-base font-semibold {NAV_BUTTON} {active
+									? ACTIVE
+									: REST}"
+							>
+								<Icon
+									size={20}
+									strokeWidth={1.75}
+									class={active ? 'text-current' : 'text-slate-500'}
+									aria-hidden="true"
+								/>
+								{link.label}
+							</a>
+						{:else}
+							<SettingsButton
+								beforeOpen={closeMenu}
+								class="flex size-12 items-center justify-center {NAV_BUTTON} {REST}"
+							>
+								<Icon size={20} strokeWidth={1.75} class="text-slate-500" aria-hidden="true" />
+							</SettingsButton>
+						{/if}
 					</li>
 				{/each}
 				{#if signedIn}

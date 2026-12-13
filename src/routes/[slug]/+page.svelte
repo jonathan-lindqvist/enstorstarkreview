@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { resolve } from '$app/paths';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import ReviewDescription from '$lib/components/ReviewDescription.svelte';
 	import BarAttributePills from '$lib/components/BarAttributePills.svelte';
 	import RatingGlass from '$lib/components/RatingGlass.svelte';
@@ -21,7 +21,7 @@
 	import { isReviewImageFilename } from '$lib/utils/review-image';
 
 	const DETAIL_IMAGE_SIZES =
-		'(min-width: 1152px) 520px, (min-width: 1024px) calc((100vw - 64px) / 2 - 24px), (min-width: 768px) calc((100vw - 48px) / 2 - 24px), (min-width: 640px) calc(100vw - 72px), calc(100vw - 56px)';
+		'(min-width: 1344px) 620px, (min-width: 1024px) calc((100vw - 104px) / 2), (min-width: 768px) calc((100vw - 88px) / 2), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)';
 
 	// The edit tool stays quiet: icon-only, no border. Deleting lives on the edit page.
 	const ICON_ACTION =
@@ -62,14 +62,8 @@
 
 <section class="page-shell">
 	<div class="flex items-center justify-between gap-3">
-		<a
-			href={resolve('/')}
-			class="group -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold text-slate-600 transition-colors hover:text-slate-900"
-		>
-			<ArrowLeft
-				class="size-4 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none"
-				aria-hidden="true"
-			/>
+		<a href={resolve('/')} class="back-link">
+			<ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
 			Alla recensioner
 		</a>
 		{#if data.user}
@@ -112,9 +106,9 @@
 		</div>
 	{/if}
 
-	<article class="glass-panel mt-6 overflow-hidden">
-		<div class="md:grid md:grid-cols-2">
-			<div class="p-3">
+	<article class="mt-6">
+		<div class="grid gap-6 md:grid-cols-2 md:gap-10">
+			<div class="min-w-0">
 				<a
 					href={isReviewImageFilename(data.bar.image)
 						? resolve('/images/[filename]', { filename: data.bar.image })
@@ -143,8 +137,8 @@
 				</a>
 			</div>
 
-			<header class="flex flex-col p-6 pb-0 sm:p-8 sm:pb-0 md:justify-center md:p-8 lg:p-10">
-				<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-4xl lg:text-5xl">
+			<header class="flex min-w-0 flex-col justify-center">
+				<h1 class="page-title">
 					{data.bar.title}
 				</h1>
 				<a
@@ -200,16 +194,16 @@
 			</header>
 		</div>
 
-		<div class="space-y-6 p-6 sm:p-8">
+		<div class="mt-10 space-y-10">
 			<BarAttributePills attributes={data.bar.attributes} />
 
-			<section class="max-w-prose space-y-2">
-				<h2 class="text-base font-semibold text-slate-900">Recension</h2>
+			<section class="max-w-prose space-y-3">
+				<h2 class="text-xl font-semibold text-slate-900">Recension</h2>
 				<ReviewDescription description={data.bar.description} />
 			</section>
 
-			<section class="space-y-3">
-				<h2 class="text-base font-semibold text-slate-900">Betygsfördelning</h2>
+			<section class="summary-panel space-y-5">
+				<h2 class="text-xl font-semibold text-slate-900">Betygsfördelning</h2>
 				<ul class="grid gap-x-10 gap-y-5 sm:grid-cols-2">
 					{#each REVIEW_RATING_METRICS as field (field.key)}
 						{@const value = data.bar[field.key]}
@@ -220,7 +214,7 @@
 									<p class="text-xs text-slate-500">{field.description}</p>
 								</div>
 								<p class="shrink-0 tabular-nums">
-									<span class="text-lg font-semibold text-amber-700">{value}</span><span
+									<span class="text-lg font-semibold text-selected">{value}</span><span
 										class="text-xs text-slate-500">/5</span
 									>
 								</p>
@@ -230,7 +224,7 @@
 								{#each { length: 5 }, index (index)}
 									<span
 										class="h-1.5 rounded-full {index < Math.round(value)
-											? 'bg-amber-500'
+											? 'bg-rating-fill'
 											: 'bg-slate-200/80'}"
 									></span>
 								{/each}

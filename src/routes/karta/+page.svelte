@@ -81,7 +81,7 @@
 >
 	{#snippet controls()}
 		<div class="flex flex-wrap items-center gap-3">
-			<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-4xl">Karta</h1>
+			<h1 class="page-title">Karta</h1>
 			<div class="pointer-events-auto">
 				<BarAttributeFilters
 					selected={attributes}

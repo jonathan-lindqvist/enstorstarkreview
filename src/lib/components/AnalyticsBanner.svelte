@@ -1,6 +1,6 @@
 <script lang="ts">
+	import SettingsButton from '$lib/components/SettingsButton.svelte';
 	import { onMount, untrack } from 'svelte';
-	import { resolve } from '$app/paths';
 	import {
 		getBrowserPreferences,
 		onPreferencesChange,
@@ -45,9 +45,7 @@
 				<p class="text-sm leading-relaxed text-slate-600">
 					Du väljer om vi får använda analyscookies. Om du avböjer görs fortfarande en begränsad
 					mätning utan analyscookies. Du kan ändra ditt val i
-					<a href={resolve('/installningar')} class="font-semibold underline underline-offset-4"
-						>Inställningar</a
-					>.
+					<SettingsButton />.
 				</p>
 			</div>
 			<div class="flex shrink-0 gap-2">

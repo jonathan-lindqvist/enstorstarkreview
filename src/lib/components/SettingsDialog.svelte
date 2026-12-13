@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { onMount, untrack } from 'svelte';
-	import type { PageProps } from './$types';
+	import { onMount } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
+	import X from '@lucide/svelte/icons/x';
 	import {
 		getBrowserPreferences,
 		onPreferencesChange,
@@ -10,13 +11,31 @@
 	import { isDarkThemeActive, onThemeChange, setTheme, type Theme } from '$lib/theme';
 	import type { AnalyticsConsent } from '$lib/types/preferences';
 
-	let { data }: PageProps = $props();
-	let locationEnabled = $state(untrack(() => data.locationEnabled));
-	let analyticsConsent = $state<AnalyticsConsent>(untrack(() => data.analyticsConsent));
-	let theme = $state<Theme>(untrack(() => data.theme));
-	let ready = $state(false);
+	let dialog: HTMLDialogElement;
+	let locationEnabled = $state(false);
+	let analyticsConsent = $state<AnalyticsConsent>('unset');
+	let theme = $state<Theme>('light');
+
+	afterNavigate(() => dialog.close());
+
+	function closeSettings() {
+		dialog.close();
+	}
+
+	function closeOnBackdrop(event: MouseEvent) {
+		if (event.target !== dialog) return;
+		const { left, right, top, bottom } = dialog.getBoundingClientRect();
+		if (
+			event.clientX < left ||
+			event.clientX > right ||
+			event.clientY < top ||
+			event.clientY > bottom
+		)
+			closeSettings();
+	}
+
 	const CONTROL =
-		'size-5 shrink-0 cursor-pointer accent-amber-700 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500 disabled:cursor-not-allowed';
+		'size-5 shrink-0 cursor-pointer accent-selected focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500 disabled:cursor-not-allowed';
 	const CHOICE =
 		'flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-base text-slate-800 transition-colors hover:bg-white/70 has-checked:bg-amber-100 has-checked:font-semibold has-checked:text-amber-950 has-disabled:cursor-not-allowed';
 
@@ -31,7 +50,7 @@
 		}
 		synchronizePreferences();
 		synchronizeTheme();
-		ready = true;
+
 		const stopPreferences = onPreferencesChange(synchronizePreferences);
 		const stopTheme = onThemeChange(synchronizeTheme);
 		return () => {
@@ -53,19 +72,29 @@
 	}
 </script>
 
-<div class="page-shell">
-	<div class="mx-auto max-w-3xl">
-		<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-4xl">Inställningar</h1>
-	</div>
-	<div class="glass-panel mx-auto mt-8 max-w-3xl p-6 sm:p-8">
-		<noscript
-			><p class="mt-4 text-slate-700">
-				Aktivera JavaScript för att ändra inställningarna.
-			</p></noscript
+<dialog
+	id="settings-dialog"
+	aria-labelledby="settings-heading"
+	bind:this={dialog}
+	onclick={closeOnBackdrop}
+	class="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-xl overflow-hidden rounded-3xl border border-slate-200 bg-white text-slate-900 dialog-transition flex-col open:flex"
+>
+	<div
+		class="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 py-3 pr-3 pl-5 sm:pl-6"
+	>
+		<h2 id="settings-heading" class="text-2xl font-semibold">Inställningar</h2>
+		<button
+			type="button"
+			class="btn btn-secondary size-11 px-0"
+			aria-label="Stäng inställningar"
+			onclick={closeSettings}
 		>
-
+			<X size={20} aria-hidden="true" />
+		</button>
+	</div>
+	<div class="overflow-y-auto overscroll-contain p-5 sm:p-6">
 		<section aria-labelledby="location-heading">
-			<h2 id="location-heading" class="text-xl font-semibold text-slate-900">Platsåtkomst</h2>
+			<h3 id="location-heading" class="text-xl font-semibold text-slate-900">Platsåtkomst</h3>
 			<p id="location-help" class="mt-2 text-base leading-relaxed text-slate-600">
 				Visa avstånd till barer och din position på kartan. Platsåtkomst är på från början, men
 				webbläsaren bestämmer behörigheten. Din position stannar i webbläsarens minne och sparas
@@ -78,7 +107,6 @@
 					checked={locationEnabled}
 					onchange={changeLocation}
 					aria-describedby="location-help"
-					disabled={!ready}
 				/>
 				Använd min position
 			</label>
@@ -88,7 +116,7 @@
 			</p>
 		</section>
 
-		<fieldset class="mt-8 border-t border-slate-200 pt-8" aria-describedby="theme-help">
+		<fieldset class="mt-5 border-t border-slate-200 pt-5" aria-describedby="theme-help">
 			<legend class="float-left w-full text-xl font-semibold text-slate-900">Tema</legend>
 			<div class="clear-both pt-2">
 				<p id="theme-help" class="text-base leading-relaxed text-slate-600">
@@ -104,7 +132,6 @@
 								checked={theme === choice.value}
 								class={CONTROL}
 								onchange={changeTheme}
-								disabled={!ready}
 							/>
 							{choice.label}
 						</label>
@@ -113,7 +140,7 @@
 			</div>
 		</fieldset>
 
-		<fieldset class="mt-8 border-t border-slate-200 pt-8" aria-describedby="analytics-help">
+		<fieldset class="mt-5 border-t border-slate-200 pt-5" aria-describedby="analytics-help">
 			<legend class="float-left w-full text-xl font-semibold text-slate-900">Analys</legend>
 			<div class="clear-both pt-2">
 				<p id="analytics-help" class="text-base leading-relaxed text-slate-600">
@@ -130,7 +157,6 @@
 								checked={analyticsConsent === choice.value}
 								class={CONTROL}
 								onchange={changeAnalytics}
-								disabled={!ready}
 							/>
 							{choice.label}
 						</label>
@@ -139,4 +165,10 @@
 			</div>
 		</fieldset>
 	</div>
-</div>
+</dialog>
+
+<style>
+	:global(html:has(#settings-dialog[open])) {
+		overflow: hidden;
+	}
+</style>

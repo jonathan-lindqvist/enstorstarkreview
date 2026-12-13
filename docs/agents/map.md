@@ -40,7 +40,7 @@ Keep the API sort contract unchanged.
 Home and detail loaders read saved coordinates only after authorizing reviews, return them separately from review fields, and tolerate missing or failed address lookups.
 Reuse the read-only lookup under `server/map/` for map markers; page loads must never trigger geocoding.
 Show Swedish one-decimal kilometres with the Lucide Route icon and an accessible straight-line explanation.
-Request location on home and direct detail visits only when enabled in `/installningar`, dispose watchers on teardown, and keep visitor coordinates in page memory only.
+Request location on home and direct detail visits only when enabled in settings, dispose watchers on teardown, and keep visitor coordinates in page memory only.
 Errors or disabling location clear distances, fall back to newest-first ordering without changing the selected nearest option, and remain non-blocking.
 Disabled nearest sorting links to settings rather than displaying a loading message.
 

@@ -183,7 +183,7 @@
 		value={elapsed}
 		oninput={changeTime}
 		aria-valuetext={`${time.time} ${time.zone}, svensk tid`}
-		class="mt-1 min-h-11 w-full cursor-pointer accent-amber-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+		class="mt-1 min-h-11 w-full cursor-pointer accent-selected focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
 	/>
 	<button type="button" onclick={useNow} aria-pressed={live} class="btn btn-secondary mt-2"
 		>Nu</button

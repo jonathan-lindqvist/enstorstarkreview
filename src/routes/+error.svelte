@@ -12,8 +12,8 @@
 </svelte:head>
 
 <div class="page-shell">
-	<div class="glass-panel px-6 py-12 text-center sm:p-12">
-		<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-4xl">{heading}</h1>
+	<div class="py-12 text-center">
+		<h1 class="page-title">{heading}</h1>
 		<a href={resolve('/')} class="btn btn-primary mt-8"> Till startsidan </a>
 	</div>
 </div>

@@ -67,7 +67,7 @@
 					/>
 					<span
 						class="relative flex size-14 items-center justify-center rounded-full text-xl font-semibold uppercase ring-offset-2 ring-offset-transparent transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-sky-500 {isOn
-							? 'bg-amber-700 text-white ring-2 ring-amber-700'
+							? 'bg-selected text-on-selected ring-2 ring-selected'
 							: 'bg-slate-900/8 text-slate-500'}"
 						aria-hidden="true"
 					>

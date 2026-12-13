@@ -6,8 +6,8 @@
 </script>
 
 <div class="flex min-h-[calc(100vh-56px)] items-center justify-center page-container py-8">
-	<div class="glass-panel w-full max-w-md p-6 sm:p-8">
-		<h1 class="text-3xl font-semibold text-slate-900">Logga in</h1>
+	<div class="w-full max-w-md">
+		<h1 class="page-title">Logga in</h1>
 		<p class="mt-2 text-slate-600">För redaktörer som skriver och publicerar recensioner.</p>
 
 		<form action="?/login" method="post" class="mt-6 flex flex-col gap-5" use:enhance>

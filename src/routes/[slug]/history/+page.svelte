@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageProps } from './$types';
 	import { resolve } from '$app/paths';
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
 	import { capitalizeAuthorName } from '$lib/utils/authors';
 	import RatingGlass from '$lib/components/RatingGlass.svelte';
 
@@ -32,19 +32,13 @@
 {/snippet}
 
 <section class="page-shell">
-	<a
-		href={resolve('/[slug]', { slug: encodeURIComponent(data.bar.slug) })}
-		class="group -ml-1 inline-flex min-h-11 items-center gap-1.5 px-1 text-sm font-semibold text-slate-600 transition-colors hover:text-slate-900"
-	>
-		<ArrowLeft
-			class="size-4 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transition-none"
-			aria-hidden="true"
-		/>
+	<a href={resolve('/[slug]', { slug: encodeURIComponent(data.bar.slug) })} class="back-link">
+		<ChevronLeft size={18} strokeWidth={1.75} aria-hidden="true" />
 		Tillbaka till recensionen
 	</a>
 
 	<div class="mt-6">
-		<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-4xl">
+		<h1 class="page-title">
 			Ändringslogg för {data.bar.title}
 		</h1>
 		<p class="mt-2 text-slate-600">Se vad som ändrats mellan uppdateringar av recensionen.</p>
@@ -55,9 +49,9 @@
 			Inga uppdateringar har registrerats ännu. Ändringar visas här när någon redigerar recensionen.
 		</p>
 	{:else}
-		<ol class="mt-6 space-y-4">
+		<ol class="mt-6 divide-y divide-slate-200">
 			{#each data.history as entry (entry.id)}
-				<li class="glass-panel p-5 sm:p-6">
+				<li class="py-6">
 					<h2 class="font-sans text-base font-semibold text-slate-900">
 						Uppdaterad {formatDate(entry.updatedAt)}
 						<span class="font-normal text-slate-600"

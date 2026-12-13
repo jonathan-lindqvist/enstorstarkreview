@@ -1,4 +1,5 @@
 <script lang="ts">
+	import SettingsButton from '$lib/components/SettingsButton.svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Card from '$lib/components/Card.svelte';
 	import SearchBar from '$lib/components/SearchBar.svelte';
@@ -141,7 +142,7 @@
 </svelte:head>
 
 <section>
-	<div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden dark:opacity-30">
+	<div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-0 dark:opacity-30">
 		<div class="absolute -left-24 top-0 h-72 w-72 rounded-full bg-white/80 blur-3xl"></div>
 		<div class="absolute right-0 top-20 h-80 w-80 rounded-full bg-sky-100/70 blur-3xl"></div>
 		<div class="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-amber-100/70 blur-3xl"></div>
@@ -149,9 +150,7 @@
 
 	<div class="page-shell">
 		<div>
-			<h1 class="max-w-3xl text-balance text-2xl font-semibold text-slate-900 sm:text-3xl">
-				Barrecensioner i Göteborg
-			</h1>
+			<h1 class="max-w-3xl page-title">Barrecensioner i Göteborg</h1>
 			<p class="mt-2 max-w-3xl text-base leading-relaxed text-slate-600">
 				Vi beställer en stor stark och skriver vad vi tycker.
 				<a
@@ -191,9 +190,7 @@
 				<p role="status" class="mt-3 text-sm text-slate-600">
 					{#if userLocation.disabled}
 						Platsåtkomst är avstängd. Ändra i
-						<a href={resolve('/installningar')} class="font-semibold underline underline-offset-4"
-							>Inställningar</a
-						>.
+						<SettingsButton />.
 					{:else}
 						{userLocation.error ?? 'Hämtar din position…'}
 					{/if}
@@ -204,7 +201,7 @@
 			{/if}
 		</div>
 
-		<div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+		<div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 			{#each listing.bars as bar, index (bar._id)}
 				<a
 					href={resolve('/[slug]', { slug: encodeURIComponent(bar.slug) })}

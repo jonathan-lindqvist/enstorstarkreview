@@ -32,7 +32,6 @@ describe('server-rendered SEO metadata', () => {
 		'/karta?attributes=quiz',
 		'/utmarkelser?redigera=bast-pris',
 		'/login',
-		'/installningar',
 		'/admin/reviews',
 		'/baren/edit',
 		'/baren/history'

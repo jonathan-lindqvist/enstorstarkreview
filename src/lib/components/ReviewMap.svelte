@@ -191,7 +191,9 @@
 	<div bind:this={container} class="h-full w-full" aria-label="Karta över recenserade barer"></div>
 
 	<div class="map-scrim pointer-events-none absolute inset-x-0 top-0 h-40"></div>
-	<div class="map-controls pointer-events-none absolute right-16 top-4 z-10 flex flex-col gap-3">
+	<div
+		class="map-controls page-container pointer-events-none absolute inset-x-0 top-6 z-10 flex flex-col gap-3 sm:top-8.5"
+	>
 		<div class="shrink-0">{@render controls?.()}</div>
 		{#if messages || mapUnavailable || userLocationError || sunSettings.enabled}
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex (Scrollable messages need a keyboard focus target.) -->
@@ -274,7 +276,7 @@
 
 <style>
 	.map-controls {
-		left: max(1rem, env(safe-area-inset-left));
+		padding-right: calc(4rem + env(safe-area-inset-right));
 		max-height: calc(100% - 4rem - env(safe-area-inset-bottom));
 	}
 

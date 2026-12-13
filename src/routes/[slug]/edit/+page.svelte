@@ -12,7 +12,7 @@
 
 <div class="page-shell">
 	<div>
-		<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-4xl">
+		<h1 class="page-title">
 			Redigera {data.bar.title}
 		</h1>
 	</div>

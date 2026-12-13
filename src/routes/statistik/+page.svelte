@@ -68,7 +68,7 @@
 </script>
 
 <section>
-	<div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden dark:opacity-30">
+	<div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden opacity-0 dark:opacity-30">
 		<div class="absolute -left-24 top-0 h-72 w-72 rounded-full bg-white/80 blur-3xl"></div>
 		<div class="absolute right-0 top-20 h-80 w-80 rounded-full bg-sky-100/70 blur-3xl"></div>
 		<div class="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-amber-100/70 blur-3xl"></div>
@@ -76,9 +76,7 @@
 
 	<div class="page-shell">
 		<div class="max-w-3xl">
-			<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-5xl">
-				Statistik för nästa barrunda.
-			</h1>
+			<h1 class="page-title">Statistik för nästa barrunda.</h1>
 			<p class="mt-4 text-pretty text-base leading-relaxed text-slate-600">
 				Allt bygger på publicerade recensioner. Snittpriser och prisjämförelser bygger på ordinarie
 				priser.
@@ -116,7 +114,7 @@
 		</p>
 
 		{#if data.statistics.totalReviews === 0}
-			<div class="glass-panel mt-8 p-6 text-center sm:p-8">
+			<div class="mt-8">
 				<h2 class="text-2xl font-semibold text-slate-900">Ingen statistik än</h2>
 				<p class="mt-3 text-slate-600">
 					{#if data.region === 'varlden'}
@@ -132,7 +130,7 @@
 				data.statistics.cheapestBars.length > 0 && data.statistics.mostExpensiveBars.length > 0}
 			<div class="mt-8 grid gap-6">
 				<div class="grid gap-6">
-					<section class="glass-panel p-6 sm:p-8" aria-labelledby="overview-heading">
+					<section class="summary-panel" aria-labelledby="overview-heading">
 						<h2 id="overview-heading" class="text-2xl font-semibold text-slate-900">Överblick</h2>
 						<dl class="mt-4 divide-y divide-slate-200/80">
 							<div class="flex items-baseline justify-between gap-6 py-2">
@@ -203,7 +201,7 @@
 									<span class="font-semibold text-slate-800">Stämplar</span>
 									<span class="mt-0.5 block text-sm text-slate-600"> i snitt per bar </span>
 								</dt>
-								<dd class="whitespace-nowrap text-2xl font-semibold tabular-nums text-slate-900">
+								<dd class="whitespace-nowrap text-2xl font-semibold tabular-nums text-selected">
 									{formatDecimal(data.statistics.averageRating)}
 								</dd>
 							</div>
@@ -226,7 +224,7 @@
 					</section>
 
 					{#if hasPriceLists}
-						<section class="glass-panel px-6 py-4 sm:px-8" aria-labelledby="prices-heading">
+						<section class="border-t border-slate-200 pt-6" aria-labelledby="prices-heading">
 							<h2 id="prices-heading" class="sr-only">Billigast och dyrast</h2>
 							<div class="grid gap-x-8 gap-y-2 sm:grid-cols-2">
 								{#each priceExtremes as extreme (extreme.id)}
@@ -260,7 +258,10 @@
 					{/if}
 				</div>
 				<BeerValueStatistics statistics={data.statistics} />
-				<section class="glass-panel min-w-0 p-6 sm:p-8" aria-labelledby="brand-prices-heading">
+				<section
+					class="min-w-0 border-t border-slate-200 pt-6"
+					aria-labelledby="brand-prices-heading"
+				>
 					<h2 id="brand-prices-heading" class="text-2xl font-semibold text-slate-900">
 						Snittpris per ölmärke
 					</h2>
@@ -363,7 +364,10 @@
 						{/if}
 					{:else}<p class="mt-4 text-slate-600">Inga priser med angivet ölmärke än.</p>{/if}
 				</section>
-				<section class="glass-panel min-w-0 p-6 sm:p-8" aria-labelledby="price-gates-heading">
+				<section
+					class="min-w-0 border-t border-slate-200 pt-6"
+					aria-labelledby="price-gates-heading"
+				>
 					<h2 id="price-gates-heading" class="text-2xl font-semibold text-slate-900">
 						Prisvärdhet mot statistiken
 					</h2>

@@ -11,7 +11,7 @@
 <div class="page-shell">
 	<div class="flex flex-wrap items-end justify-between gap-4">
 		<div>
-			<h1 class="text-balance text-3xl font-semibold text-slate-900 sm:text-4xl">Recensioner</h1>
+			<h1 class="page-title">Recensioner</h1>
 			<p class="mt-2 text-slate-600">
 				Inloggad som {data.username}. Hantera utkast och publicerade recensioner.
 			</p>
@@ -28,9 +28,9 @@
 		</p>
 	{/if}
 
-	<ul class="glass-panel mt-6 divide-y divide-slate-200/80 overflow-hidden">
+	<ul class="mt-6 divide-y divide-slate-200/80">
 		{#each data.bars as bar (bar._id)}
-			<li class="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+			<li class="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
 				<div class="flex items-center gap-4">
 					<a
 						href={resolve('/[slug]', { slug: encodeURIComponent(bar.slug) })}
