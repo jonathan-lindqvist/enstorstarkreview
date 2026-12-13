@@ -116,10 +116,15 @@ Verify deployed anonymous headers and controlled-account renewal before declarin
 
 ## Images
 
+Review uploads through the web form have a 25 MiB file limit.
+For API uploads, see the [decoded image and JSON request limits](../api.md#input-quotas-and-images).
+Both upload paths limit original decoding to 268,402,689 input pixels (width times height) using [Sharp's constructor default](https://sharp.pixelplumbing.com/api-constructor/).
+
 `src/lib/server/review-images.ts` checks the claimed MIME type and magic-byte signature before matching the final filename extension case-insensitively (`v5.0.0-5.2.2`).
 Use `.jpg` or `.jpeg` for JPEG, `.png` for PNG, and `.webp` for WebP.
 The API constructs a matching filename from the submitted MIME type before calling the shared workflow.
-Missing, unsupported, or mismatched extensions return a form error at `/image` before re-encoding or writing the file.
+The shared workflow rejects unsupported types, mismatched signatures, missing or mismatched extensions, oversized images, and files that fail decoding or re-encoding.
+These failures return a validation problem at `/image` before any uploaded file is written.
 Accepted uploads are re-encoded through `sharp` (strips EXIF, auto-rotates) and stored as an `<ObjectId>.<ext>` file.
 Storage dir resolves to `REVIEW_IMAGE_DIR`, else `/app/uploads/images` in production, else `uploads/images` in dev (gitignored).
 The encoder's rotated output supplies trusted photo dimensions; shared writes save them with the new filename and never accept client-supplied dimensions.
@@ -141,6 +146,6 @@ Only published or legacy missing-status images receive public cache headers; aut
 `server/review-image-previews.ts` generates derivatives on demand under `REVIEW_IMAGE_DIR/previews/v1` or `previews/v2`, outside public static storage.
 Atomic writes prevent partial cache entries, pending reads share generation, and failed work is not cached.
 Generation admits two active jobs and sixteen waiting jobs; excess requests receive `503` with `Retry-After: 1`.
-Sharp rejects inputs over 64 million decoded pixels.
+Preview generation applies a separate Sharp limit of 64 million input pixels.
 Image-route failures have `no-store`; the browser can fall back to an authorized original when a preview is unavailable.
 Disk caches are disposable derivatives and can rebuild after restoration without a database migration.
