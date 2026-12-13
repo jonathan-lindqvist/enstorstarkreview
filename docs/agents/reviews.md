@@ -281,5 +281,7 @@ Both are public `mailto:` links that open the visitor's email app; the site's de
 `server/review-requests` separates validation, delivery, policy, and submission.
 The `/about` route checks origin and parses input before invoking the workflow, then maps its result and retry delay to HTTP.
 Login and review-request rate limiters deliberately retain different policies.
+The Android app sends no review requests from Firebase Test Lab devices, where Google Play's pre-launch robot fills in forms after every upload; `ReviewRequestModel` clears the form and shows a notice instead.
+The iOS app has no such check because Apple runs no automated robot on TestFlight builds.
 Playwright runs with one worker; publication, authorship, and map specs share `tests/fixtures/reviews.ts`, with browser helpers in `tests/fixtures/browser.ts`.
 Unit image coverage lives beside `review-images.ts`.

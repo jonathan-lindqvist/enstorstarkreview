@@ -23,6 +23,8 @@ class AppModel(
     /** Non-secret settings, such as the notification choice. */
     preferences: SecureStorage,
     pushDevice: PushDevice,
+    /** A Firebase Test Lab device, such as Google Play's pre-launch robot. */
+    isTestDevice: Boolean = false,
 ) {
     val session = SessionModel(api, CredentialStore(storage))
     val push = PushRegistrationModel(api, preferences, pushDevice, { session.username }, scope)
@@ -30,7 +32,7 @@ class AppModel(
     val metadata = Loader { api.reviewMetadata() }
     val statistics = Loader { api.statistics() }
     val map = Loader { api.map() }
-    val reviewRequest = ReviewRequestModel(api)
+    val reviewRequest = ReviewRequestModel(api, isTestDevice)
     val unsavedReviews = UnsavedReviewStore(unsavedDirectory)
 
     /** A short confirmation after a delete, for example "Ivans Pilsnerbar togs bort". */

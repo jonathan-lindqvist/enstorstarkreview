@@ -50,6 +50,19 @@ class ReviewRequestModelTest {
         assertNull(model.errorMessage)
     }
 
+    /** Play's pre-launch robot types test bars; on a Test Lab device nothing reaches the server. */
+    @Test fun testDeviceSendsNothing() = runTest {
+        routes.json("POST /review-requests", """{"message":"Tack för tipset!"}""", 202)
+        val testDevice = ReviewRequestModel(ApiClient(server.url("/").toString().trimEnd('/')), isTestDevice = true)
+        testDevice.barName = "Testbaren"
+        testDevice.location = "Göteborg"
+        testDevice.submit()
+        assertTrue(routes.sent.isEmpty())
+        assertEquals("Testenheter skickar inga tips.", testDevice.successMessage)
+        assertEquals("", testDevice.barName)
+        assertFalse(testDevice.isSubmitting)
+    }
+
     /** Field errors come keyed by JSON Pointer; the form keeps the text. */
     @Test fun validationErrorsKeepTheText() = runTest {
         routes.problem("POST /review-requests", 400, "validation_failed", "Kontrollera fälten.",
