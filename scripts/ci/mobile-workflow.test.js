@@ -60,7 +60,8 @@ test('Android runs its unit tests, screenshot comparison, and lint on Linux', ()
 
 test('iOS runs the model tests on a macOS runner', () => {
 	const { ios } = workflow.jobs;
-	assert.match(ios['runs-on'], /^macos-/);
+	// xcode-* images are macOS images with one major Xcode.
+	assert.match(ios['runs-on'], /^(macos|xcode)-/);
 	const commands = ios.steps.map((step) => step.run ?? '').join('\n');
 	assert.match(commands, /xcodebuild test[\s\S]*-scheme EnStorStarkModelTests/);
 });
@@ -78,6 +79,8 @@ test('iOS also builds the app scheme without signing when its artwork changes', 
 test('iOS builds with the Xcode pinned in mobile/ios/.xcode-version', () => {
 	const pinned = readFileSync(new URL('../../mobile/ios/.xcode-version', import.meta.url), 'utf8');
 	assert.match(pinned, /^\d+\.\d+(\.\d+)?\n$/);
+	// Each major Xcode has its own runner image; macos-26 has only Xcode 26.
+	assert.equal(workflow.jobs.ios['runs-on'], `xcode-${pinned.split('.')[0]}`);
 	const select = workflow.jobs.ios.steps.find((step) => step.run?.includes('xcode-select'));
 	assert.match(
 		select.run,

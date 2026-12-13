@@ -1,6 +1,7 @@
 # Toolchain
 
 The app needs only Xcode (iOS 26 SDK or later).
+App Store Connect accepts only builds made with the iOS 27 SDK (Xcode 27) from April 2027, so `.xcode-version` and the runner image in both mobile workflows (`xcode-<major>`) move together.
 There are no other tools to install.
 The Android app is a separate native Kotlin app in `../android`; this folder is iOS only.
 

@@ -9,7 +9,7 @@ This page covers what they share: the checks in CI and the releases.
 
 - **Android** (Ubuntu): `gradle :app:testDebugUnitTest :app:verifyRoborazziDebug :app:lintDebug`, with Java and Gradle from `android/mise.toml`.
   On failure the reports and screenshot comparisons are uploaded as an artifact.
-- **iOS** (`macos-26`, with the Xcode in [`ios/.xcode-version`](ios/.xcode-version)): the model tests on an available iPhone simulator.
+- **iOS** (`xcode-27`, with the Xcode in [`ios/.xcode-version`](ios/.xcode-version)): the model tests on an available iPhone simulator.
   Bump the file in a PR when the runner image gets a newer Xcode; that PR's checks build with it first.
 
 The jobs read no secrets and are not required checks; the web's `CI passed` stays the only required one.
