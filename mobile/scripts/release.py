@@ -43,8 +43,18 @@ DEFAULT_IOS_TEST_DESTINATION = "platform=iOS Simulator,name=En Stor Stark (iPhon
 PLATFORM_NAMES = {"ios": "iOS", "android": "Android"}
 # What a platform's build is made from: a change here since its last release makes a new one.
 PLATFORM_SOURCES = {"ios": ["mobile/ios", "openapi"], "android": ["mobile/android", "openapi"]}
-# Documentation in those folders is not part of a build, so a docs-only change makes no release.
-NOT_SOURCES = [":(exclude,glob)**/*.md"]
+# Documentation, tests, and tooling in those folders are not part of a build, so a change to them
+# alone makes no release.
+NOT_SOURCES = [
+    ":(exclude,glob)**/*.md",
+    ":(exclude)mobile/ios/Tests",
+    ":(exclude)mobile/ios/scripts",
+    ":(exclude)mobile/android/app/src/test",
+]
+# Both apps generate their API client from the contract when they build. Its prose only becomes
+# doc comments, so a wording change makes no release; any other change does.
+CONTRACT = "openapi/v1.yaml"
+PROSE_KEY = re.compile(r"^( *)(?:description|summary): *(\S.*)$")
 APP_STORE_CONNECT_KEY = ("ASC_KEY_PATH", "ASC_KEY_ID", "ASC_ISSUER_ID")
 
 
@@ -128,16 +138,47 @@ def changed_since_last_release(repository, platform):
     _, latest = max(released)
     unchanged = subprocess.run(
         ["git", "diff", "--quiet", f"refs/tags/{latest}", "HEAD", "--",
-         *PLATFORM_SOURCES[platform], *NOT_SOURCES],
+         *PLATFORM_SOURCES[platform], *NOT_SOURCES, f":(exclude){CONTRACT}"],
         cwd=repository,
     )
     if unchanged.returncode not in (0, 1):
         raise ReleaseError(f"Could not compare with {latest}")
-    if unchanged.returncode == 0:
-        print(f"No {PLATFORM_NAMES[platform]} changes since {latest}.")
-        return False
-    print(f"{PLATFORM_NAMES[platform]} changed since {latest}.")
-    return True
+    if unchanged.returncode == 1:
+        print(f"{PLATFORM_NAMES[platform]} changed since {latest}.")
+        return True
+    if contract_without_prose(repository, f"refs/tags/{latest}") != contract_without_prose(
+        repository, "HEAD"
+    ):
+        print(f"The API contract changed since {latest}.")
+        return True
+    print(f"No {PLATFORM_NAMES[platform]} changes since {latest}.")
+    return False
+
+
+def contract_without_prose(repository, revision):
+    """The contract at a revision without its descriptions and summaries, or None if absent.
+
+    Only keys with a text value on their own line go, with any indented lines that continue the
+    text. A `description:` or `summary:` with nothing after it is a property and stays, as does
+    anything in doubt (flow collections, anchors, tags), so a doubt makes a release.
+    """
+    shown = subprocess.run(
+        ["git", "show", f"{revision}:{CONTRACT}"], cwd=repository, capture_output=True, text=True
+    )
+    if shown.returncode != 0:
+        return None
+    kept, prose_indent = [], None
+    for line in shown.stdout.splitlines():
+        if prose_indent is not None:
+            if not line.strip() or len(line) - len(line.lstrip(" ")) > prose_indent:
+                continue
+            prose_indent = None
+        match = PROSE_KEY.match(line)
+        if match and match.group(2)[0] not in "{[&*!":
+            prose_indent = len(match.group(1))
+            continue
+        kept.append(line)
+    return kept
 
 
 def app_store_connect_arguments():

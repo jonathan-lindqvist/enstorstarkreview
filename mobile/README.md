@@ -55,6 +55,8 @@ Run it by hand from the Actions tab ("Mobile release"), on `main` or a feature b
 
 1. A first job on Ubuntu decides which apps to build.
    On the daily run, `release.py changed ios android` checks whether each app's folder or `openapi/` changed since that platform's newest release tag, ignoring Markdown files.
+   It also ignores the apps' tests (`ios/Tests`, `android/app/src/test`) and `ios/scripts`, which are not part of either build.
+   Both apps generate their API client from `openapi/v1.yaml` when they build, so any contract change releases both, except one that only rewords `description` or `summary` text.
    A change elsewhere (the web, `mobile/scripts`) or to documentation only releases nothing, and an unchanged day starts no macOS runner at all.
    A manual run always releases the chosen apps.
 2. The iOS job (macOS, with the Xcode in [`ios/.xcode-version`](ios/.xcode-version)) and the Android job (Ubuntu) run only for those apps.
