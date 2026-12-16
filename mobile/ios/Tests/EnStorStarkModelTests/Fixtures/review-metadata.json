@@ -131,6 +131,7 @@
         "beerVolumeMaxCl": 200,
         "maxAuthors": 51,
         "imageMaxBytes": 15728640,
+        "imageMaxPixels": 25000000,
         "imageContentTypes": [
             "image/jpeg",
             "image/png",
