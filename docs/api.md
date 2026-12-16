@@ -126,7 +126,12 @@ Images use standard padded base64 with no whitespace, at most 15 MiB decoded.
 The 22 MiB review budget covers base64 expansion plus metadata.
 Clients convert HEIC to JPEG and downscale before upload.
 After decoding, the shared workflow checks JPEG/PNG/WebP MIME and signatures and re-encodes with `sharp`, removing metadata.
-Malformed base64 returns 422; decoded oversize returns 413.
+Malformed base64 returns 422 and decoded oversize returns 413, both at `/image/data`.
+For creates and replacements, compare width times height with `limits.imageMaxPixels` from `GET /api/v1/review-metadata`.
+A photo that exceeds this limit now returns 422 `validation_failed` at `/image`, even when it fits the byte limit.
+If the [shared image processor](agents/security.md#images) is busy, the write returns 503 `service_unavailable` with `Retry-After: 3` and leaves the review unchanged.
+Retry with the current strong ETag for edits.
+Omit `image` to keep an existing photo regardless of its dimensions.
 
 ## Shared writes and version checks
 

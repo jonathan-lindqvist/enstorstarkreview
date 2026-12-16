@@ -48,7 +48,7 @@ The application selects the `enstorstark` database explicitly.
 Startup creates the unique review slug and geocode address indexes, the non-unique image lookup, audit lookup/90-day TTL, login-limit 30-day TTL, and review-request-limit 48-hour TTL.
 The `place_selections` TTL index expires venue references after 24 hours.
 The `sessions.expires_at` TTL index removes expired reviewer sessions.
-Initial demo accounts and baseline indexes come from the separate database image's [init.js](../../../db/init.js) on a fresh volume.
+See [database initialization and persistence](../../../db/README.md#initialization-and-persistence) for fresh-volume indexes and development-only account seeding.
 
 Missing publication status means legacy public content; unknown statuses are excluded from public reads.
 `deletedAt` hides a review without removing its document, history, or image.

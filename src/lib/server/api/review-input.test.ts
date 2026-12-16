@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { API_IMAGE_MAX_BYTES, toReviewFormData } from './review-input';
+import { API_IMAGE_MAX_BYTES, reviewProblemResponse, toReviewFormData } from './review-input';
 import type { ApiSchemas } from './openapi';
 
 const input: ApiSchemas['ReviewUpdateRequest'] = {
@@ -96,6 +96,31 @@ describe('toReviewFormData attributes', () => {
 });
 
 describe('API image decoding', () => {
+	it('reports exhausted image processing capacity as retryable', async () => {
+		const response = reviewProblemResponse({
+			status: 503,
+			code: 'image_busy',
+			pointer: '/image',
+			message: 'Försök igen.'
+		});
+		expect(response.status).toBe(503);
+		expect(response.headers.get('retry-after')).toBe('3');
+		expect(await response.json()).toMatchObject({
+			code: 'service_unavailable',
+			detail: 'Försök igen.'
+		});
+	});
+
+	it.each([
+		['image/jpeg', 'upload.jpg'],
+		['image/png', 'upload.png'],
+		['image/webp', 'upload.webp']
+	] as const)('constructs the canonical filename for %s', (contentType, name) => {
+		const result = toReviewFormData({ ...input, image: { contentType, data: 'YQ==' } });
+		if (!result.ok) throw new Error('Expected form data');
+		expect(result.data.get('image')).toMatchObject({ name, type: contentType });
+	});
+
 	it.each([4 * 1024 * 1024, API_IMAGE_MAX_BYTES])(
 		'decodes %i bytes without overflowing the regex stack',
 		async (size) => {

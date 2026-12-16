@@ -14,6 +14,9 @@ import { sanitizeSlug } from '$lib/utils/slug';
 /** The steps of the review wizard, in order. The iOS app uses the same steps. */
 export const REVIEW_WIZARD_STEPS = ['photo', 'bar', 'beer', 'ratings', 'text', 'authors'] as const;
 
+export const RESELECT_IMAGE_MESSAGE =
+	'Välj bilden igen. Den följer inte med när utkastet inte kunde sparas.';
+
 export type ReviewWizardStep = (typeof REVIEW_WIZARD_STEPS)[number];
 
 export const REVIEW_WIZARD_STEP_TITLES: Record<ReviewWizardStep, string> = {
@@ -98,9 +101,7 @@ export const wizardStepProblems = (
 					values.imageError ||
 						(values.mode === 'create' &&
 							!values.hasImage &&
-							(values.imageLost
-								? 'Välj bilden igen. Den följer inte med när utkastet inte kunde sparas.'
-								: 'Välj en bild på baren.'))
+							(values.imageLost ? RESELECT_IMAGE_MESSAGE : 'Välj en bild på baren.'))
 				]
 			]);
 		case 'bar':

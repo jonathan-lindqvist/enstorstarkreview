@@ -25,6 +25,7 @@
 	import { OTHER_BEER_BRAND_VALUE, isListedBeerBrand } from '$lib/beer-brands';
 	import { REVIEW_RATING_METRICS } from '$lib/review-metadata';
 	import {
+		RESELECT_IMAGE_MESSAGE,
 		REVIEW_WIZARD_STEPS,
 		REVIEW_WIZARD_STEP_TITLES,
 		firstWizardProblem,
@@ -96,22 +97,7 @@
 		}
 		// A browser never sends a chosen file back, so a rejected new review needs its photo again.
 		const imageLost = mode === 'create' && previous !== null;
-		if (imageLost) {
-			problems['/image'] = wizardStepProblems('photo', {
-				mode,
-				hasImage: false,
-				imageError: '',
-				imageLost,
-				barName: '',
-				address: '',
-				slug: '',
-				beerBrandSelection: '',
-				customBeerBrand: '',
-				beerPriceKr: '',
-				description: '',
-				authors: []
-			})['/image'];
-		}
+		if (imageLost) problems['/image'] ??= RESELECT_IMAGE_MESSAGE;
 		return {
 			barName,
 			address: previous?.address ?? bar?.location ?? '',
@@ -169,7 +155,7 @@
 	let imageFocusX = $state(initial.imageFocusX);
 	let imageFocusY = $state(initial.imageFocusY);
 	let newImage = $state<{ file: File; url: string } | null>(null);
-	let imageError = $state('');
+	let imageError = $state(initial.imageLost ? initial.problems['/image'] : '');
 
 	// Without scripts the form shows every step at once and submits natively.
 	let enhanced = $state(false);

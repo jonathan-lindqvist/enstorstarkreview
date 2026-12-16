@@ -1,9 +1,6 @@
 import type { BarReview } from '$lib/types/bar-review';
-import {
-	getReviewImageMimeType,
-	getReviewImagePath,
-	isReviewImageFilename
-} from '$lib/server/review-images';
+import { getReviewImageMimeType } from '$lib/utils/review-image';
+import { getReviewImagePath, isReviewImageFilename } from '$lib/server/review-images';
 import { getReviewImageCacheControl } from '$lib/server/review-publication';
 import { isReviewImagePreview } from '$lib/review-image-previews';
 import type { ReviewImagePreview } from '$lib/types/review-image';

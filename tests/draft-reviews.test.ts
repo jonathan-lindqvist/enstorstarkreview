@@ -171,12 +171,19 @@ test.describe.serial('publication', () => {
 		await creatorPage.getByLabel('Adress').fill('Utkastgatan 1');
 		await expect(creatorPage.getByLabel('Barens namn')).toHaveValue(draftTitle);
 		await expect(creatorPage.getByLabel('Adress')).toHaveValue('Utkastgatan 1');
+		const imageSection = creatorPage.locator('#image-picker-section');
+		await expect(imageSection.getByText('Filändelsen matchar inte bildtypen')).toBeVisible();
+		await expect(imageSection.locator('img')).toHaveCount(0);
+		await creatorPage.getByRole('button', { name: 'Spara utkast' }).click();
+		await expect(imageSection).toBeFocused();
+
+		// Native submit bypasses client validation. The server must still reject the upload.
 		const invalidUpload = creatorPage.waitForResponse(
 			(response) =>
 				response.request().method() === 'POST' &&
 				new URL(response.url()).pathname === '/admin/reviews/create'
 		);
-		await creatorPage.getByRole('button', { name: 'Spara utkast' }).click();
+		await creatorPage.locator('#image').evaluate((input: HTMLInputElement) => input.form!.submit());
 		expect((await invalidUpload).status()).toBe(400);
 		await expect(
 			creatorPage.locator('#image-picker-section').getByText('Filändelsen matchar inte bildtypen')

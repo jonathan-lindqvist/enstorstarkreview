@@ -530,6 +530,7 @@ export interface components {
             x: number;
             y: number;
         };
+        /** @description Images above 25,000,000 pixels (width times height) return 422 validation_failed. */
         ImageUpload: {
             contentType: components["schemas"]["ImageContentType"];
             /** @description Standard base64 without a data-URL prefix. Convert HEIC to JPEG first. */
@@ -783,6 +784,8 @@ export interface components {
                 imageContentTypes: components["schemas"]["ImageContentType"][];
                 /** @description Maximum decoded image size. */
                 imageMaxBytes: number;
+                /** @description Maximum image width times height in pixels. */
+                imageMaxPixels: number;
                 locationMaxLength: number;
                 maxAuthors: number;
                 slugMaxLength: number;
@@ -901,6 +904,16 @@ export interface components {
          */
         Conflict: {
             headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Another image is being processed. Retry after the given time. */
+        ImageUploadBusy: {
+            headers: {
+                "Retry-After": components["headers"]["RetryAfter"];
                 [name: string]: unknown;
             };
             content: {
@@ -1427,6 +1440,7 @@ export interface operations {
             415: components["responses"]["UnsupportedMediaType"];
             422: components["responses"]["ValidationFailed"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ImageUploadBusy"];
         };
     };
     getReview: {
@@ -1497,6 +1511,7 @@ export interface operations {
             422: components["responses"]["ValidationFailed"];
             428: components["responses"]["PreconditionRequired"];
             500: components["responses"]["InternalError"];
+            503: components["responses"]["ImageUploadBusy"];
         };
     };
     deleteReview: {

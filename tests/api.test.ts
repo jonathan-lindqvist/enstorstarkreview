@@ -108,6 +108,7 @@ const withEditableReview = async (run: (slug: string) => Promise<void>, initialS
 
 test('native client API: sign in, create, edit, publish, read', async ({ request }) => {
 	const metadata = await (await request.get('/api/v1/review-metadata')).json();
+	expect(metadata.limits.imageMaxPixels).toBe(25_000_000);
 	expect(metadata.barAttributes).toContainEqual({ key: 'quiz', label: 'Quiz' });
 
 	// A production build without an Origin header, as a native client sends it.
@@ -723,6 +724,35 @@ test('clears the beer brand with null but rejects a blank brand', async ({ reque
 				after: 'Öl ej angiven'
 			})
 		);
+	});
+});
+
+test('rejects a replacement over the pixel limit without changing the review', async ({
+	request
+}) => {
+	await withEditableReview(async (slug) => {
+		const original = await bars.findOne({ slug });
+		const detail = await request.get(`/api/v1/reviews/${slug}`, { headers: auth });
+		const bytes = await sharp({
+			create: { width: 5001, height: 5000, channels: 3, background: 'white' }
+		})
+			.jpeg()
+			.toBuffer();
+		const body = await expectProblem(
+			await request.put(`/api/v1/reviews/${slug}`, {
+				headers: { ...json, ...auth, 'if-match': detail.headers()['etag'] },
+				data: {
+					...editableInput(slug),
+					image: { contentType: 'image/jpeg', data: bytes.toString('base64') }
+				}
+			}),
+			422,
+			'validation_failed'
+		);
+		expect(body.errors).toEqual([
+			{ pointer: '/image', detail: 'Bilden får ha högst 25 megapixlar.' }
+		]);
+		expect(await bars.findOne({ slug })).toEqual(original);
 	});
 });
 

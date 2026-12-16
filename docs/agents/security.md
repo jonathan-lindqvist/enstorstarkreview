@@ -118,14 +118,29 @@ Verify deployed anonymous headers and controlled-account renewal before declarin
 
 Review uploads through the web form have a 25 MiB file limit.
 For API uploads, see the [decoded image and JSON request limits](../api.md#input-quotas-and-images).
-Both upload paths limit original decoding to 268,402,689 input pixels (width times height) using [Sharp's constructor default](https://sharp.pixelplumbing.com/api-constructor/).
+Both upload paths set Sharp's `limitInputPixels` to 25,000,000 pixels (width times height) for new originals and replacements (`v5.0.0-5.1.1`, `v5.0.0-5.2.1`).
+Existing originals remain readable.
 
-`src/lib/server/review-images.ts` checks the claimed MIME type and magic-byte signature before matching the final filename extension case-insensitively (`v5.0.0-5.2.2`).
+The browser and server use `validateImageFile` to check the file size, claimed MIME type and final filename extension case-insensitively (`v5.0.0-5.2.2`).
+The server repeats these checks before reading file bytes and verifies the magic-byte signature before decoding.
 Use `.jpg` or `.jpeg` for JPEG, `.png` for PNG, and `.webp` for WebP.
 The API constructs a matching filename from the submitted MIME type before calling the shared workflow.
 The shared workflow rejects unsupported types, mismatched signatures, missing or mismatched extensions, oversized images, and files that fail decoding or re-encoding.
-These failures return a validation problem at `/image` before any uploaded file is written.
+These shared validation failures point to `/image` before any uploaded file is written.
+The API can reject a request earlier during body parsing or base64 validation.
 Accepted uploads are re-encoded through `sharp` (strips EXIF, auto-rotates) and stored as an `<ObjectId>.<ext>` file.
+
+Each server process admits one original at a time from the file read through the storage write.
+A concurrent upload receives `503` immediately, with no waiting queue or review write.
+Edits keeping the current image use no slot.
+This limit applies after multipart parsing or API base64 decoding and is independent of preview work.
+
+The cap accommodates 24-megapixel photos while bounding the cost of rotation and re-encoding.
+In separate local Node 22 processes, re-encoding a 5,000 × 5,000 version of `src/lib/images/image.png` with EXIF orientation 6 peaked at about 293 MiB RSS for JPEG, 215 MiB for PNG and 311 MiB for WebP.
+A 9,600 × 6,400 JPEG reached 615 MiB.
+These samples exclude request parsing and other application traffic.
+Before increasing capacity, measure peak memory and latency on the target deployment with concurrent web and API requests, including preview generation.
+
 Storage dir resolves to `REVIEW_IMAGE_DIR`, else `/app/uploads/images` in production, else `uploads/images` in dev (gitignored).
 The encoder's rotated output supplies trusted photo dimensions; shared writes save them with the new filename and never accept client-supplied dimensions.
 Development uploads must stay outside `static`, or Vite can bypass route authorization.

@@ -1,6 +1,6 @@
 import { BAR_ATTRIBUTES } from '$lib/bar-attributes';
 import { BEER_BRANDS, MAX_BEER_BRAND_LENGTH } from '$lib/beer-brands';
-import { ALLOWED_REVIEW_IMAGE_MIME_TYPES } from '$lib/constants';
+import { ALLOWED_REVIEW_IMAGE_MIME_TYPES, MAX_REVIEW_IMAGE_PIXELS } from '$lib/constants';
 import { REVIEW_RATING_METRICS } from '$lib/review-metadata';
 import {
 	MAX_AUTHORS,
@@ -45,6 +45,7 @@ export const buildReviewMetadata = (): ApiSchemas['ReviewMetadata'] => ({
 		beerVolumeMaxCl: MAX_BEER_VOLUME_CL,
 		maxAuthors: MAX_AUTHORS,
 		imageMaxBytes: API_IMAGE_MAX_BYTES,
+		imageMaxPixels: MAX_REVIEW_IMAGE_PIXELS,
 		imageContentTypes: [...ALLOWED_REVIEW_IMAGE_MIME_TYPES]
 	}
 });

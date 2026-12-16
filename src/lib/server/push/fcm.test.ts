@@ -96,6 +96,7 @@ describe('FCM sender', () => {
 		expect(report).toEqual({ delivered: 2, failed: 0, invalidTokens: [] });
 		const [tokenCall, ...sends] = calls;
 		expect(tokenCall.url).toBe(TOKEN_URL);
+		expect(tokenCall.init.redirect).toBe('error');
 		const form = new URLSearchParams(String(tokenCall.init.body));
 		expect(form.get('grant_type')).toBe('urn:ietf:params:oauth:grant-type:jwt-bearer');
 		const [header, claims, signature] = form.get('assertion')!.split('.');
@@ -121,6 +122,7 @@ describe('FCM sender', () => {
 		).toBe(true);
 
 		expect(sends.map(({ url }) => url)).toEqual([SEND_URL, SEND_URL]);
+		expect(sends.map(({ init }) => init.redirect)).toEqual(['error', 'error']);
 		expect(new Headers(sends[0].init.headers).get('authorization')).toBe('Bearer access-1');
 		expect(JSON.parse(String(sends[0].init.body))).toEqual({
 			message: {
@@ -195,40 +197,27 @@ describe('FCM sender', () => {
 		expect(fetch).toHaveBeenCalledTimes(1);
 	});
 
-	it.each([
-		['token exchange', TOKEN_URL],
-		['message send', SEND_URL]
-	])('rejects a redirect during the %s', async (_operation, redirectedUrl) => {
-		const reply = (url: string) =>
-			url === TOKEN_URL
-				? json(200, { access_token: 'access-1', expires_in: 3599 })
-				: json(200, { name: 'm' });
-		const redirectDestination = vi.fn(reply);
-		const fetch = vi.fn<typeof globalThis.fetch>(async (url, init) => {
-			if (String(url) !== redirectedUrl) return reply(String(url));
-			if (init?.redirect === 'error') throw new TypeError('Redirect refused');
-			return redirectDestination(String(url));
-		});
-		const sender = createFcmSender({
-			serviceAccount: {
-				projectId: 'enstorstark',
-				clientEmail: 'push@enstorstark.iam',
-				privateKey: PEM
-			},
-			fetch,
-			now: () => clock
+	it('stops before sending when the token exchange rejects a redirect', async () => {
+		const { sender, fetch } = createHarness();
+		fetch.mockRejectedValueOnce(new TypeError('Redirect refused'));
+		await expect(sender.send([androidDevice('token-1')], notification)).rejects.toThrow(
+			'Redirect refused'
+		);
+		expect(fetch).toHaveBeenCalledTimes(1);
+	});
+
+	it('counts a refused message redirect as a failure and keeps the device', async () => {
+		const { sender, calls } = createHarness(() => {
+			throw new TypeError('Redirect refused');
 		});
 		const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		try {
-			const send = sender.send([androidDevice('token-1')], notification);
-			if (redirectedUrl === TOKEN_URL) {
-				await expect(send).rejects.toThrow('Redirect refused');
-				expect(fetch.mock.calls.map(([url]) => url)).toEqual([TOKEN_URL]);
-			} else {
-				await expect(send).resolves.toEqual({ delivered: 0, failed: 1, invalidTokens: [] });
-				expect(fetch.mock.calls.map(([url]) => url)).toEqual([TOKEN_URL, SEND_URL]);
-			}
-			expect(redirectDestination).not.toHaveBeenCalled();
+			await expect(sender.send([androidDevice('token-1')], notification)).resolves.toEqual({
+				delivered: 0,
+				failed: 1,
+				invalidTokens: []
+			});
+			expect(calls.map(({ url }) => url)).toEqual([TOKEN_URL, SEND_URL]);
 		} finally {
 			consoleError.mockRestore();
 		}

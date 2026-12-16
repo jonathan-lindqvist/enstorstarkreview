@@ -1,14 +1,29 @@
 import {
 	MAX_REVIEW_IMAGE_SIZE_BYTES,
-	REVIEW_IMAGE_ACCEPT,
+	REVIEW_IMAGE_EXTENSIONS,
+	ALLOWED_REVIEW_IMAGE_MIME_TYPES,
 	REVIEW_IMAGE_TOO_LARGE_MESSAGE,
 	REVIEW_IMAGE_ALLOWED_TYPES_LABEL
 } from '$lib/constants';
 import type { ReviewImageDimensions, ReviewImagePreview } from '$lib/types/review-image';
 import { REVIEW_IMAGE_PRESETS, RESPONSIVE_REVIEW_IMAGE_PREVIEWS } from '$lib/review-image-previews';
 
+export function getImageExtension(mimeType: string): string | undefined {
+	const type = ALLOWED_REVIEW_IMAGE_MIME_TYPES.find((type) => type === mimeType);
+	return type && REVIEW_IMAGE_EXTENSIONS[type][0];
+}
+
+export function getReviewImageMimeType(filename: string): string | undefined {
+	const dot = filename.lastIndexOf('.');
+	if (dot <= 0) return undefined;
+	const extension = filename.slice(dot + 1).toLowerCase();
+	return ALLOWED_REVIEW_IMAGE_MIME_TYPES.find((type) =>
+		REVIEW_IMAGE_EXTENSIONS[type].some((candidate) => candidate === extension)
+	);
+}
+
 export function isReviewImageFilename(filename: string): boolean {
-	return /^[0-9a-f]{24}\.(?:jpe?g|png|webp)$/i.test(filename);
+	return /^[0-9a-f]{24}\.[a-z]+$/i.test(filename) && !!getReviewImageMimeType(filename);
 }
 
 export function getReviewImageSources(
@@ -63,8 +78,11 @@ export function validateImageFile(file: File | undefined, required: boolean): st
 		return REVIEW_IMAGE_TOO_LARGE_MESSAGE;
 	}
 
-	if (!REVIEW_IMAGE_ACCEPT.split(',').includes(file.type)) {
+	if (!getImageExtension(file.type)) {
 		return `Ogiltig filtyp. Endast ${REVIEW_IMAGE_ALLOWED_TYPES_LABEL} är tillåtna`;
+	}
+	if (getReviewImageMimeType(file.name) !== file.type) {
+		return 'Filändelsen matchar inte bildtypen';
 	}
 
 	return '';
