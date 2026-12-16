@@ -91,7 +91,24 @@ The Compose stacks use their own database volumes.
 
 Initialization scripts run only for a fresh data directory.
 Rebuilding or restarting keeps existing users, including any demo users seeded by an older production image.
-For an existing production volume, verify that any application accounts left by legacy demo seeding have been removed or disabled (`v5.0.0-6.3.2`).
+
+### Retiring legacy demo accounts
+
+Check existing production volumes for legacy demo users before exposure and after restoring an older backup (`v5.0.0-6.3.2`).
+The application has no account-disable flag.
+Changing the password alone leaves existing sessions active.
+
+1. Confirm a provisioned reviewer can sign in and verify the backup before maintenance.
+   Pause application traffic and let in-flight requests finish.
+2. In the `enstorstark` database, inspect only `_id` and `username` in `users` for the [development demo users](#development-demo-users).
+   Check provisioning records to distinguish legacy seeds from real reviewers with the same names.
+   Leave uncertain matches untouched until their ownership is confirmed.
+3. For each confirmed demo account, remove the single `users` document matching both its original `_id` and username.
+   Remove all `sessions` documents whose `user_id` equals that same ID, preserving its BSON type.
+   Leave reviews and their attribution intact.
+4. Verify zero matching account and session records before resuming traffic.
+   [Session validation](../src/lib/server/auth.ts) requires a matching user on every request.
+   Record counts only and keep password hashes and session IDs out of the maintenance record.
 
 ## Development demo users
 

@@ -226,6 +226,8 @@ paths:
           $ref: '#/components/responses/ValidationFailed'
         '500':
           $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ImageUploadBusy'
 
   /reviews/{slug}:
     parameters:
@@ -310,6 +312,8 @@ paths:
           $ref: '#/components/responses/PreconditionRequired'
         '500':
           $ref: '#/components/responses/InternalError'
+        '503':
+          $ref: '#/components/responses/ImageUploadBusy'
     delete:
       tags: [Reviews]
       operationId: deleteReview
@@ -968,6 +972,15 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    ImageUploadBusy:
+      description: Another image is being processed. Retry after the given time.
+      headers:
+        Retry-After:
+          $ref: '#/components/headers/RetryAfter'
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     ServiceUnavailable:
       description: A required service is not available. Try again later.
       content:
@@ -1243,6 +1256,7 @@ components:
             - beerVolumeMaxCl
             - maxAuthors
             - imageMaxBytes
+            - imageMaxPixels
             - imageContentTypes
           properties:
             titleMaxLength: { type: integer }
@@ -1258,6 +1272,9 @@ components:
             imageMaxBytes:
               type: integer
               description: Maximum decoded image size.
+            imageMaxPixels:
+              type: integer
+              description: Maximum image width times height in pixels.
             imageContentTypes:
               type: array
               items:
@@ -1471,6 +1488,7 @@ components:
       enum: [image/jpeg, image/png, image/webp]
 
     ImageUpload:
+      description: Images above 25,000,000 pixels (width times height) return 422 validation_failed.
       type: object
       additionalProperties: false
       required: [contentType, data]

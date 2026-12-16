@@ -3,6 +3,7 @@ import {
 	UNKNOWN_BEER_BRAND_VALUE,
 	isListedBeerBrand
 } from '$lib/beer-brands';
+import { REVIEW_IMAGE_EXTENSIONS } from '$lib/constants';
 import type { BarAttributeKey } from '$lib/types/bar-attributes';
 import { REVIEW_RATING_METRICS } from '$lib/review-metadata';
 import type { ReviewFormProblem } from '$lib/types/review-form';
@@ -39,12 +40,6 @@ const isBase64 = (data: string, padding: number): boolean => {
 	return true;
 };
 
-const IMAGE_EXTENSIONS: Record<ApiSchemas['ImageContentType'], string> = {
-	'image/jpeg': 'jpg',
-	'image/png': 'png',
-	'image/webp': 'webp'
-};
-
 type ImageDecodeResult = { ok: true; file: File } | { ok: false; response: Response };
 
 const decodeImage = (image: ApiSchemas['ImageUpload']): ImageDecodeResult => {
@@ -72,7 +67,9 @@ const decodeImage = (image: ApiSchemas['ImageUpload']): ImageDecodeResult => {
 	const bytes = Buffer.from(data, 'base64');
 	return {
 		ok: true,
-		file: new File([bytes], `upload.${IMAGE_EXTENSIONS[contentType]}`, { type: contentType })
+		file: new File([bytes], `upload.${REVIEW_IMAGE_EXTENSIONS[contentType][0]}`, {
+			type: contentType
+		})
 	};
 };
 
@@ -171,6 +168,8 @@ export const reviewProblemResponse = (reviewProblem: ReviewFormProblem): Respons
 			return problem(412, 'precondition_failed', message);
 		case 'not_found':
 			return problem(404, 'not_found', message);
+		case 'image_busy':
+			return problem(503, 'service_unavailable', message, { headers: { 'retry-after': '3' } });
 		case 'storage_failed':
 			return internalErrorProblem();
 		default:

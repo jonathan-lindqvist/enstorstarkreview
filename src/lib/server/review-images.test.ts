@@ -1,6 +1,5 @@
+import { getImageExtension, getReviewImageMimeType } from '$lib/utils/review-image';
 import {
-	getImageExtension,
-	getReviewImageMimeType,
 	getReviewImagePath,
 	isReviewImageFilename,
 	matchesImageSignature,
@@ -229,7 +228,9 @@ describe('images', () => {
 				process.env.REVIEW_IMAGE_DIR = directory;
 				try {
 					const result = await uploadReviewImage(
-						new File([bytes], 'upload', { type: advertisedMimeType }),
+						new File([bytes], `upload.${getImageExtension(advertisedMimeType) ?? format}`, {
+							type: advertisedMimeType
+						}),
 						{ required: true, writeFailureMessage: 'Kunde inte ladda upp bilden' }
 					);
 					expect(result).toEqual({
@@ -254,17 +255,73 @@ describe('images', () => {
 	}
 });
 
-describe('upload filename extensions', () => {
+describe('review image uploads', () => {
 	let directory: string;
 
 	beforeEach(async () => {
-		directory = await mkdtemp(join(tmpdir(), 'review-image-extension-'));
+		directory = await mkdtemp(join(tmpdir(), 'review-image-upload-'));
 		vi.stubEnv('REVIEW_IMAGE_DIR', directory);
 	});
 
 	afterEach(async () => {
 		vi.unstubAllEnvs();
 		await rm(directory, { recursive: true, force: true });
+	});
+
+	const options = { required: true, writeFailureMessage: 'Kunde inte ladda upp bilden' };
+	const jpeg = (bytes: Buffer) => new File([bytes], 'image.jpg', { type: 'image/jpeg' });
+
+	it('accepts a 25 MiB web file and rejects one more byte before reading', async () => {
+		const bytes = Buffer.alloc(25 * 1024 * 1024 + 1);
+		(await createImageWithExif('image/jpeg')).copy(bytes);
+		const oversized = jpeg(bytes);
+		const read = vi.spyOn(oversized, 'bytes');
+		await expect(uploadReviewImage(oversized, options)).resolves.toMatchObject({
+			ok: false,
+			problem: { status: 400, pointer: '/image', message: 'Bilden är för stor (max 25 MB)' }
+		});
+		expect(read).not.toHaveBeenCalled();
+		expect(await readdir(directory)).toEqual([]);
+		await expect(uploadReviewImage(jpeg(bytes.subarray(0, -1)), options)).resolves.toMatchObject({
+			ok: true,
+			upload: { dimensions: { width: 2, height: 2 } }
+		});
+	});
+
+	it('accepts 25 megapixels, rejects larger originals without writing, and releases capacity', async () => {
+		const create = async (width: number) =>
+			jpeg(
+				await sharp({
+					create: { width, height: 5000, channels: 3, background: 'white' }
+				})
+					.jpeg()
+					.toBuffer()
+			);
+		await expect(uploadReviewImage(await create(5001), options)).resolves.toMatchObject({
+			ok: false,
+			problem: { status: 400, pointer: '/image', message: 'Bilden får ha högst 25 megapixlar.' }
+		});
+		expect(await readdir(directory)).toEqual([]);
+		await expect(uploadReviewImage(await create(5000), options)).resolves.toMatchObject({
+			ok: true,
+			upload: { dimensions: { width: 5000, height: 5000 } }
+		});
+	});
+
+	it('rejects concurrent uploads before reading bytes and permits a retry after failure', async () => {
+		const first = jpeg(Buffer.from('invalid'));
+		const second = jpeg(await createImageWithExif('image/jpeg'));
+		const read = vi.spyOn(second, 'bytes');
+		const pending = uploadReviewImage(first, options);
+		const busy = uploadReviewImage(second, { ...options, required: false });
+		await expect(pending).resolves.toMatchObject({ ok: false, problem: { status: 400 } });
+		await expect(busy).resolves.toMatchObject({
+			ok: false,
+			problem: { status: 503, code: 'image_busy', pointer: '/image' }
+		});
+		expect(read).not.toHaveBeenCalled();
+		expect(await readdir(directory)).toEqual([]);
+		await expect(uploadReviewImage(second, options)).resolves.toMatchObject({ ok: true });
 	});
 
 	it.each([
@@ -275,10 +332,7 @@ describe('upload filename extensions', () => {
 		['photo.webp', 'image/webp']
 	])('accepts %s with matching contents', async (name, type) => {
 		const bytes = await createImageWithExif(type);
-		const result = await uploadReviewImage(new File([bytes], name, { type }), {
-			required: true,
-			writeFailureMessage: 'Kunde inte ladda upp bilden'
-		});
+		const result = await uploadReviewImage(new File([bytes], name, { type }), options);
 
 		expect(result).toMatchObject({ ok: true, upload: { dimensions: { width: 2, height: 2 } } });
 		expect(await readdir(directory)).toEqual([

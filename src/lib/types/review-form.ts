@@ -1,7 +1,7 @@
 import type { BarReviewFormData, ReviewRatingValues } from './bar-review';
 import type { BarAttributeKey } from './bar-attributes';
 
-export type ReviewFailureStatus = 400 | 401 | 404 | 409 | 412;
+export type ReviewFailureStatus = 400 | 401 | 404 | 409 | 412 | 503;
 
 /**
  * Machine-readable problem kind. The web form ignores it; the API maps it to an HTTP status.
@@ -11,6 +11,7 @@ export type ReviewProblemCode =
 	| 'duplicate_slug'
 	| 'not_found'
 	| 'storage_failed'
+	| 'image_busy'
 	| 'precondition_failed'
 	| 'concurrent_update';
 

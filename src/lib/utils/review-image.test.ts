@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	getReviewImageDimensions,
 	getReviewImageSizes,
-	getReviewImageSources
+	getReviewImageSources,
+	validateImageFile
 } from './review-image';
 
 describe('review photo layout sizes', () => {
@@ -73,4 +74,23 @@ describe('review image sources', () => {
 			original: '/default.png'
 		});
 	});
+});
+
+describe('photo selection', () => {
+	it.each([
+		['bar.jpg', 'image/jpeg'],
+		['bar.photo.JpEg', 'image/jpeg'],
+		['bar.PNG', 'image/png'],
+		['bar.WeBp', 'image/webp']
+	])('allows %s', (name, type) => {
+		expect(validateImageFile(new File(['x'], name, { type }), true)).toBe('');
+	});
+
+	it.each(['bar.jpg.png', 'bar.webp', 'bar', 'jpg', '.jpg', 'bar.jpg.'])(
+		'rejects a JPEG named %s before upload',
+		(name) => {
+			const file = new File(['x'], name, { type: 'image/jpeg' });
+			expect(validateImageFile(file, false)).toBe('Filändelsen matchar inte bildtypen');
+		}
+	);
 });

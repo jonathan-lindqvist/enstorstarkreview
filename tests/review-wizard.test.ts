@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { fillNewReviewSlug, login, nextWizardStep, rateEveryAspect } from './fixtures/browser';
 import {
@@ -232,6 +233,27 @@ test.describe.serial('review wizard', () => {
 		await page.getByRole('button', { name: 'Steg 5 av 6, Helhet & text' }).click();
 		await expectRating(2);
 		expect(await bars.findOne({ title: `Wizardglas ${runId}` })).toBeNull();
+	});
+
+	test('keeps the server image error on the photo step until a replacement is selected', async ({
+		page
+	}) => {
+		const title = `Wizardbild ${runId}`;
+		await signIn(page);
+		await walkToTextStep(page, title);
+		await page.getByLabel('Recension', { exact: true }).fill('En kväll på stan.');
+		await nextWizardStep(page);
+		// Valid filename and MIME, but the bytes are PNG.
+		await page.locator('#image').setInputFiles({
+			name: 'photo.jpg',
+			mimeType: 'image/jpeg',
+			buffer: await readFile(fixtureImagePath)
+		});
+		await page.getByRole('button', { name: 'Spara utkast' }).click();
+		await expect(page.locator('#image-error')).toHaveText('Bildens innehåll matchar inte filtypen');
+		expect(await bars.findOne({ title })).toBeNull();
+		await page.locator('#image').setInputFiles(fixtureImagePath);
+		await expect(page.locator('#image-error')).toHaveCount(0);
 	});
 
 	test('asks for the photo again and keeps the warning after a rejected save', async ({ page }) => {

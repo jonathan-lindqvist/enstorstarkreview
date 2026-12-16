@@ -1,21 +1,11 @@
 import { mkdirSync, unlinkSync, writeFileSync } from 'fs';
-import { extname, isAbsolute, join, resolve } from 'path';
+import { isAbsolute, join, resolve } from 'path';
 import { ObjectId } from 'mongodb';
-import {
-	ALLOWED_REVIEW_IMAGE_MIME_TYPES,
-	MAX_REVIEW_IMAGE_SIZE_BYTES,
-	REVIEW_IMAGE_ALLOWED_TYPES_LABEL,
-	REVIEW_IMAGE_TOO_LARGE_MESSAGE
-} from '$lib/constants';
+import { MAX_REVIEW_IMAGE_PIXELS } from '$lib/constants';
+import { getImageExtension, validateImageFile } from '$lib/utils/review-image';
 import type { ReviewFormProblem } from '$lib/types/review-form';
 import type { ReviewImageDimensions } from '$lib/types/review-image';
 export { isReviewImageFilename } from '$lib/utils/review-image';
-
-const ALLOWED_IMAGE_MIME: Record<string, string> = {
-	'image/jpeg': 'jpg',
-	'image/png': 'png',
-	'image/webp': 'webp'
-};
 
 const PRODUCTION_REVIEW_IMAGE_DIRECTORY = '/app/uploads/images';
 const DEVELOPMENT_REVIEW_IMAGE_DIRECTORY = join(process.cwd(), 'uploads', 'images');
@@ -71,26 +61,12 @@ export const getReviewImageUploadPath = (filename: string) => {
 	return join(uploadDirectory, filename);
 };
 
-export const getImageExtension = (mimeType: string): string | undefined => {
-	if (!(ALLOWED_REVIEW_IMAGE_MIME_TYPES as readonly string[]).includes(mimeType)) return undefined;
-	return ALLOWED_IMAGE_MIME[mimeType];
-};
-
-export const getReviewImageMimeType = (filename: string): string | undefined => {
-	const extension = filename.toLowerCase().split('.').pop();
-
-	if (extension === 'jpg' || extension === 'jpeg') return 'image/jpeg';
-	if (extension === 'png') return 'image/png';
-	if (extension === 'webp') return 'image/webp';
-	return undefined;
-};
-
 export const sanitizeReviewImage = async (
 	bytes: Uint8Array,
 	mimeType: string
 ): Promise<{ bytes: Buffer; dimensions: ReviewImageDimensions }> => {
 	const { default: sharp } = await import('sharp');
-	const image = sharp(Buffer.from(bytes)).rotate();
+	const image = sharp(bytes, { limitInputPixels: MAX_REVIEW_IMAGE_PIXELS }).rotate();
 
 	if (mimeType === 'image/jpeg') {
 		image.jpeg({ quality: 90 });
@@ -135,6 +111,9 @@ export const matchesImageSignature = (bytes: Uint8Array, mimeType: string): bool
 	return false;
 };
 
+// Do not queue large files in memory while another original is being processed.
+let uploadInProgress = false;
+
 export const uploadReviewImage = async (
 	image: FormDataEntryValue | null,
 	options: ReviewImageUploadOptions
@@ -145,20 +124,33 @@ export const uploadReviewImage = async (
 			: { ok: true, upload: null };
 	}
 
-	if (image.size > MAX_REVIEW_IMAGE_SIZE_BYTES) {
-		return { ok: false, problem: imageProblem(REVIEW_IMAGE_TOO_LARGE_MESSAGE) };
-	}
+	const error = validateImageFile(image, options.required);
+	if (error) return { ok: false, problem: imageProblem(error) };
 
-	const fileExt = getImageExtension(image.type);
-	if (!fileExt) {
+	if (uploadInProgress) {
 		return {
 			ok: false,
-			problem: imageProblem(
-				`Ogiltig filtyp. Endast ${REVIEW_IMAGE_ALLOWED_TYPES_LABEL} är tillåtna`
-			)
+			problem: {
+				status: 503,
+				code: 'image_busy',
+				pointer: '/image',
+				message: 'En annan bild bearbetas. Försök igen om några sekunder.'
+			}
 		};
 	}
 
+	uploadInProgress = true;
+	try {
+		return await processReviewImage(image, options);
+	} finally {
+		uploadInProgress = false;
+	}
+};
+
+const processReviewImage = async (
+	image: File,
+	options: ReviewImageUploadOptions
+): Promise<ReviewImageUploadPipelineResult> => {
 	let bytes: Uint8Array;
 	try {
 		bytes = await image.bytes();
@@ -170,19 +162,24 @@ export const uploadReviewImage = async (
 	if (!matchesImageSignature(bytes, image.type)) {
 		return { ok: false, problem: imageProblem('Bildens innehåll matchar inte filtypen') };
 	}
-	if (getReviewImageMimeType(extname(image.name)) !== image.type) {
-		return { ok: false, problem: imageProblem('Filändelsen matchar inte bildtypen') };
-	}
 
 	let sanitized: Awaited<ReturnType<typeof sanitizeReviewImage>>;
 	try {
 		sanitized = await sanitizeReviewImage(bytes, image.type);
 	} catch (err) {
+		if (err instanceof Error && err.message.includes('Input image exceeds pixel limit')) {
+			return {
+				ok: false,
+				problem: imageProblem(
+					`Bilden får ha högst ${MAX_REVIEW_IMAGE_PIXELS / 1_000_000} megapixlar.`
+				)
+			};
+		}
 		console.error('Image processing failed:', err);
 		return { ok: false, problem: imageProblem('Kunde inte bearbeta bilden') };
 	}
 
-	const filename = `${new ObjectId().toHexString()}.${fileExt}`;
+	const filename = `${new ObjectId().toHexString()}.${getImageExtension(image.type)}`;
 	const path = getReviewImageUploadPath(filename);
 
 	try {

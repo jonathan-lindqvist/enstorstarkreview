@@ -1,6 +1,15 @@
 export const MAX_REVIEW_IMAGE_SIZE_MB = 25;
 export const MAX_REVIEW_IMAGE_SIZE_BYTES = MAX_REVIEW_IMAGE_SIZE_MB * 1024 * 1024;
-export const ALLOWED_REVIEW_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+export const MAX_REVIEW_IMAGE_PIXELS = 25_000_000;
+// The first extension is used for generated filenames.
+export const REVIEW_IMAGE_EXTENSIONS = {
+	'image/jpeg': ['jpg', 'jpeg'],
+	'image/png': ['png'],
+	'image/webp': ['webp']
+} as const;
+export const ALLOWED_REVIEW_IMAGE_MIME_TYPES = Object.keys(REVIEW_IMAGE_EXTENSIONS) as Array<
+	keyof typeof REVIEW_IMAGE_EXTENSIONS
+>;
 export const REVIEW_IMAGE_ACCEPT = ALLOWED_REVIEW_IMAGE_MIME_TYPES.join(',');
 export const REVIEW_IMAGE_ALLOWED_TYPES_LABEL = 'JPEG, PNG och WebP';
 export const REVIEW_IMAGE_TOO_LARGE_MESSAGE = `Bilden är för stor (max ${MAX_REVIEW_IMAGE_SIZE_MB} MB)`;
