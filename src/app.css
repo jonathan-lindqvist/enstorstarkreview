@@ -26,7 +26,9 @@
 */
 @theme static {
 	--color-canvas: light-dark(#faf9f6, #1c1d1f);
-	--color-navigation: light-dark(rgb(244 239 228 / 94%), rgb(56 58 61 / 65%));
+	--color-navigation: light-dark(rgb(244 239 228 / 65%), rgb(56 58 61 / 65%));
+	--color-navigation-rest: light-dark(var(--color-slate-800), var(--color-slate-700));
+	--color-navigation-focus: light-dark(var(--color-sky-900), var(--color-sky-500));
 	--color-navigation-current: light-dark(#ffda84, var(--color-selected));
 	--color-navigation-ink: #30230d;
 	--color-navigation-hover: light-dark(rgb(255 255 255 / 75%), rgb(255 255 255 / 9%));

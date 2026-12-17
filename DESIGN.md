@@ -12,6 +12,7 @@ The goal is work that looks designed for this product, not assembled from the de
   Copy is Swedish.
 - **Surfaces:** light mode uses a warm off-white canvas, a warm oat navigation bar, slate text and amber accents.
   The Grafit dark theme uses a cool graphite canvas, lighter grey glass, off-white text and a Pilsner yellow accent for active choices.
+  Keep the sticky navigation at 65% background opacity in both themes so photos remain visible through the backdrop blur.
   Light is the default; dark is opt-in and composed separately in `src/app.css`, not inverted.
 - **Type:** Archivo (`font-serif` utility, headings and display) and IBM Plex Sans (`font-sans`, body and UI).
   Don't add a third family without a role only it can fill.
