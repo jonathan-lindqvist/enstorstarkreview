@@ -23,6 +23,21 @@ test('links to the soda review parody only from FAQ content', async ({ page }) =
 	await expect(page.getByRole('link', { name: 'En stor läsk', exact: true })).toHaveCount(0);
 });
 
+test('the sticky navigation keeps its translucent tint and blur in both themes', async ({
+	page
+}) => {
+	await page.goto('/about');
+	const header = page.getByRole('banner');
+	for (const [theme, tint] of [
+		['light', 'rgba(244, 239, 228, 0.65)'],
+		['dark', 'rgba(56, 58, 61, 0.65)']
+	]) {
+		await page.evaluate((value) => (document.documentElement.dataset.theme = value), theme);
+		await expect(header).toHaveCSS('background-color', tint);
+		await expect(header).toHaveCSS('backdrop-filter', /blur\([1-9]\d*px\)/);
+	}
+});
+
 test('navigation keeps its icons and aligns page titles at compact desktop widths', async ({
 	page
 }) => {

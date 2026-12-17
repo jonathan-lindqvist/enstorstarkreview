@@ -28,9 +28,10 @@
 	const links = $derived(signedIn ? [...places, createLink] : places);
 
 	const FOCUS_RING =
-		'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500';
+		'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navigation-focus';
 	const NAV_BUTTON = `rounded-xl transition-colors duration-150 ease-out ${FOCUS_RING}`;
-	const REST = 'text-slate-700 hover:bg-navigation-hover hover:text-slate-900 active:bg-slate-200';
+	const REST =
+		'text-navigation-rest hover:bg-navigation-hover hover:text-slate-900 active:bg-slate-200';
 	const ACTIVE = 'bg-navigation-current text-navigation-ink';
 	const MENU_LINK = 'inline-flex h-10 items-center gap-1.5 whitespace-nowrap px-2 xl:gap-2 xl:px-3';
 
@@ -217,6 +218,12 @@
 </header>
 
 <style>
+	/* The phone menu has its own, more opaque surface. */
+	#site-menu {
+		--color-navigation-rest: var(--color-slate-700);
+		--color-navigation-focus: var(--color-sky-500);
+	}
+
 	/* Keep the page from scrolling behind the open phone menu. */
 	:global(html:has(#site-menu[open])) {
 		overflow: hidden;
