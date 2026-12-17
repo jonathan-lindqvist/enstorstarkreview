@@ -39,6 +39,9 @@ Passwords below the shared minimum of 15 Unicode code points receive `401 invali
 For `/api/*`, hooks read only `Authorization: Bearer`; cookies are ignored and no web session cookie is issued.
 A browser can call the API with an explicitly supplied token.
 Cookie isolation removes ambient browser session authority; it does not prevent browser requests.
+Treat tokens as opaque strings across upgrades.
+The migration from Lucia invalidates all pre-migration bearer tokens and web cookies at rollout.
+Clients receiving `401 unauthorized` for the current session must sign in again.
 Use HTTPS and do not put tokens into URLs or logs.
 `DELETE /sessions/current` revokes the current token.
 The reviewer's **Logga ut** menu button uses the web-only cookie logout route.

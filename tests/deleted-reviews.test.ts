@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb';
 import { copyFile, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
+	storedTokenKey,
 	auditLogs,
 	bars,
 	fixtureImagePath,
@@ -65,14 +66,14 @@ test.beforeAll(async ({ request }) => {
 		token = (await response.json()).token;
 	});
 	bearer = { authorization: `Bearer ${token}` };
-	// The web session cookie carries the same Lucia session id as the API bearer token.
+	// The web session cookie carries the same opaque credential as the API bearer token.
 	cookie = { cookie: `auth_session=${token}` };
 });
 
 test.afterAll(async () => {
 	await bars.deleteMany({ slug: { $in: [deletedSlug, deletedDraftSlug, deleteMeSlug] } });
 	await auditLogs.deleteMany({ targetSlug: deleteMeSlug });
-	if (token) await sessions.deleteOne({ _id: token });
+	if (token) await sessions.deleteOne({ _id: storedTokenKey(token) });
 	await unlink(join(reviewImageDirectory, deletedImage)).catch(() => undefined);
 });
 
@@ -175,13 +176,7 @@ test('signed-in users soft-delete a review from the detail page', async ({ reque
 
 	const anonymousPage = await (await request.get(`/${deleteMeSlug}`)).text();
 	expect(anonymousPage).not.toContain('?/delete');
-	// The delete control lives at the bottom of the edit page, out of reach of a stray tap.
-	const signedInPage = await (await request.get(`/${deleteMeSlug}`, { headers: cookie })).text();
-	expect(signedInPage).not.toContain('?/delete');
-	const editPage = await (await request.get(`/${deleteMeSlug}/edit`, { headers: cookie })).text();
-	// SvelteKit renders resolved paths relative to the page, e.g. `../<slug>?/delete`.
-	expect(editPage).toMatch(new RegExp(`action="(?:\\.\\.)?/${deleteMeSlug}\\?/delete"`));
-
+	// Complete anonymous requests before this context can store a renewed session cookie.
 	expect((await deleteAction()).status()).toBe(401);
 	expect(await bars.findOne({ _id: id })).not.toHaveProperty('deletedAt');
 	expect(
@@ -191,6 +186,13 @@ test('signed-in users soft-delete a review from the detail page', async ({ reque
 			targetSlug: deleteMeSlug
 		})
 	).toBe(1);
+
+	// The delete control lives at the bottom of the edit page, out of reach of a stray tap.
+	const signedInPage = await (await request.get(`/${deleteMeSlug}`, { headers: cookie })).text();
+	expect(signedInPage).not.toContain('?/delete');
+	const editPage = await (await request.get(`/${deleteMeSlug}/edit`, { headers: cookie })).text();
+	// SvelteKit renders resolved paths relative to the page, e.g. `../<slug>?/delete`.
+	expect(editPage).toMatch(new RegExp(`action="(?:\\.\\.)?/${deleteMeSlug}\\?/delete"`));
 
 	// The edit page sends the version it showed; a stale one never deletes a newer edit.
 	const shownVersion = String(new Date(legacy.updatedAt).getTime());

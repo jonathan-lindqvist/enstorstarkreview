@@ -39,13 +39,13 @@ export const findVisibleReviewForImage = (filename: string, isAuthenticated: boo
 export const listVisibleReviews = (
 	filter: Filter<BarReview>,
 	isAuthenticated: boolean,
-	options?: FindOptions<BarReview>
+	options?: FindOptions
 ) => bars.find(withReviewVisibility(filter, isAuthenticated), options).toArray();
 
-export const listActiveReviews = (options?: FindOptions<BarReview>) =>
+export const listActiveReviews = (options?: FindOptions) =>
 	bars.find(ACTIVE_REVIEW_FILTER, options).toArray();
 
-export const listPublicReviews = (options: FindOptions<BarReview>) =>
+export const listPublicReviews = (options: FindOptions) =>
 	bars.find(PUBLIC_REVIEW_FILTER, options).toArray();
 
 export const aggregatePublicReviews = <Result extends Document>(

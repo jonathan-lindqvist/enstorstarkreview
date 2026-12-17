@@ -1,3 +1,4 @@
+import { ObjectId } from 'mongodb';
 import { describe, expect, it, vi } from 'vitest';
 import { verifyLoginCredentials } from './credentials';
 import { ARGON2_OPTIONS } from './policy.js';
@@ -7,7 +8,7 @@ const dependencies = () => ({
 	hash: vi.fn(),
 	verify: vi.fn()
 });
-const user = { _id: 'id', username: 'editor', password: 'stored-hash' };
+const user = { _id: new ObjectId(), username: 'editor', password: 'stored-hash' };
 const validPassword = 'a'.repeat(15);
 
 describe('login credentials', () => {

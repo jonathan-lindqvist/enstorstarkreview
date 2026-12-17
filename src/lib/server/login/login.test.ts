@@ -1,9 +1,10 @@
+import { ObjectId } from 'mongodb';
 import { describe, expect, it, vi } from 'vitest';
 import { admitLoginIp, loginWithPassword, type LoginDependencies } from './login';
 
 const ip = '203.0.113.30';
 const input = { username: 'editor', password: 'testpass123', ip, channel: 'web' as const };
-const user = { _id: 'user-id', username: 'editor', password: 'stored-hash' };
+const user = { _id: new ObjectId(), username: 'editor', password: 'stored-hash' };
 const dependencies = () => ({
 	consumeRateLimit: vi.fn<LoginDependencies<string>['consumeRateLimit']>().mockResolvedValue({
 		allowed: true,

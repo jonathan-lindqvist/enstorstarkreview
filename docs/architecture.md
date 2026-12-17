@@ -73,7 +73,9 @@ Failed attempts consume admission, unsafe state fails closed, and the workflow r
 - [src/lib/server/push/](../docs/agents/notifications.md) separates device registration, the notification text, APNs and FCM delivery, credentials, and the announcement after a first publication.
   `push/production.ts` composes the device store and reads the credentials on first use; routes keep pre-parser admission and responses.
 - [src/lib/server/login/](../src/lib/server/login/) owns credential verification, the dependency-free password policy, quota order, auditing, and session creation.
-  Production dependencies connect those operations to MongoDB and Lucia.
+  Production dependencies connect those operations to MongoDB and the session service.
+  Reviewer IDs remain BSON `ObjectId` values in user and session records.
+  The authentication boundary exposes a hexadecimal string in `locals.user.id` and only the username in API responses.
   The web route owns cookie transport and redirects; the API route owns pre-parser admission and bearer-token responses.
 - [src/lib/server/review-feed.ts](../src/lib/server/review-feed.ts) loads projected public reviews, derives publication dates from history, and builds RSS with stable review IDs.
   `/feed.xml` owns HTTP responses, including five-minute caching, ETags, conditional requests, and uncached failures.
@@ -323,6 +325,7 @@ See [container logging and Mongo maintenance](deployment.md#container-logging-an
 | External map attribution sanitization | MapLibre's sanitizer through `ReviewMap.svelte` | [tests/review-map.test.ts](../tests/review-map.test.ts), malicious adjacent event attributes and safe attribution preservation |
 | Browser-only building shadows, Swedish time, bounded geometry reuse, workers and disposal | `utils/sun-shadow-*`, `components/review-map/sun-shadows*`, `SunControls.svelte`; [model and limits](agents/map.md#sun-and-shade) | Adjacent helper/controller tests; [tests/sun-shadows.test.ts](../tests/sun-shadows.test.ts) |
 | Cookie injection rejection | Kit's resolved cookie dependency | [src/lib/server/cookie-security.test.ts](../src/lib/server/cookie-security.test.ts) |
+| Session token hashing and storage | [auth/](../src/lib/server/auth/) | [Session tests](../src/lib/server/auth.test.ts) and [API replay tests](../tests/api.test.ts) |
 | Session deadlines, renewal, rotation, and logout | `server/auth.ts`, hooks, login and logout routes; [policy](agents/security.md#reviewer-session-policy) | [auth.test.ts](../src/lib/server/auth.test.ts), [logout route tests](../src/routes/logout/server.test.ts), [tests/session-cookies.test.ts](../tests/session-cookies.test.ts) |
 | Login verification and shared hashing policy | [src/lib/server/login/](../src/lib/server/login/) | `credentials.test.ts`, `login.test.ts`, API session route tests, login through browser review tests |
 | Origin, honeypot, rate limits, request delivery failures | [src/lib/server/review-requests/](../src/lib/server/review-requests/), `/about` action | Adjacent validation/delivery tests, [src/routes/about/page.server.test.ts](../src/routes/about/page.server.test.ts), [tests/review-request.test.ts](../tests/review-request.test.ts) |

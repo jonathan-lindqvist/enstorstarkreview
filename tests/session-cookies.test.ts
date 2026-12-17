@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { login } from './fixtures/browser';
 import {
+	storedTokenKey,
 	auditLogs,
 	isolatedQuota,
 	loginRateLimits,
@@ -32,7 +33,7 @@ test('renews secure web cookies and clears a revoked session after API logout', 
 
 	const previousExpiry = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
 	const update = await sessions.updateOne(
-		{ _id: cookie.value },
+		{ _id: storedTokenKey(cookie.value) },
 		{ $set: { expires_at: previousExpiry } }
 	);
 	expect(update.matchedCount).toBe(1);
@@ -46,7 +47,7 @@ test('renews secure web cookies and clears a revoked session after API logout', 
 	expect(cookieAttributes).toContain('SameSite=Lax');
 	expect(cookieAttributes).toContain('Path=/');
 	if (!process.env.PLAYWRIGHT_TEST_BASE_URL) expect(cookieAttributes).toContain('Secure');
-	const session = await sessions.findOne({ _id: cookie.value });
+	const session = await sessions.findOne({ _id: storedTokenKey(cookie.value) });
 	if (!session) throw new Error('Missing renewed session');
 	expect(session.expires_at.getTime()).toBeGreaterThan(previousExpiry.getTime());
 	const renewedCookie = (await page.context().cookies()).find(
@@ -61,7 +62,7 @@ test('renews secure web cookies and clears a revoked session after API logout', 
 	});
 	expect(logout.status()).toBe(204);
 	expect(logout.headers()['set-cookie']).toBeUndefined();
-	expect(await sessions.countDocuments({ _id: cookie.value })).toBe(0);
+	expect(await sessions.countDocuments({ _id: storedTokenKey(cookie.value) })).toBe(0);
 	await page.goto('/admin/reviews');
 	await expect(page).toHaveURL(/\/login$/);
 	expect(
@@ -89,7 +90,9 @@ test('signs out from the reviewer menu and revokes only the current session', as
 	const cookie = (await page.context().cookies()).find(({ name }) => name === 'auth_session');
 	if (!cookie) throw new Error('Missing web session');
 
-	const expiryBeforeRejectedRequests = (await sessions.findOne({ _id: cookie.value }))?.expires_at;
+	const expiryBeforeRejectedRequests = (
+		await sessions.findOne({ _id: storedTokenKey(cookie.value) })
+	)?.expires_at;
 	expect(expiryBeforeRejectedRequests).toBeInstanceOf(Date);
 	const protectedHeaders = { cookie: `auth_session=${cookie.value}` };
 	const get = await request.get(logoutPath, { headers: protectedHeaders, maxRedirects: 0 });
@@ -108,7 +111,7 @@ test('signs out from the reviewer menu and revokes only the current session', as
 		maxRedirects: 0
 	});
 	expect(bearerOnly.status()).toBe(303);
-	expect((await sessions.findOne({ _id: cookie.value }))?.expires_at).toEqual(
+	expect((await sessions.findOne({ _id: storedTokenKey(cookie.value) }))?.expires_at).toEqual(
 		expiryBeforeRejectedRequests
 	);
 
@@ -124,7 +127,7 @@ test('signs out from the reviewer menu and revokes only the current session', as
 	await expect(page).toHaveURL('/');
 	await expect(logoutButton).toHaveCount(0);
 	expect((await page.context().cookies()).some(({ name }) => name === 'auth_session')).toBe(false);
-	expect(await sessions.countDocuments({ _id: cookie.value })).toBe(0);
+	expect(await sessions.countDocuments({ _id: storedTokenKey(cookie.value) })).toBe(0);
 	expect(
 		await auditLogs.countDocuments({
 			eventType: 'logout',
@@ -163,7 +166,7 @@ test('rejects sessions at the 30-day cutoff even with a later stored expiry', as
 	if (!cookie) throw new Error('Missing web session');
 	const now = Date.now();
 	await sessions.updateOne(
-		{ _id: cookie.value },
+		{ _id: storedTokenKey(cookie.value) },
 		{ $set: { created_at: new Date(now - 30 * dayMs), expires_at: new Date(now + dayMs) } }
 	);
 
@@ -188,7 +191,7 @@ test('revocation survives concurrent API renewal and browser logout', async ({
 
 	const previousExpiry = new Date(Date.now() + dayMs);
 	const update = await sessions.updateOne(
-		{ _id: cookie.value },
+		{ _id: storedTokenKey(cookie.value) },
 		{ $set: { expires_at: previousExpiry } }
 	);
 	expect(update.matchedCount).toBe(1);
@@ -208,7 +211,7 @@ test('revocation survives concurrent API renewal and browser logout', async ({
 	if (activity.ok()) {
 		expect(Date.parse((await activity.json()).expiresAt)).toBeGreaterThan(previousExpiry.getTime());
 	}
-	expect(await sessions.countDocuments({ _id: cookie.value })).toBe(0);
+	expect(await sessions.countDocuments({ _id: storedTokenKey(cookie.value) })).toBe(0);
 
 	const oldBearer = await request.get('/api/v1/sessions/current', { headers: bearer });
 	expect(oldBearer.status()).toBe(401);
@@ -220,7 +223,7 @@ test('revocation survives concurrent API renewal and browser logout', async ({
 	expect(oldCookie.headers()['location']).toBe('/login');
 });
 
-test('rejects a legacy session with a valid-looking expiry and no sign-in time', async ({
+test('rejects unexpired Lucia cookies and API tokens without refreshing their stored row', async ({
 	request
 }) => {
 	const signedIn = await isolatedQuota(loginRateLimits, () =>
@@ -230,7 +233,40 @@ test('rejects a legacy session with a valid-looking expiry and no sign-in time',
 	);
 	expect(signedIn.status()).toBe(201);
 	const { token } = await signedIn.json();
-	await sessions.updateOne({ _id: token }, { $unset: { created_at: '' } });
+	const current = await sessions.findOne({ _id: storedTokenKey(token) });
+	if (!current?.created_at) throw new Error('Missing session sign-in time');
+	const legacy = { ...current, _id: 'a'.repeat(40), expires_at: new Date(Date.now() + dayMs) };
+	await sessions.insertOne(legacy);
+	try {
+		const api = await request.get('/api/v1/sessions/current', {
+			headers: { authorization: `Bearer ${legacy._id}` }
+		});
+		expect(api.status()).toBe(401);
+		expect(await api.json()).toMatchObject({ code: 'unauthorized' });
+		expect(api.headers()['set-cookie']).toBeUndefined();
+		const web = await request.get('/admin/reviews', {
+			headers: { cookie: `auth_session=${legacy._id}` },
+			maxRedirects: 0
+		});
+		expect(web.status()).toBe(302);
+		expect(web.headers().location).toBe('/login');
+		expect(web.headers()['set-cookie']).toMatch(/^auth_session=;/);
+		expect(await sessions.findOne({ _id: legacy._id })).toEqual(legacy);
+		expect(await sessions.findOne({ _id: current._id })).toEqual(current);
+	} finally {
+		await sessions.deleteOne({ _id: legacy._id, user_id: current.user_id });
+	}
+});
+
+test('rejects a session with a valid-looking expiry and no sign-in time', async ({ request }) => {
+	const signedIn = await isolatedQuota(loginRateLimits, () =>
+		request.post('/api/v1/sessions', {
+			data: { username: publisherUsername, password: publisherPassword }
+		})
+	);
+	expect(signedIn.status()).toBe(201);
+	const { token } = await signedIn.json();
+	await sessions.updateOne({ _id: storedTokenKey(token) }, { $unset: { created_at: '' } });
 
 	const rejected = await request.get('/api/v1/sessions/current', {
 		headers: { authorization: `Bearer ${token}` }
@@ -249,7 +285,7 @@ test('renews API activity up to the absolute deadline and denies idle expiry', a
 	);
 	expect(signedIn.status()).toBe(201);
 	const { token, expiresAt } = await signedIn.json();
-	const stored = await sessions.findOne({ _id: token });
+	const stored = await sessions.findOne({ _id: storedTokenKey(token) });
 	if (!stored?.created_at) throw new Error('Missing session sign-in time');
 	expect(Math.abs(Date.parse(expiresAt) - stored.created_at.getTime() - 14 * dayMs)).toBeLessThan(
 		1000
@@ -257,7 +293,7 @@ test('renews API activity up to the absolute deadline and denies idle expiry', a
 	const now = Date.now();
 	const createdAt = new Date(now - 29 * dayMs);
 	await sessions.updateOne(
-		{ _id: token },
+		{ _id: storedTokenKey(token) },
 		{ $set: { created_at: createdAt, expires_at: new Date(now + 60000) } }
 	);
 	const headers = { authorization: `Bearer ${token}` };
@@ -265,9 +301,11 @@ test('renews API activity up to the absolute deadline and denies idle expiry', a
 	expect(current.status()).toBe(200);
 	const absoluteExpiry = createdAt.getTime() + 30 * dayMs;
 	expect(Date.parse((await current.json()).expiresAt)).toBe(absoluteExpiry);
-	expect((await sessions.findOne({ _id: token }))?.expires_at.getTime()).toBe(absoluteExpiry);
+	expect((await sessions.findOne({ _id: storedTokenKey(token) }))?.expires_at.getTime()).toBe(
+		absoluteExpiry
+	);
 
-	await sessions.updateOne({ _id: token }, { $set: { expires_at: new Date() } });
+	await sessions.updateOne({ _id: storedTokenKey(token) }, { $set: { expires_at: new Date() } });
 	const expired = await request.get('/api/v1/sessions/current', { headers });
 	expect(expired.status()).toBe(401);
 	expect(await expired.json()).toMatchObject({ code: 'unauthorized' });
@@ -288,7 +326,7 @@ test('password sign-in rotates only the session presented on that transport', as
 		})
 	);
 	expect(api.status()).toBe(201);
-	expect(await sessions.countDocuments({ _id: web.value })).toBe(1);
+	expect(await sessions.countDocuments({ _id: storedTokenKey(web.value) })).toBe(1);
 	const { token } = await api.json();
 	const headers = { authorization: `Bearer ${token}` };
 	const failed = await isolatedQuota(loginRateLimits, () =>
@@ -298,17 +336,17 @@ test('password sign-in rotates only the session presented on that transport', as
 		})
 	);
 	expect(failed.status()).toBe(401);
-	expect(await sessions.countDocuments({ _id: token })).toBe(1);
+	expect(await sessions.countDocuments({ _id: storedTokenKey(token) })).toBe(1);
 
 	const replaced = await isolatedQuota(loginRateLimits, () =>
 		request.post('/api/v1/sessions', { data: credentials, headers })
 	);
 	expect(replaced.status()).toBe(201);
 	expect((await replaced.json()).token === token).toBe(false);
-	expect(await sessions.countDocuments({ _id: token })).toBe(0);
-	expect(await sessions.countDocuments({ _id: web.value })).toBe(1);
+	expect(await sessions.countDocuments({ _id: storedTokenKey(token) })).toBe(0);
+	expect(await sessions.countDocuments({ _id: storedTokenKey(web.value) })).toBe(1);
 	await isolatedQuota(loginRateLimits, () => login(page, publisherUsername, publisherPassword));
 	const newWeb = (await page.context().cookies()).find(({ name }) => name === 'auth_session');
 	expect(Boolean(newWeb && newWeb.value !== web.value)).toBe(true);
-	expect(await sessions.countDocuments({ _id: web.value })).toBe(0);
+	expect(await sessions.countDocuments({ _id: storedTokenKey(web.value) })).toBe(0);
 });

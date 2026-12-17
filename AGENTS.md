@@ -35,7 +35,7 @@ Note deliberately web-only features in the PR and `docs/api.md`.
 ## Project
 
 A collaborative bar review platform ("En stor stark").
-SvelteKit + TypeScript, MongoDB, Lucia sessions, Argon2 password hashing, Tailwind CSS v4, deployed as a Node server via `adapter-node`.
+SvelteKit + TypeScript, MongoDB, server-side sessions, Argon2 password hashing, Tailwind CSS v4, deployed as a Node server via `adapter-node`.
 There is no public sign-up — users are pre-created (see below) and can then create/edit reviews.
 **All user-facing copy and validation messages are in Swedish**; match that when touching UI or form errors.
 
@@ -74,7 +74,7 @@ For dependency, CI, or deployment changes, also follow [Dependencies, CI, and de
 ## Architecture
 
 **Request lifecycle.**
-`src/hooks.server.ts` starts the Mongo connection once, validates the Lucia session (bearer-only for `/api/*`, cookie for web routes) into `event.locals.user` / `event.locals.session`, and sets security headers (nosniff, referrer-policy, `X-Frame-Options: DENY`, permissions-policy).
+`src/hooks.server.ts` starts the Mongo connection once, validates the session (bearer-only for `/api/*`, cookie for web routes) into `event.locals.user` / `event.locals.session`, and sets security headers (nosniff, referrer-policy, `X-Frame-Options: DENY`, permissions-policy).
 The permissions policy allows same-origin geolocation for home, detail, and map pages while keeping camera and microphone disabled.
 The CSP lives separately in `svelte.config.js` (nonce mode, allowlists Google Analytics).
 SvelteKit `+page.server.ts` routes own authentication, request parsing, and responses, and load reviews through `server/reviews/queries.ts`.

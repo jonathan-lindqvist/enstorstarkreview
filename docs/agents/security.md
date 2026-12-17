@@ -87,7 +87,15 @@ Successful sign-in revokes the active session presented by that browser or API c
 `Logga ut` uses a same-origin `POST /logout` to revoke the current browser session and clear its cookie.
 The API revokes the current bearer session through `DELETE /api/v1/sessions/current`.
 
-The first rollout requires existing reviewers to sign in again because older session rows lack a verified authentication time.
+New web and native credentials contain 256 random bits from Node's cryptographic generator (`v5.0.0-7.2.3`).
+MongoDB stores a prefixed SHA-256 digest as the session key.
+Neither transport accepts that digest as a credential.
+The migration rejects every Lucia credential before database access, including unexpired browser cookies and native bearer tokens.
+Reviewers using those sessions must sign in again once all servers switch to this build.
+The [session tests](../../tests/session-cookies.test.ts) verify both transports and ensure rejected credentials cannot renew their stored row.
+MongoDB expires old rows through the existing TTL index.
+Rows without sign-in times remain unusable.
+Rolling back to a build that accepts Lucia credentials can reactivate unexpired old rows and invalidate new sessions.
 Before rollout, [check for review URLs claimed by site routes](reviews.md#reserved-review-addresses).
 Verify the canonical HTTPS origin through the deployed proxy and exercise logout and a rejected cross-origin request with a controlled account.
 The timeout and logout verification covers `v5.0.0-7.1.1`, `v5.0.0-7.1.2`, `v5.0.0-7.2.4`, `v5.0.0-7.3.1`, `v5.0.0-7.3.2`, `v5.0.0-7.4.1`, `v5.0.0-7.4.4`, `v5.0.0-3.5.1`, and `v5.0.0-3.5.3`.
@@ -110,7 +118,7 @@ HTTP regressions in `tests/cache-security.test.ts` exercise the production build
 
 Before changing the shared caching policy, inspect the actual Caddy/CDN configuration for shared response caching, cache keys, and header overrides.
 Shared caches must honor `private`, `no-store`, and `Vary: Authorization`, and distinguish the complete URL including image preview queries.
-If shared caching was enabled for affected responses, purge those entries and revoke existing Lucia sessions once to invalidate potentially cached session cookies.
+If shared caching was enabled for affected responses, purge those entries and revoke existing sessions once to invalidate potentially cached session cookies.
 For a cache-only rollout with no previous shared caching, retain existing sessions.
 Verify deployed anonymous headers and controlled-account renewal before declaring the rollout complete; new headers cannot purge previously stored responses by themselves.
 

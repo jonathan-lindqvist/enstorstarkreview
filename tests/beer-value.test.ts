@@ -6,6 +6,7 @@ import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parse } from 'yaml';
 import {
+	storedTokenKey,
 	bars,
 	test,
 	legacySlug,
@@ -124,7 +125,7 @@ test.afterAll(async ({ request, baseURL }) => {
 				() => undefined
 			);
 	}
-	if (token) await sessions.deleteOne({ _id: token });
+	if (token) await sessions.deleteOne({ _id: storedTokenKey(token) });
 });
 
 test('details show known volume and kr/cl without inventing legacy sizes or exposing drafts', async ({
