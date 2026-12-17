@@ -48,7 +48,8 @@ Everyday development runs in Docker (no Node or `.env` needed); the `Makefile` w
 - `make dev-rebuild` — rebuild the images and dependencies after a `package.json`, `Dockerfile.dev`, or `db/` change; `make dev` reuses existing images, and the dependency volumes otherwise retain old installs
 - `docker compose -f docker-compose.dev.yml exec app <command>` — run any npm script below in the running app container, e.g. `npm run test:unit -- --run`, `npm run create-user -- <username>`, `npm run seed-bars -- [count] [--fresh]`, or `npm run api:types && npm run api:lint`; `bash` opens a shell
 - `make check` — the fast CI checks in a disposable container, in about a minute: formatting, Markdown line breaks, lint, types, OpenAPI lint, CI/deploy script tests, shellcheck, and unit tests with the coverage floor
-- `make ci` — `make check` plus Playwright against a seeded MongoDB; lists the backup/restore rehearsal as skipped; `make ci FULL=1` runs every CI check, exactly as GitHub Actions runs it.
+- `make ci` — `make check` plus Playwright against a seeded MongoDB; lists the backup/restore rehearsal as skipped; `make ci FULL=1` runs every CI matrix group.
+  Run the [GitHub security scan](docs/deployment.md#required-pr-checks-and-coverage) separately.
   Both check the working tree as Git sees it, write reports to `ci-output/`, and end with a pass/fail summary per check
 
 Node-native scripts (require Node `^22.17.0 || >=24.0.0` and a `.env` with `MONGO_URI`; `engine-strict` is on):

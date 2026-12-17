@@ -10,7 +10,9 @@ Application rules remain in `src/`; scripts invoke shared policy where needed an
 ```mermaid
 flowchart TD
     Local["Local make check / make ci"] -->|"Makefile"| Stack["Disposable CI Compose stack"]
-    GitHub["Active PR or main push"] -->|".github/workflows/ci.yml: make<br/>ci"| Stack
+    GitHub["Active PR or main push"] --> Scan["Syft inventory and Grype scan"]
+    Scan -->|"Passed"| Stack
+    Scan -->|"Blocked"| Failed["CI passed fails"]
     Stack -->|"read checkout as Git sees it"| Runner["ci/run.js"]
     Runner -->|"copy tracked and unignored<br/>files; frozen install"| Checkout["Temporary checkout"]
     Checkout -->|"both tiers"| Fast["Formatting, Markdown, ESLint,<br/>types, OpenAPI, script tests,<br/>shellcheck, unit coverage"]
@@ -58,6 +60,7 @@ Detailed configuration, recovery, and retention stay in the runbook.
 | [create-user.js](create-user.js) | Create pre-provisioned accounts with shared password policy |
 | [seed-bars.js](seed-bars.js) | Development-only demo reviews/images, including legacy and draft cases |
 | [generate-api-types.js](generate-api-types.js) | Generate TypeScript declarations from the OpenAPI contract |
+| [ci/security-scan.js](ci/security-scan.js), [scan tests](ci/security-scan.test.js) | Check complete npm SBOM coverage and enforce the [Grype threshold](../docs/deployment.md#required-pr-checks-and-coverage) |
 | [ci/run.test.js](ci/run.test.js), [ci/workflows.test.js](ci/workflows.test.js) | Runner, report, workflow, and deployment-trigger regressions |
 | [ci/mobile-workflow.test.js](ci/mobile-workflow.test.js), [ci/mobile-release-workflow.test.js](ci/mobile-release-workflow.test.js) | Mobile check and release triggers, change gating, token and secret scope, and pinned Xcode |
 | [lint/](lint/) | [Repository lint rules](../docs/agents/lint.md) and regression fixtures |

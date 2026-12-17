@@ -3,24 +3,15 @@ name: Mobile
 # The native apps' own checks, for app and API contract changes. Best effort like the apps
 # themselves: not a required check. Release workflows come separately; this one reads no secret.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    paths: ['mobile/**', 'openapi/**', '.github/workflows/mobile.yml']
-  push:
-    branches: [main]
-    paths: ['mobile/**', 'openapi/**', '.github/workflows/mobile.yml']
+  workflow_call:
 
 permissions:
   contents: read
 
-concurrency:
-  group: mobile-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
 jobs:
   android:
     name: Android
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    continue-on-error: true
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -50,7 +41,7 @@ jobs:
 
   ios:
     name: iOS
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    continue-on-error: true
     runs-on: xcode-27
     timeout-minutes: 30
     defaults:

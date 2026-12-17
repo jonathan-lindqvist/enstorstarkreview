@@ -1,10 +1,10 @@
 # Dependency security
 
-## SvelteKit 3 migration, 2026-12-17
+## SvelteKit 3 migration and CI inventory, 2026-12-17
 
 Kit 3.5.3 and adapter-node 6.0.7 replace Kit 2.70.4 and adapter-node 5.5.8.
 This supersedes the older Kit 2 and Node 20 compatibility decisions below.
-Both full npm audits returned zero findings on the migrated lockfile.
+Both full npm audits and the [Syft and Grype scan](deployment.md#required-pr-checks-and-coverage) returned zero findings on the migrated lockfile.
 The previous lockfile had a High finding for [GHSA-3r8g-jcqq-3p5j](https://github.com/advisories/GHSA-3r8g-jcqq-3p5j).
 No suppression or severity exception was added.
 
@@ -15,6 +15,7 @@ No suppression or severity exception was added.
 - The application uses TypeScript 6.0.3.
   The private [API generator workspace](../tools/api-types/package.json) keeps TypeScript 5.9.3 for openapi-typescript 7.13.0 until it supports TypeScript 6.
   One lockfile covers both trees, including nested and optional packages.
+  The scanner validates the versionless workspace link against its declared target and checks the target and its dependencies in the SBOM.
 - The previous cookie, map parser, WASM runtime and minimatch overrides are removed.
   Kit now uses cookie 2.0.2 and typescript-estree resolves minimatch 11.0.13.
   Keep [cookie injection](../src/lib/server/cookie-security.test.ts) and [parser resolution](../scripts/lint/minimatch.test.js) coverage.
@@ -24,6 +25,10 @@ No suppression or severity exception was added.
 - MongoDB driver 7.10.1 covers [SRV validation](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c), [timeout isolation](https://github.com/advisories/GHSA-77w5-j825-v4qm) and [OIDC host checks](https://github.com/advisories/GHSA-c5cf-gf4q-92vj).
   The [session repository](../src/lib/server/auth/repository.ts) uses the MongoDB driver directly.
   The [session policy](agents/security.md#reviewer-session-policy) covers the transition away from Lucia and the unchanged TTL index.
+
+The lockfile is the source of the npm inventory under ASVS `v5.0.0-15.1.2`.
+Review resolved origins and integrity against the public npm registry when updating it.
+The full audits and [remediation policy](#remediation-deadlines) support `v5.0.0-15.1.1` and `v5.0.0-15.2.1`.
 
 ## Sun-and-shade libraries: 2026-11-09
 

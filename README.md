@@ -232,13 +232,14 @@ See [CI and deployment setup](docs/deployment.md) for the coverage policy, requi
 
 ### Run the CI checks
 
-Two commands run the CI checks in a fresh container.
+GitHub runs a [Syft and Grype security scan](docs/deployment.md#required-pr-checks-and-coverage) before the checks below.
+The following commands run the check groups in a fresh container.
 They need only Docker:
 
 ```bash
 make check       # fast checks, about a minute: formatting, Markdown, lint, types, OpenAPI, unit tests, coverage
 make ci          # make check plus Playwright; lists the backup/restore rehearsal as skipped
-make ci FULL=1   # every check GitHub Actions runs: make ci plus the backup/restore rehearsal
+make ci FULL=1   # all matrix groups, including the backup/restore rehearsal
 ```
 
 The rehearsal is the slowest check and only covers backups and deployment, so add `FULL=1` when changing those; GitHub Actions always runs it.
