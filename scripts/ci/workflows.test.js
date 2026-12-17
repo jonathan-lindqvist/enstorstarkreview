@@ -119,14 +119,17 @@ test('only the read-only security scan can start before the other checks', () =>
 test('CI passed fails on blocked security even when the matrix is skipped', () => {
 	const { passed } = workflow.jobs;
 	assert.equal(passed.name, 'CI passed');
-	assert.deepEqual(passed.needs, ['security', 'ci']);
+	assert.deepEqual(passed.needs, ['security', 'ci', 'image']);
 	assert.match(passed.if, /!cancelled\(\)/);
 	const [step] = passed.steps;
 	assert.deepEqual(step.env, {
 		SECURITY: '${{ needs.security.result }}',
-		RESULT: '${{ needs.ci.result }}'
+		RESULT: '${{ needs.ci.result }}',
+		IMAGE: '${{ needs.image.result }}'
 	});
-	for (const [SECURITY, RESULT, ok] of [
+	for (const [SECURITY, RESULT, ok, IMAGE = 'success'] of [
+		['success', 'success', false, 'skipped'],
+		['success', 'success', false, 'failure'],
 		['success', 'success', true],
 		['failure', 'skipped', false],
 		['failure', 'success', false],
@@ -135,7 +138,7 @@ test('CI passed fails on blocked security even when the matrix is skipped', () =
 		['success', 'skipped', false]
 	]) {
 		assert.equal(
-			spawnSync('bash', ['-ec', step.run], { env: { SECURITY, RESULT } }).status === 0,
+			spawnSync('bash', ['-ec', step.run], { env: { SECURITY, RESULT, IMAGE } }).status === 0,
 			ok
 		);
 	}
@@ -197,4 +200,19 @@ test('mobile checks cover app, contract and workflow paths and default to runnin
 		assert.equal(result.status, 0, result.stderr);
 		assert.equal(readFileSync(GITHUB_OUTPUT, 'utf8').trim(), 'mobile=' + expected);
 	}
+});
+
+test('the production image is built and scanned after the fast lockfile gate', () => {
+	const { image } = workflow.jobs;
+	assert.equal(image?.needs, 'security');
+	assert.doesNotMatch(image.if, /always|cancelled|failure/);
+	assert.doesNotMatch(JSON.stringify(image), /secrets\.|continue-on-error/);
+	const commands = image.steps.map((step) => step.run).join('\n');
+	assert.match(
+		commands,
+		/docker build .* -t review-runtime \.[\s\S]*runtime-smoke\.js[\s\S]*security-scan\.js .* --image/
+	);
+	const report = image.steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+	assert.equal(report.if, 'always()');
+	assert.equal(report.with['retention-days'], 14);
 });

@@ -28,6 +28,11 @@ The exit code is 2 for blocking findings and 1 for scanner errors.
 Run both [npm audits](dependency-security.md#repeatable-maintenance) during dependency maintenance.
 
 After a successful scan, CI calls the optional [mobile checks](../mobile/README.md#checks-in-ci) for relevant changes and runs the required matrix in parallel.
+The required **Production image** job builds the final Docker image in parallel with that matrix.
+It verifies the non-root runtime, backup tools, native modules and request handling on an isolated network.
+Syft inventories the image and the job checks for Node, musl, MongoDB, Sharp and Argon2 before applying the same Grype threshold.
+Its separate SBOM and report are kept for 14 days.
+To reproduce it, follow [production image verification](agents/dependencies-and-deployment.md#production-image-verification) and run `node scripts/ci/security-scan.js ci-output/runtime --image` with a fresh report directory.
 The independent scheduled and manual app releases are unchanged.
 The workflow runs `make ci`, the same entry point as a local run, once per check group on its own runner: `make ci CHECKS=checks` (formatting, Markdown line breaks, lint, Svelte/TypeScript, OpenAPI lint, CI-helper regressions, shell scripts, and all Vitest tests against the coverage floor), `rehearsal` (a real backup/restore rehearsal in a Docker container), and `integration-1` to `integration-3` (the Playwright shards).
 The checks group also runs the [shipped artwork verifier](../assets/glass/README.md), which runs locally as part of `make ci FULL=1`.
@@ -36,7 +41,7 @@ The CI runner assigns slower files first using estimated durations in [run.js](.
 Each new spec gets a default weight and runs on one shard.
 They never use production data or a real webhook.
 
-**CI passed** requires a successful security scan and every matrix group.
+**CI passed** requires both successful scans and every matrix group.
 It fails when the scan blocks the matrix, even though GitHub marks those jobs skipped.
 Each group's runner continues after a failure, so its summary lists every check it ran.
 In GitHub **Settings → Rules → Rulesets → protect main**, enable **Require status checks to pass** and require **CI passed** from the GitHub Actions app (ID `15368`).

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { scan } from './security-scan.js';
+import { scanImage, scan } from './security-scan.js';
 
 const packages = {
 	'': { name: 'app' },
@@ -128,5 +128,36 @@ test('workspace links retain full coverage of their nested dependencies', (t) =>
 			}).execute,
 			/other/
 		);
+	}
+});
+
+test('image scans require OS, Node and native dependencies before gating on High', (t) => {
+	const inventory = [
+		['binary', 'node'],
+		['apk', 'musl'],
+		['npm', 'sharp'],
+		['npm', 'argon2'],
+		['npm', 'mongodb']
+	].map(([type, name]) => ({ type, name, version: '1' }));
+	const root = mkdtempSync(join(tmpdir(), 'image-scan-'));
+	t.after(() => rmSync(root, { recursive: true, force: true }));
+	for (let i = 0; i <= inventory.length; i++) {
+		const execute = () =>
+			scanImage(join(root, String(i)), (name, args, { cwd }) => {
+				if (name === 'syft') {
+					assert.equal(args[0], 'docker:review-runtime');
+					writeFileSync(
+						join(cwd, 'sbom.json'),
+						JSON.stringify({ artifacts: inventory.filter((_, index) => index !== i) })
+					);
+					return { status: 0 };
+				}
+				assert.equal(name, 'grype');
+				assert.deepEqual(args.slice(1, 3), ['--fail-on', 'high']);
+				writeFileSync(join(cwd, 'grype.txt'), 'High');
+				return { status: 2 };
+			});
+		if (i < inventory.length) assert.throws(execute, /Incomplete runtime/);
+		else assert.equal(execute(), 2);
 	}
 });
