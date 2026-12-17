@@ -10,6 +10,8 @@ No suppression or severity exception was added.
 
 - Node `^22.17.0 || >=24.0.0` meets Kit's runtime requirement.
   The only dependency outside both minima is the existing optional Sharp binary for 32-bit Windows.
+- ESLint 10 uses its bundled types and a direct pin for the recommended rules in `@eslint/js`.
+  Run `npm run lint` and `npm run test:ci` when updating the Svelte or TypeScript lint plugins.
 - The application uses TypeScript 6.0.3.
   The private [API generator workspace](../tools/api-types/package.json) keeps TypeScript 5.9.3 for openapi-typescript 7.13.0 until it supports TypeScript 6.
   One lockfile covers both trees, including nested and optional packages.

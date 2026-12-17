@@ -13,7 +13,7 @@ export const installGeolocationMock = async (page: Page) => {
 		let successCallback: PositionCallback | undefined;
 		let errorCallback: PositionErrorCallback | undefined;
 		const clearWatchStorageKey = '__playwrightGeolocationClearWatchIds';
-		let recordedClearWatchIds: number[] = [];
+		let recordedClearWatchIds: number[];
 		try {
 			recordedClearWatchIds = JSON.parse(
 				window.sessionStorage.getItem(clearWatchStorageKey) ?? '[]'
