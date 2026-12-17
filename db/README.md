@@ -67,7 +67,7 @@ Example flow from repo root:
 cp .env.example .env
 # edit .env with strong secrets
 docker compose up -d --build
-docker compose exec app npm run create-user -- <username>
+docker compose exec app node scripts/create-user.js <username>
 ```
 
 Production initializes the database indexes without creating any application users.

@@ -89,7 +89,7 @@ The updated complete dependency tree reports zero vulnerabilities.
 Audit results are a dated snapshot, not a guarantee against future findings.
 
 Both `npm audit` after a clean install and `npm audit --package-lock-only` must pass.
-Do not restrict the acceptance check to `--omit=dev`: the production Dockerfile copies the complete `node_modules` tree, and SvelteKit itself is classified as a development dependency.
+Audit development dependencies too because they execute at build time and may contribute bundled code.
 
 ## Reviewed updates and exposure
 

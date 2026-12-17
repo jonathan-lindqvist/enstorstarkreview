@@ -183,7 +183,7 @@ The production database image creates indexes on a fresh volume and no applicati
 Create the first account explicitly after starting the stack:
 
 ```bash
-docker compose exec app npm run create-user -- <username>
+docker compose exec app node scripts/create-user.js <username>
 ```
 
 The script uses the app container's configured MongoDB connection.
@@ -306,7 +306,8 @@ Use only a development/test database: shared fixtures temporarily reset quotas a
 ### Dependency security
 
 Run the complete `npm audit` after dependency updates, including development dependencies.
-The production image currently contains the full dependency tree.
+The pinned Node 26 Alpine image contains production dependencies, compiled application code and the account creation script.
+Run npm commands in the development image or on the host.
 In Docker:
 
 ```bash

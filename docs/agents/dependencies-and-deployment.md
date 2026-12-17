@@ -9,7 +9,7 @@ Keep direct dependencies and development dependencies pinned to exact reviewed v
 Update `package.json` and `package-lock.json` together and use `npm ci` for frozen installs.
 Review and audit explicit updates rather than adding ranges.
 
-For dependency changes, run both the complete `npm audit` and `npm audit --package-lock-only`, including development dependencies (the runtime image contains the full tree).
+For dependency changes, run both the complete `npm audit` and `npm audit --package-lock-only`, including development dependencies.
 Resolve targeted updates with `npx --yes --package npm@11.21.0 npm`; npm 10 can still install the committed lockfile.
 Preserve native optional packages and refresh Docker dependencies with install scripts enabled without deleting MongoDB data.
 Keep new lint rules enabled; justify any local exceptions.
@@ -28,6 +28,19 @@ Do not weaken required checks, expose production secrets to PR jobs, replace the
 See [deployment automation](../deployment.md) for the restricted SSH helper and backup policy.
 Preserve the persistent five-minute admission cooldown before Git/Docker work and skip healthy already-running revisions without another backup or replacement.
 Only temporary admission failures may be retried automatically; backup, build, and rollback failures must fail the run.
+
+## Production image verification
+
+Development and CI use pinned Node 26 on Debian.
+Production installs Linux musl dependencies on the same Alpine base as the runtime.
+The final filesystem retains Alpine package metadata for scanning and sh, tar and gzip for deployment backups.
+Preserve the immutable digests on upgrades and check both native modules.
+The artwork verifier keeps its separate reproducibility pin.
+
+```bash
+docker build --build-arg MONGO_URI=mongodb://localhost:27017/enstorstark -t review-runtime .
+docker run --rm -i --network none review-runtime node --input-type=module < scripts/ci/runtime-smoke.js
+```
 
 ## Deployment notes
 

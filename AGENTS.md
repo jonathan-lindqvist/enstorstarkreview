@@ -87,7 +87,7 @@ Client-side code and Svelte components must not access the DB directly.
 It also creates the unique `push_devices.token` index and the 60-day `push_devices` TTL index (see [Push notifications](docs/agents/notifications.md)).
 Collections are thin typed wrappers (`bars.ts`, `users.ts`, `map-geocodes.ts`).
 `db/init.js` creates only the bar and map-geocode indexes.
-The default/production Mongo image creates no application users; provision them with `docker compose exec app npm run create-user -- <username>` and enter the password at the hidden prompt.
+The default/production Mongo image creates no application users; provision them with `docker compose exec app node scripts/create-user.js <username>` and enter the password at the hidden prompt.
 Development and CI explicitly use the `development` image target, which adds `db/seed-dev-users.js` for demo accounts.
 Existing volumes and accounts remain unchanged (see `db/README.md`).
 Initialization regressions live in `db/init.test.js` and run with `npm run test:ci`.
