@@ -8,7 +8,7 @@
 		OTHER_BEER_BRAND_VALUE,
 		UNKNOWN_BEER_BRAND_VALUE,
 		beerBrandImage
-	} from '$lib/beer-brands';
+	} from '#lib/beer-brands.js';
 
 	interface Props {
 		selection: string;

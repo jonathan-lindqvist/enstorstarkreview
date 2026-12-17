@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createExistingReview } from '$lib/server/reviews/test-fixtures';
-import type { PushDevice } from '$lib/types/push-device';
+import { createExistingReview } from '#lib/server/reviews/test-fixtures.js';
+import type { PushDevice } from '#lib/types/push-device.js';
 import { announcePublishedReview, type AnnounceDependencies, type PushSender } from './announce';
 
 const device = (

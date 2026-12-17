@@ -1,12 +1,12 @@
 <script lang="ts">
 	import NearbyReviewGuidance from '../NearbyReviewGuidance.svelte';
-	import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
-	import type { Coordinates } from '$lib/types/review-location';
+	import type { NearbyReviewComparison } from '#lib/types/nearby-reviews.js';
+	import type { Coordinates } from '#lib/types/review-location.js';
 	import PriceValueHint from '../review-form/PriceValueHint.svelte';
-	import { REVIEW_RATING_METRICS } from '$lib/review-metadata';
-	import { ratingWord } from '$lib/review-wizard';
-	import { suggestPriceValue } from '$lib/utils/price-value';
-	import type { ReviewRatingValues } from '$lib/types/bar-review';
+	import { REVIEW_RATING_METRICS } from '#lib/review-metadata.js';
+	import { ratingWord } from '#lib/review-wizard.js';
+	import { suggestPriceValue } from '#lib/utils/price-value.js';
+	import type { ReviewRatingValues } from '#lib/types/bar-review.js';
 
 	interface Props {
 		address: string;

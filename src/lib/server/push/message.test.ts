@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createExistingReview } from '$lib/server/reviews/test-fixtures';
+import { createExistingReview } from '#lib/server/reviews/test-fixtures.js';
 import { buildReviewNotification } from './message';
 
 describe('review notification text', () => {

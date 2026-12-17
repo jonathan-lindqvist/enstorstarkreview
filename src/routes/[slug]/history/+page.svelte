@@ -2,8 +2,8 @@
 	import type { PageProps } from './$types';
 	import { resolve } from '$app/paths';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import { capitalizeAuthorName } from '$lib/utils/authors';
-	import RatingGlass from '$lib/components/RatingGlass.svelte';
+	import { capitalizeAuthorName } from '#lib/utils/authors.js';
+	import RatingGlass from '#lib/components/RatingGlass.svelte';
 
 	let { data }: PageProps = $props();
 

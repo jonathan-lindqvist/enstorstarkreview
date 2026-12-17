@@ -1,14 +1,14 @@
 <script lang="ts">
-	import ReviewMap from '$lib/components/ReviewMap.svelte';
-	import SunControls from '$lib/components/review-map/SunControls.svelte';
-	import type { SunShadowSettings } from '$lib/types/sun-shadows';
-	import BarAttributeFilters from '$lib/components/BarAttributeFilters.svelte';
-	import { matchesBarAttributes, setBarAttributeParams } from '$lib/bar-attributes';
-	import type { BarAttributeKey } from '$lib/types/bar-attributes';
+	import ReviewMap from '#lib/components/ReviewMap.svelte';
+	import SunControls from '#lib/components/review-map/SunControls.svelte';
+	import type { SunShadowSettings } from '#lib/types/sun-shadows.js';
+	import BarAttributeFilters from '#lib/components/BarAttributeFilters.svelte';
+	import { matchesBarAttributes, setBarAttributeParams } from '#lib/bar-attributes.js';
+	import type { BarAttributeKey } from '#lib/types/bar-attributes.js';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import type { PublicReviewMapData } from '$lib/types/review-map';
+	import type { PublicReviewMapData } from '#lib/types/review-map.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();

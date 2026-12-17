@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { formatKrPerCl } from '$lib/utils/beer-value';
-	import { ASSUMED_BEER_VOLUME_CL, type PriceValueSuggestion } from '$lib/utils/price-value';
+	import { formatKrPerCl } from '#lib/utils/beer-value.js';
+	import { ASSUMED_BEER_VOLUME_CL, type PriceValueSuggestion } from '#lib/utils/price-value.js';
 
 	interface Props {
 		suggestion: PriceValueSuggestion;

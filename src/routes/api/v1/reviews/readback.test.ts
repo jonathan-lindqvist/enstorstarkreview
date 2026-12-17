@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { reviewETag } from '$lib/server/api/reviews';
-import { ACTIVE_REVIEW_FILTER } from '$lib/server/review-publication';
-import { createExistingReview } from '$lib/server/reviews/test-fixtures';
+import { reviewETag } from '#lib/server/api/reviews.js';
+import { ACTIVE_REVIEW_FILTER } from '#lib/server/review-publication.js';
+import { createExistingReview } from '#lib/server/reviews/test-fixtures.js';
 import { POST } from './+server';
 import { PUT } from './[slug]/+server';
 import { POST as publish } from './[slug]/publication/+server';
@@ -12,12 +12,12 @@ const mocks = vi.hoisted(() => ({
 	edit: vi.fn(),
 	publish: vi.fn()
 }));
-vi.mock('$lib/db/bars', () => ({ bars: { findOne: mocks.findOne } }));
-vi.mock('$lib/server/audit', () => ({ logAuditEvent: vi.fn() }));
-vi.mock('$lib/server/reviews/create', () => ({ createDraftReview: mocks.create }));
-vi.mock('$lib/server/reviews/edit', () => ({ editReview: mocks.edit }));
-vi.mock('$lib/server/reviews/publish', () => ({ publishReview: mocks.publish }));
-vi.mock('$lib/server/reviews/production', () => ({
+vi.mock('#lib/db/bars.js', () => ({ bars: { findOne: mocks.findOne } }));
+vi.mock('#lib/server/audit.js', () => ({ logAuditEvent: vi.fn() }));
+vi.mock('#lib/server/reviews/create.js', () => ({ createDraftReview: mocks.create }));
+vi.mock('#lib/server/reviews/edit.js', () => ({ editReview: mocks.edit }));
+vi.mock('#lib/server/reviews/publish.js', () => ({ publishReview: mocks.publish }));
+vi.mock('#lib/server/reviews/production.js', () => ({
 	createReviewDependencies: {},
 	editReviewDependencies: {},
 	publishReviewDependencies: {}

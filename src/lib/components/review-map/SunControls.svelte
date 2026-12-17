@@ -1,12 +1,12 @@
 <script lang="ts">
 	import Sun from '@lucide/svelte/icons/sun';
-	import type { SunShadowSettings } from '$lib/types/sun-shadows';
+	import type { SunShadowSettings } from '#lib/types/sun-shadows.js';
 	import {
 		changeShadowDate,
 		shadowDateLabel,
 		shadowDay,
 		shadowTime
-	} from '$lib/utils/sun-shadow-time';
+	} from '#lib/utils/sun-shadow-time.js';
 
 	let { settings = $bindable() }: { settings: SunShadowSettings } = $props();
 	const panelId = $props.id();

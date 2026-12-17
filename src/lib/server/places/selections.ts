@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import db from '$lib/db/db';
+import db from '#lib/db/db.js';
 import type {
 	LocatedVenue,
 	PlaceSuggestion,
 	VerifiedMapPosition
-} from '$lib/types/place-suggestion';
-import { normalizeMapAddress } from '$lib/utils/map-address';
+} from '#lib/types/place-suggestion.js';
+import { normalizeMapAddress } from '#lib/utils/map-address.js';
 
 type PlaceSelection = VerifiedMapPosition & { _id: string; expiresAt: Date };
 const selections = db.collection<PlaceSelection>('place_selections');

@@ -1,4 +1,4 @@
-import { normalizeBarAttributes } from '$lib/bar-attributes';
+import { normalizeBarAttributes } from '#lib/bar-attributes.js';
 import {
 	apiHandler,
 	cachedJsonResponse,
@@ -6,17 +6,20 @@ import {
 	jsonResponse,
 	readJsonBody,
 	requireUser
-} from '$lib/server/api/http';
-import { internalErrorProblem, notFoundProblem, problem } from '$lib/server/api/problem';
-import { reviewProblemResponse, toReviewFormData } from '$lib/server/api/review-input';
-import { reviewETag, toApiReview } from '$lib/server/api/reviews';
-import { logAuditEvent } from '$lib/server/audit';
-import { getRequestIp } from '$lib/server/request';
-import { findActiveReviewById, findVisibleReviewBySlug } from '$lib/server/reviews/queries';
-import { deleteReview } from '$lib/server/reviews/delete';
-import { editReview } from '$lib/server/reviews/edit';
-import { deleteReviewDependencies, editReviewDependencies } from '$lib/server/reviews/production';
-import { parseRouteSlug } from '$lib/server/reviews/route-slug';
+} from '#lib/server/api/http.js';
+import { internalErrorProblem, notFoundProblem, problem } from '#lib/server/api/problem.js';
+import { reviewProblemResponse, toReviewFormData } from '#lib/server/api/review-input.js';
+import { reviewETag, toApiReview } from '#lib/server/api/reviews.js';
+import { logAuditEvent } from '#lib/server/audit.js';
+import { getRequestIp } from '#lib/server/request.js';
+import { findActiveReviewById, findVisibleReviewBySlug } from '#lib/server/reviews/queries.js';
+import { deleteReview } from '#lib/server/reviews/delete.js';
+import { editReview } from '#lib/server/reviews/edit.js';
+import {
+	deleteReviewDependencies,
+	editReviewDependencies
+} from '#lib/server/reviews/production.js';
+import { parseRouteSlug } from '#lib/server/reviews/route-slug.js';
 
 const STALE_MESSAGE = 'Recensionen ändrades samtidigt. Ladda om sidan och försök igen.';
 

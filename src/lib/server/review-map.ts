@@ -1,7 +1,7 @@
 import { env } from '$env/dynamic/private';
-import { mapGeocodes } from '$lib/db/map-geocodes';
+import { mapGeocodes } from '#lib/db/map-geocodes.js';
 import { findPublicReviewAddressById, listPublicReviews } from './reviews/queries';
-import { normalizeMapAddress } from '$lib/utils/map-address';
+import { normalizeMapAddress } from '#lib/utils/map-address.js';
 import { createMarkerLoader } from './map/markers';
 import { createGeocodeStore } from './map/geocodes';
 import { createNominatimClient } from './map/nominatim';

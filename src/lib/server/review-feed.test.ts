@@ -8,7 +8,7 @@ import {
 } from './review-feed';
 
 const find = vi.hoisted(() => vi.fn());
-vi.mock('$lib/db/bars', () => ({ bars: { find } }));
+vi.mock('#lib/db/bars.js', () => ({ bars: { find } }));
 
 const origin = 'https://reviews.example';
 const createdAt = new Date('2025-01-01T12:00:00Z');

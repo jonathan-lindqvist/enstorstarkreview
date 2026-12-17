@@ -1,4 +1,4 @@
-import type { PriceComparisonPoint } from '$lib/types/price-comparison';
+import type { PriceComparisonPoint } from '#lib/types/price-comparison.js';
 import { beerKrPerCl } from './beer-value';
 
 export const ASSUMED_BEER_VOLUME_CL = 40;

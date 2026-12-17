@@ -7,11 +7,11 @@ Diagnostics identify the file, line, rule, and owning helper or corrective chang
 <!-- prettier-ignore -->
 | Rule | How to fix a finding |
 | --- | --- |
-| `enstorstark/no-server-import-in-shared` | Move shared contracts to `$lib/types` and pass server data through a server load or endpoint. |
-| `enstorstark/use-location-helper` | Use `watchUserLocation` from `$lib/client/user-location` and call its disposer. |
-| `enstorstark/require-api-handler` | Use `export const GET = apiHandler(...)` for API v1 methods, with `apiHandler` imported from `$lib/server/api/http`. |
+| `enstorstark/no-server-import-in-shared` | Move shared contracts to `#lib/types` and pass server data through a server load or endpoint. |
+| `enstorstark/use-location-helper` | Use `watchUserLocation` from `#lib/client/user-location.js` and call its disposer. |
+| `enstorstark/require-api-handler` | Use `export const GET = apiHandler(...)` for API v1 methods, with `apiHandler` imported from `#lib/server/api/http.js`. |
 | `enstorstark/use-api-json-body` | Use `readJsonBody(request, schema)` after the route's authentication or admission check. |
-| `enstorstark/review-collection-boundary` | Read reviews through `$lib/server/reviews/queries`, which applies visibility, and write through the shared review workflows. Only the query and write adapters import the raw collection. |
+| `enstorstark/review-collection-boundary` | Read reviews through `#lib/server/reviews/queries.js`, which applies visibility, and write through the shared review workflows. Only the query and write adapters import the raw collection. |
 | `mobile/model-boundary` | Keep presentation imports in the app target on iOS or the UI package on Android. Pass data and callbacks across the boundary. |
 | `mobile/price-value-parity` | Update the literal volume, rating thresholds, and fallback in all three PriceValue implementations together. |
 | `ci/pin-action` | Pin remote actions and reusable workflows to reviewed full commit SHAs and Docker actions to digests. |

@@ -1,12 +1,12 @@
 <script lang="ts">
-	import SettingsButton from '$lib/components/SettingsButton.svelte';
+	import SettingsButton from '#lib/components/SettingsButton.svelte';
 	import { onMount, untrack } from 'svelte';
 	import {
 		getBrowserPreferences,
 		onPreferencesChange,
 		setAnalyticsConsent
-	} from '$lib/preferences';
-	import type { AnalyticsConsent } from '$lib/types/preferences';
+	} from '#lib/preferences.js';
+	import type { AnalyticsConsent } from '#lib/types/preferences.js';
 
 	interface Props {
 		consent: AnalyticsConsent;

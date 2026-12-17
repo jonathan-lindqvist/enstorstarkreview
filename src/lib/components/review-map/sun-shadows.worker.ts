@@ -1,5 +1,5 @@
-import { createSunShadowCalculator } from '$lib/utils/sun-shadow-geometry';
-import type { ShadowFrame } from '$lib/types/sun-shadows';
+import { createSunShadowCalculator } from '#lib/utils/sun-shadow-geometry.js';
+import type { ShadowFrame } from '#lib/types/sun-shadows.js';
 
 const calculate = createSunShadowCalculator();
 

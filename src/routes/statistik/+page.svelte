@@ -4,18 +4,18 @@
 	import ArrowDown from '@lucide/svelte/icons/arrow-down';
 	import ArrowUp from '@lucide/svelte/icons/arrow-up';
 	import ArrowUpDown from '@lucide/svelte/icons/arrow-up-down';
-	import BeerValueStatistics from '$lib/components/BeerValueStatistics.svelte';
-	import PriceValueGates from '$lib/components/PriceValueGates.svelte';
-	import { STATISTICS_REGIONS } from '$lib/statistics-regions';
-	import { capitalizeAuthorName } from '$lib/utils/authors';
+	import BeerValueStatistics from '#lib/components/BeerValueStatistics.svelte';
+	import PriceValueGates from '#lib/components/PriceValueGates.svelte';
+	import { STATISTICS_REGIONS } from '#lib/statistics-regions.js';
+	import { capitalizeAuthorName } from '#lib/utils/authors.js';
 	import {
 		nextBeerBrandSort,
 		sortBeerBrands,
 		type BeerBrandSort,
 		type BeerBrandSortColumn
-	} from '$lib/utils/beer-brand-sort';
-	import { formatKrPerClNumber } from '$lib/utils/beer-value';
-	import { ASSUMED_BEER_VOLUME_CL } from '$lib/utils/price-value';
+	} from '#lib/utils/beer-brand-sort.js';
+	import { formatKrPerClNumber } from '#lib/utils/beer-value.js';
+	import { ASSUMED_BEER_VOLUME_CL } from '#lib/utils/price-value.js';
 
 	let { data }: PageProps = $props();
 	let brandSort = $state<BeerBrandSort>({ column: 'averagePriceKr', direction: 'asc' });

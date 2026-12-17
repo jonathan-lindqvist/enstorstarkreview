@@ -1,13 +1,13 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { isBarAwardKey } from '$lib/bar-awards';
-import { logAuditEvent } from '$lib/server/audit';
+import { isBarAwardKey } from '#lib/bar-awards.js';
+import { logAuditEvent } from '#lib/server/audit.js';
 import {
 	loadBarAwardCandidates,
 	parseBarAwardCandidateQuery
-} from '$lib/server/bar-award-candidates';
-import { loadBarAwards, updateBarAward } from '$lib/server/bar-awards';
-import { readBoundedRequestBody } from '$lib/server/bounded-request-body';
-import { getRequestIp } from '$lib/server/request';
+} from '#lib/server/bar-award-candidates.js';
+import { loadBarAwards, updateBarAward } from '#lib/server/bar-awards.js';
+import { readBoundedRequestBody } from '#lib/server/bounded-request-body.js';
+import { getRequestIp } from '#lib/server/request.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {

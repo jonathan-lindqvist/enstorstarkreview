@@ -1,7 +1,7 @@
-import { createAsyncCache } from '$lib/server/async-cache';
-import type { BarReview } from '$lib/types/bar-review';
-import type { Coordinates } from '$lib/types/review-location';
-import type { PublicReviewMapMarker } from '$lib/types/review-map';
+import { createAsyncCache } from '#lib/server/async-cache.js';
+import type { BarReview } from '#lib/types/bar-review.js';
+import type { Coordinates } from '#lib/types/review-location.js';
+import type { PublicReviewMapMarker } from '#lib/types/review-map.js';
 import { toPublicReviewMapMarker, type createMarkerLoader } from './markers';
 import { getVerifiedReviewCoordinates } from './coordinates';
 import type { createGeocodeStore } from './geocodes';

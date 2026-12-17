@@ -1,13 +1,13 @@
 <script lang="ts">
-	import ReviewImage from '$lib/components/ReviewImage.svelte';
-	import BarAttributePills from '$lib/components/BarAttributePills.svelte';
-	import type { BarAttributeKey } from '$lib/types/bar-attributes';
-	import { UNKNOWN_BEER_BRAND_CARD_LABEL } from '$lib/beer-brands';
-	import type { ReviewPublicationStatus } from '$lib/types/bar-review';
-	import { getBeerPriceDisplay } from '$lib/utils/price';
-	import ReviewDistance from '$lib/components/ReviewDistance.svelte';
-	import RatingGlass from '$lib/components/RatingGlass.svelte';
-	import type { ReviewImageDimensions } from '$lib/types/review-image';
+	import ReviewImage from '#lib/components/ReviewImage.svelte';
+	import BarAttributePills from '#lib/components/BarAttributePills.svelte';
+	import type { BarAttributeKey } from '#lib/types/bar-attributes.js';
+	import { UNKNOWN_BEER_BRAND_CARD_LABEL } from '#lib/beer-brands.js';
+	import type { ReviewPublicationStatus } from '#lib/types/bar-review.js';
+	import { getBeerPriceDisplay } from '#lib/utils/price.js';
+	import ReviewDistance from '#lib/components/ReviewDistance.svelte';
+	import RatingGlass from '#lib/components/RatingGlass.svelte';
+	import type { ReviewImageDimensions } from '#lib/types/review-image.js';
 
 	const CARD_IMAGE_SIZES =
 		'(min-width: 1344px) 305px, (min-width: 1280px) calc((100vw - 124px) / 4), (min-width: 1024px) calc((100vw - 104px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)';

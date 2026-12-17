@@ -1,10 +1,10 @@
-import { readBearerToken } from '$lib/server/api/auth';
-import { apiHandler, readJsonBody } from '$lib/server/api/http';
-import { unauthorizedProblem } from '$lib/server/api/problem';
-import { pushDeviceResponse } from '$lib/server/api/push-devices';
-import { admitPushDeviceIp, registerPushDevice } from '$lib/server/push/devices';
-import { pushDeviceDependencies } from '$lib/server/push/production';
-import { getRequestIp } from '$lib/server/request';
+import { readBearerToken } from '#lib/server/api/auth.js';
+import { apiHandler, readJsonBody } from '#lib/server/api/http.js';
+import { unauthorizedProblem } from '#lib/server/api/problem.js';
+import { pushDeviceResponse } from '#lib/server/api/push-devices.js';
+import { admitPushDeviceIp, registerPushDevice } from '#lib/server/push/devices.js';
+import { pushDeviceDependencies } from '#lib/server/push/production.js';
+import { getRequestIp } from '#lib/server/request.js';
 
 export const PUT = apiHandler(async (event) => {
 	const ip = getRequestIp(event);

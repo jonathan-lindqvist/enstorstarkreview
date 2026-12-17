@@ -1,6 +1,6 @@
-import { apiHandler } from '$lib/server/api/http';
-import { reviewImageResponse } from '$lib/server/api/images';
-import { reviewImageReadDependencies } from '$lib/server/reviews/image-read-dependencies';
+import { apiHandler } from '#lib/server/api/http.js';
+import { reviewImageResponse } from '#lib/server/api/images.js';
+import { reviewImageReadDependencies } from '#lib/server/reviews/image-read-dependencies.js';
 
 export const GET = apiHandler((event) =>
 	reviewImageResponse(

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({ findOne: vi.fn(), comparison: vi.fn(), selection: vi.fn() }));
-vi.mock('$lib/db/bars', () => ({ bars: { findOne: mocks.findOne } }));
-vi.mock('$lib/server/places/selections', () => ({ loadPlaceSelection: mocks.selection }));
-vi.mock('$lib/server/reviews/nearby-comparison', () => ({
+vi.mock('#lib/db/bars.js', () => ({ bars: { findOne: mocks.findOne } }));
+vi.mock('#lib/server/places/selections.js', () => ({ loadPlaceSelection: mocks.selection }));
+vi.mock('#lib/server/reviews/nearby-comparison.js', () => ({
 	loadNearbyReviewComparison: mocks.comparison
 }));
 

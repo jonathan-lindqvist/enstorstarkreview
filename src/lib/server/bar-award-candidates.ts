@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
 import { ObjectId, type Filter } from 'mongodb';
-import { HOME_REVIEW_PAGE_SIZE } from '$lib/home-reviews';
-import type { BarAwardCandidateBatch } from '$lib/types/bar-awards';
-import type { BarReview } from '$lib/types/bar-review';
+import { HOME_REVIEW_PAGE_SIZE } from '#lib/home-reviews.js';
+import type { BarAwardCandidateBatch } from '#lib/types/bar-awards.js';
+import type { BarReview } from '#lib/types/bar-review.js';
 import { BAR_AWARD_PHOTO_PROJECTION, getBarAwardPhoto } from './bar-award-photos';
 import { literalReviewSearchPattern, sanitizeReviewSearch } from './reviews/listing';
 import { listVisibleReviews } from './reviews/queries';

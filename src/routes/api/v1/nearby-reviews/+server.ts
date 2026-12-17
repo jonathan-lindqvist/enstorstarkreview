@@ -1,15 +1,15 @@
-import { MAX_SHORT_TEXT } from '$lib/constants';
-import { apiHandler, jsonResponse, requireUser } from '$lib/server/api/http';
-import { toApiNearbyReviews } from '$lib/server/api/nearby-reviews';
-import { notFoundProblem, problem } from '$lib/server/api/problem';
-import { loadPlaceSelection } from '$lib/server/places/selections';
+import { MAX_SHORT_TEXT } from '#lib/constants.js';
+import { apiHandler, jsonResponse, requireUser } from '#lib/server/api/http.js';
+import { toApiNearbyReviews } from '#lib/server/api/nearby-reviews.js';
+import { notFoundProblem, problem } from '#lib/server/api/problem.js';
+import { loadPlaceSelection } from '#lib/server/places/selections.js';
 import {
 	parsePlaceSelectionId,
 	resolveSelectedMapPosition
-} from '$lib/server/reviews/map-position';
-import { findActiveReviewIdBySlug } from '$lib/server/reviews/queries';
-import { loadNearbyReviewComparison } from '$lib/server/reviews/nearby-comparison';
-import { parseRouteSlug } from '$lib/server/reviews/route-slug';
+} from '#lib/server/reviews/map-position.js';
+import { findActiveReviewIdBySlug } from '#lib/server/reviews/queries.js';
+import { loadNearbyReviewComparison } from '#lib/server/reviews/nearby-comparison.js';
+import { parseRouteSlug } from '#lib/server/reviews/route-slug.js';
 
 const badRequest = (detail: string) => problem(400, 'bad_request', detail);
 

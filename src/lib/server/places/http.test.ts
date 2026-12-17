@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({
 	consume: vi.fn(),
 	search: vi.fn()
 }));
-vi.mock('$lib/server/review-request-rate-limit', () => ({
+vi.mock('#lib/server/review-request-rate-limit.js', () => ({
 	consumeReviewRequestRateLimit: mocks.consume
 }));
 vi.mock('./production', () => ({ findPlaceSuggestions: mocks.search }));

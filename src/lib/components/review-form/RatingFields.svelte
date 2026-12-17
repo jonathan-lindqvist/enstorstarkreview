@@ -2,12 +2,12 @@
 	import NearbyReviewGuidance from '../NearbyReviewGuidance.svelte';
 	import RatingGlass from '../RatingGlass.svelte';
 	import PriceValueHint from './PriceValueHint.svelte';
-	import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
-	import type { Coordinates } from '$lib/types/review-location';
-	import { REVIEW_RATING_METRICS } from '$lib/review-metadata';
-	import type { ReviewRatingKey, ReviewRatingValues } from '$lib/types/bar-review';
-	import type { PriceValueSuggestion } from '$lib/utils/price-value';
-	import { calculateOverallRating } from '$lib/utils/ratings';
+	import type { NearbyReviewComparison } from '#lib/types/nearby-reviews.js';
+	import type { Coordinates } from '#lib/types/review-location.js';
+	import { REVIEW_RATING_METRICS } from '#lib/review-metadata.js';
+	import type { ReviewRatingKey, ReviewRatingValues } from '#lib/types/bar-review.js';
+	import type { PriceValueSuggestion } from '#lib/utils/price-value.js';
+	import { calculateOverallRating } from '#lib/utils/ratings.js';
 	interface Props {
 		address: string;
 		selectedPosition?: Coordinates;

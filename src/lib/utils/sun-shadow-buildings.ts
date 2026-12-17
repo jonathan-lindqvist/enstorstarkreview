@@ -1,4 +1,4 @@
-import type { ShadowBuilding, ShadowMultiPolygon, ShadowPolygon } from '$lib/types/sun-shadows';
+import type { ShadowBuilding, ShadowMultiPolygon, ShadowPolygon } from '#lib/types/sun-shadows.js';
 
 export const MAX_SHADOW_BUILDINGS = 5_000;
 export const MAX_SHADOW_VERTICES = 100_000;

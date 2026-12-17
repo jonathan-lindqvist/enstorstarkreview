@@ -13,6 +13,7 @@ const isServerOnly = (specifier, filename, typeOnly) => {
 	const path = modulePath(specifier, filename);
 	return (
 		/^\$env\/(?:static|dynamic)\/private$/.test(path) ||
+		path === '$app/env/private' ||
 		path === '$app/server' ||
 		/\/src\/lib\/(?:server|db)(?:\/|$)/.test(path) ||
 		/\.server(?:\.[cm]?[jt]s)?$/.test(path) ||
@@ -21,7 +22,7 @@ const isServerOnly = (specifier, filename, typeOnly) => {
 };
 
 const noServerImport = rule(
-	'{{specifier}} belongs in server code. Put shared contracts in $lib/types and pass data from a server load or endpoint.',
+	'{{specifier}} belongs in server code. Put shared contracts in #lib/types and pass data from a server load or endpoint.',
 	'Keep browser and shared modules free of server dependencies',
 	(context) =>
 		visitModuleReferences(context, (node, specifier, onlyTypes) => {
@@ -66,7 +67,7 @@ function browserObject(context, expression) {
 }
 
 const useLocationHelper = rule(
-	'Use watchUserLocation from $lib/client/user-location so location respects visitor preferences and the watcher is disposed.',
+	'Use watchUserLocation from #lib/client/user-location.js so location respects visitor preferences and the watcher is disposed.',
 	'Route browser location access through the preference-aware helper',
 	(context) => {
 		const report = (node) => context.report({ node, messageId: 'useOwner' });

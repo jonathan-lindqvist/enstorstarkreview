@@ -1,6 +1,6 @@
 import type { Filter, UpdateFilter } from 'mongodb';
-import { isDuplicateKeyError } from '$lib/server/reviews/errors';
-import type { PushDevice } from '$lib/types/push-device';
+import { isDuplicateKeyError } from '#lib/server/reviews/errors.js';
+import type { PushDevice } from '#lib/types/push-device.js';
 import type { PushDeviceUpsert } from './devices';
 
 interface PushDeviceCollection {

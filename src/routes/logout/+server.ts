@@ -1,6 +1,6 @@
 import { redirect, text, type RequestHandler } from '@sveltejs/kit';
-import { logoutSession, setWebSessionCookie } from '$lib/server/auth';
-import { getRequestIp } from '$lib/server/request';
+import { logoutSession, setWebSessionCookie } from '#lib/server/auth.js';
+import { getRequestIp } from '#lib/server/request.js';
 
 export const POST: RequestHandler = async (event) => {
 	const { cookies, locals, request, url } = event;

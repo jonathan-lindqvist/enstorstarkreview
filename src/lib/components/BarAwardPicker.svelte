@@ -6,12 +6,12 @@
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import Search from '@lucide/svelte/icons/search';
 	import { onMount, untrack } from 'svelte';
-	import { barAwardPickerHref, type BarAwardKey } from '$lib/bar-awards';
-	import { finishBarAwardSave } from '$lib/client/bar-award-form';
-	import { observeNearEnd } from '$lib/client/observe-near-end';
-	import BarAwardCardContent from '$lib/components/BarAwardCardContent.svelte';
-	import type { BarAwardCandidateBatch } from '$lib/types/bar-awards';
-	import { MAX_REVIEW_SEARCH_LENGTH, sanitizeReviewSearch } from '$lib/utils/review-search';
+	import { barAwardPickerHref, type BarAwardKey } from '#lib/bar-awards.js';
+	import { finishBarAwardSave } from '#lib/client/bar-award-form.js';
+	import { observeNearEnd } from '#lib/client/observe-near-end.js';
+	import BarAwardCardContent from '#lib/components/BarAwardCardContent.svelte';
+	import type { BarAwardCandidateBatch } from '#lib/types/bar-awards.js';
+	import { MAX_REVIEW_SEARCH_LENGTH, sanitizeReviewSearch } from '#lib/utils/review-search.js';
 
 	interface Props {
 		category: BarAwardKey;

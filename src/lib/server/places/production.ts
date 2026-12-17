@@ -1,7 +1,7 @@
 import { env } from '$env/dynamic/private';
-import { consumeReviewRequestRateLimit } from '$lib/server/review-request-rate-limit';
-import { literalReviewSearchPattern } from '$lib/server/reviews/listing';
-import { listVisibleReviews } from '$lib/server/reviews/queries';
+import { consumeReviewRequestRateLimit } from '#lib/server/review-request-rate-limit.js';
+import { literalReviewSearchPattern } from '#lib/server/reviews/listing.js';
+import { listVisibleReviews } from '#lib/server/reviews/queries.js';
 import { createPhotonClient } from './photon';
 import { savePlaceSelections } from './selections';
 import { searchPlaces } from './search';

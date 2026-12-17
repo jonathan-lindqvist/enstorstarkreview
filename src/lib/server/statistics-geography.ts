@@ -1,6 +1,6 @@
 import ClipperLib from 'clipper-lib';
-import type { Coordinates } from '$lib/types/review-location';
-import type { StatisticsRegion } from '$lib/statistics-regions';
+import type { Coordinates } from '#lib/types/review-location.js';
+import type { StatisticsRegion } from '#lib/statistics-regions.js';
 import boundaryData from './data/statistics-boundaries.geojson?raw';
 
 type GeographicRegion = Exclude<StatisticsRegion, 'varlden'>;

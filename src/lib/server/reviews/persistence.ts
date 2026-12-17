@@ -1,8 +1,8 @@
 import type { Filter, ObjectId } from 'mongodb';
-import { OTHER_BEER_BRAND_VALUE, UNKNOWN_BEER_BRAND_VALUE } from '$lib/beer-brands';
-import type { BarReview, BarReviewFormData } from '$lib/types/bar-review';
-import type { ReviewPersistenceFields } from '$lib/types/review-form';
-import type { ReviewAuthorCredit } from '$lib/utils/authors';
+import { OTHER_BEER_BRAND_VALUE, UNKNOWN_BEER_BRAND_VALUE } from '#lib/beer-brands.js';
+import type { BarReview, BarReviewFormData } from '#lib/types/bar-review.js';
+import type { ReviewPersistenceFields } from '#lib/types/review-form.js';
+import type { ReviewAuthorCredit } from '#lib/utils/authors.js';
 import { buildReviewAuthorship } from './authorship';
 
 /** The unique index reserves a slug even when the review is deleted. */

@@ -1,4 +1,4 @@
-import type { ReviewImageDimensions } from '$lib/types/review-image';
+import type { ReviewImageDimensions } from '#lib/types/review-image.js';
 
 interface ReviewImageCallbacks {
 	loaded(dimensions: ReviewImageDimensions): void;

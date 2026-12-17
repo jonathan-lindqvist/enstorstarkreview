@@ -1,32 +1,32 @@
 <script lang="ts">
-	import SettingsButton from '$lib/components/SettingsButton.svelte';
+	import SettingsButton from '#lib/components/SettingsButton.svelte';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import Card from '$lib/components/Card.svelte';
-	import SearchBar from '$lib/components/SearchBar.svelte';
-	import BarAttributeFilters from '$lib/components/BarAttributeFilters.svelte';
-	import type { BarAttributeKey } from '$lib/types/bar-attributes';
+	import Card from '#lib/components/Card.svelte';
+	import SearchBar from '#lib/components/SearchBar.svelte';
+	import BarAttributeFilters from '#lib/components/BarAttributeFilters.svelte';
+	import type { BarAttributeKey } from '#lib/types/bar-attributes.js';
 	import type { PageProps } from './$types';
 	import type { Snapshot } from '@sveltejs/kit';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { onMount, tick, untrack } from 'svelte';
-	import { getBrowserPreferences } from '$lib/preferences';
-	import { normalizeHomeReviewSort } from '$lib/utils/home-review-sort';
-	import type { HomeReviewSort } from '$lib/types/home-review-sort';
-	import type { UserLocationState } from '$lib/types/review-location';
-	import type { HomeReviewQuery } from '$lib/types/home-reviews';
-	import { watchUserLocation } from '$lib/client/user-location';
-	import { observeNearEnd } from '$lib/client/observe-near-end';
-	import { distanceKm } from '$lib/utils/review-distance';
+	import { getBrowserPreferences } from '#lib/preferences.js';
+	import { normalizeHomeReviewSort } from '#lib/utils/home-review-sort.js';
+	import type { HomeReviewSort } from '#lib/types/home-review-sort.js';
+	import type { UserLocationState } from '#lib/types/review-location.js';
+	import type { HomeReviewQuery } from '#lib/types/home-reviews.js';
+	import { watchUserLocation } from '#lib/client/user-location.js';
+	import { observeNearEnd } from '#lib/client/observe-near-end.js';
+	import { distanceKm } from '#lib/utils/review-distance.js';
 	import {
 		createHomeReviewListing,
 		initialHomeListingState
-	} from '$lib/client/home-review-listing';
-	import type { HomeListingState } from '$lib/client/home-review-listing';
-	import { homeReviewHref, normalizeHomeReviewQuery } from '$lib/home-reviews';
-	import { publicReviewListSchema } from '$lib/seo';
-	import JsonLd from '$lib/components/JsonLd.svelte';
+	} from '#lib/client/home-review-listing.js';
+	import type { HomeListingState } from '#lib/client/home-review-listing.js';
+	import { homeReviewHref, normalizeHomeReviewQuery } from '#lib/home-reviews.js';
+	import { publicReviewListSchema } from '#lib/seo.js';
+	import JsonLd from '#lib/components/JsonLd.svelte';
 
 	const sortOptions: Array<{ value: HomeReviewSort; label: string }> = [
 		{ value: 'latest', label: 'Senaste' },

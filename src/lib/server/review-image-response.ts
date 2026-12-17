@@ -1,9 +1,9 @@
-import type { BarReview } from '$lib/types/bar-review';
-import { getReviewImageMimeType } from '$lib/utils/review-image';
-import { getReviewImagePath, isReviewImageFilename } from '$lib/server/review-images';
-import { getReviewImageCacheControl } from '$lib/server/review-publication';
-import { isReviewImagePreview } from '$lib/review-image-previews';
-import type { ReviewImagePreview } from '$lib/types/review-image';
+import type { BarReview } from '#lib/types/bar-review.js';
+import { getReviewImageMimeType } from '#lib/utils/review-image.js';
+import { getReviewImagePath, isReviewImageFilename } from '#lib/server/review-images.js';
+import { getReviewImageCacheControl } from '#lib/server/review-publication.js';
+import { isReviewImagePreview } from '#lib/review-image-previews.js';
+import type { ReviewImagePreview } from '#lib/types/review-image.js';
 import { ReviewImagePreviewCapacityError } from './review-image-previews';
 
 export interface ReviewImageReadDependencies {

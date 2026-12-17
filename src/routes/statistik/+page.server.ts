@@ -1,6 +1,6 @@
 import type { PageServerLoad } from './$types';
-import { getPublicReviewStatistics } from '$lib/server/review-statistics';
-import { parseStatisticsRegion } from '$lib/statistics-regions';
+import { getPublicReviewStatistics } from '#lib/server/review-statistics.js';
+import { parseStatisticsRegion } from '#lib/statistics-regions.js';
 
 export const load: PageServerLoad = async ({ url }) => {
 	const region = parseStatisticsRegion(url.searchParams.getAll('region')) ?? 'goteborg';

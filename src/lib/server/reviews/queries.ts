@@ -1,11 +1,11 @@
 import type { Document, Filter, FindOptions, ObjectId } from 'mongodb';
-import { bars } from '$lib/db/bars';
+import { bars } from '#lib/db/bars.js';
 import {
 	ACTIVE_REVIEW_FILTER,
 	PUBLIC_REVIEW_FILTER,
 	withReviewVisibility
-} from '$lib/server/review-publication';
-import type { BarReview } from '$lib/types/bar-review';
+} from '#lib/server/review-publication.js';
+import type { BarReview } from '#lib/types/bar-review.js';
 
 export const findVisibleReviewBySlug = (slug: string, isAuthenticated: boolean) =>
 	bars.findOne(withReviewVisibility({ slug }, isAuthenticated));

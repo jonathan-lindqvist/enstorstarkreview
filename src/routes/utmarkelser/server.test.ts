@@ -1,6 +1,6 @@
 import { ObjectId } from 'mongodb';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { PUBLIC_REVIEW_FILTER } from '$lib/server/review-publication';
+import { PUBLIC_REVIEW_FILTER } from '#lib/server/review-publication.js';
 import { actions, load } from './+page.server';
 import { GET as candidates } from './recensioner/+server';
 import { GET as apiList } from '../api/v1/bar-awards/+server';
@@ -12,12 +12,12 @@ const mocks = vi.hoisted(() => ({
 	audit: vi.fn(),
 	update: vi.fn()
 }));
-vi.mock('$lib/server/bar-awards', () => ({
+vi.mock('#lib/server/bar-awards.js', () => ({
 	loadBarAwards: mocks.awards,
 	updateBarAward: mocks.update
 }));
-vi.mock('$lib/db/bars', () => ({ bars: { find: mocks.list } }));
-vi.mock('$lib/server/audit', () => ({ logAuditEvent: mocks.audit }));
+vi.mock('#lib/db/bars.js', () => ({ bars: { find: mocks.list } }));
+vi.mock('#lib/server/audit.js', () => ({ logAuditEvent: mocks.audit }));
 
 const origin = 'https://enstorstark.test';
 const reviewId = new ObjectId().toHexString();

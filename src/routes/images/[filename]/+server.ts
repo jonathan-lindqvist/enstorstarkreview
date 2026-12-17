@@ -1,6 +1,6 @@
 import type { RequestHandler } from '@sveltejs/kit';
-import { readReviewImage } from '$lib/server/review-image-response';
-import { reviewImageReadDependencies } from '$lib/server/reviews/image-read-dependencies';
+import { readReviewImage } from '#lib/server/review-image-response.js';
+import { reviewImageReadDependencies } from '#lib/server/reviews/image-read-dependencies.js';
 
 export const GET: RequestHandler = async ({ params, locals, url }) => {
 	if (url.searchParams.getAll('preview').length > 1) {

@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { PriceComparisonPoint } from '$lib/types/price-comparison';
-	import { formatKrPerCl, formatKrPerClNumber } from '$lib/utils/beer-value';
+	import type { PriceComparisonPoint } from '#lib/types/price-comparison.js';
+	import { formatKrPerCl, formatKrPerClNumber } from '#lib/utils/beer-value.js';
 	import {
 		groupPriceChartBars,
 		layoutPriceChart,
 		type PriceChartGroup
-	} from '$lib/utils/price-chart';
+	} from '#lib/utils/price-chart.js';
 	import {
 		ASSUMED_BEER_VOLUME_CL,
 		comparePriceValues,
 		type PriceValueBar
-	} from '$lib/utils/price-value';
+	} from '#lib/utils/price-value.js';
 
 	interface Props {
 		points: PriceComparisonPoint[];

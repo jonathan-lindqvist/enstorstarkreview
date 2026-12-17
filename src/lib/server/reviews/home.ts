@@ -1,19 +1,19 @@
 import { error } from '@sveltejs/kit';
 import { ObjectId, type Filter } from 'mongodb';
-import { HOME_REVIEW_PAGE_SIZE, normalizeHomeReviewQuery } from '$lib/home-reviews';
-import { normalizeBarAttributes } from '$lib/bar-attributes';
-import type { BarReview } from '$lib/types/bar-review';
+import { HOME_REVIEW_PAGE_SIZE, normalizeHomeReviewQuery } from '#lib/home-reviews.js';
+import { normalizeBarAttributes } from '#lib/bar-attributes.js';
+import type { BarReview } from '#lib/types/bar-review.js';
 import type {
 	HomeReviewCard,
 	HomeReviewPage,
 	HomeReviewQuery,
 	HomeReviewIndexEntry
-} from '$lib/types/home-reviews';
+} from '#lib/types/home-reviews.js';
 import { buildReviewSearchFilter, REVIEW_SORT_ORDERS } from './listing';
 import { getReviewPublicationStatus } from '../review-publication';
 import { loadReviewCoordinates } from './coordinates';
 import { listVisibleReviews } from './queries';
-import { getReviewImageDimensions } from '$lib/utils/review-image';
+import { getReviewImageDimensions } from '#lib/utils/review-image.js';
 
 const CARD_FIELDS = [
 	'title',

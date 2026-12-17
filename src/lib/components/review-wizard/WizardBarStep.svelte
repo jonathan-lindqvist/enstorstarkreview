@@ -2,9 +2,9 @@
 	import Check from '@lucide/svelte/icons/check';
 	import AttributeSelection from '../review-form/AttributeSelection.svelte';
 	import VenueNameField from '../review-form/VenueNameField.svelte';
-	import { MAX_SHORT_TEXT, MAX_SLUG_LENGTH } from '$lib/constants';
-	import type { BarAttributeKey } from '$lib/types/bar-attributes';
-	import type { PlaceSuggestion, VenueSelection } from '$lib/types/place-suggestion';
+	import { MAX_SHORT_TEXT, MAX_SLUG_LENGTH } from '#lib/constants.js';
+	import type { BarAttributeKey } from '#lib/types/bar-attributes.js';
+	import type { PlaceSuggestion, VenueSelection } from '#lib/types/place-suggestion.js';
 
 	interface Props {
 		mode: 'create' | 'edit';

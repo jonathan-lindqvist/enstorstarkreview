@@ -1,15 +1,15 @@
 <script lang="ts">
-	import SettingsDialog from '$lib/components/SettingsDialog.svelte';
-	import AnalyticsBanner from '$lib/components/AnalyticsBanner.svelte';
-	import Footer from '$lib/components/Footer.svelte';
-	import Seo from '$lib/components/Seo.svelte';
+	import SettingsDialog from '#lib/components/SettingsDialog.svelte';
+	import AnalyticsBanner from '#lib/components/AnalyticsBanner.svelte';
+	import Footer from '#lib/components/Footer.svelte';
+	import Seo from '#lib/components/Seo.svelte';
 	import Navbar from '../lib/components/Navbar.svelte';
 	import '../app.css';
 	import type { LayoutProps } from './$types';
 	import { onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import archivo from '$lib/fonts/archivo-latin.woff2?url';
-	import ibmPlexSans from '$lib/fonts/ibm-plex-sans-latin.woff2?url';
+	import archivo from '#lib/fonts/archivo-latin.woff2?url';
+	import ibmPlexSans from '#lib/fonts/ibm-plex-sans-latin.woff2?url';
 
 	interface Props {
 		children?: import('svelte').Snippet;

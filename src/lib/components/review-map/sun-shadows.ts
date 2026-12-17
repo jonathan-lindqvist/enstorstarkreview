@@ -1,12 +1,12 @@
 import type { FillLayerSpecification, GeoJSONSource, Map, MapSourceDataEvent } from 'maplibre-gl';
-import { isDarkThemeActive } from '$lib/theme';
+import { isDarkThemeActive } from '#lib/theme.js';
 import type {
 	ShadowFrame,
 	ShadowWorkerMessage,
 	SunShadowSettings,
 	SunShadowStatus
-} from '$lib/types/sun-shadows';
-import { readShadowBuildings } from '$lib/utils/sun-shadow-buildings';
+} from '#lib/types/sun-shadows.js';
+import { readShadowBuildings } from '#lib/utils/sun-shadow-buildings.js';
 import ShadowWorker from './sun-shadows.worker?worker';
 
 const SOURCE = 'review-sun-shadows';

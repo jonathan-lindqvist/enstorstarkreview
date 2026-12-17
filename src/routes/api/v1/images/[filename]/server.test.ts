@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { PUBLIC_REVIEW_FILTER, ACTIVE_REVIEW_FILTER } from '$lib/server/review-publication';
-import { ReviewImagePreviewCapacityError } from '$lib/server/review-image-previews';
+import { PUBLIC_REVIEW_FILTER, ACTIVE_REVIEW_FILTER } from '#lib/server/review-publication.js';
+import { ReviewImagePreviewCapacityError } from '#lib/server/review-image-previews.js';
 
 const mocks = vi.hoisted(() => ({ findOne: vi.fn(), readFile: vi.fn(), preview: vi.fn() }));
-vi.mock('$lib/db/bars', () => ({ bars: { findOne: mocks.findOne } }));
+vi.mock('#lib/db/bars.js', () => ({ bars: { findOne: mocks.findOne } }));
 vi.mock('fs/promises', () => ({ readFile: mocks.readFile }));
-vi.mock('$lib/server/review-image-previews', async (importOriginal) => ({
-	...(await importOriginal<typeof import('$lib/server/review-image-previews')>()),
+vi.mock('#lib/server/review-image-previews.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/server/review-image-previews.js')>()),
 	readReviewImagePreview: mocks.preview
 }));
 

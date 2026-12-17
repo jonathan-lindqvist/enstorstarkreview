@@ -21,9 +21,9 @@
 	import WizardPhotoStep from './review-wizard/WizardPhotoStep.svelte';
 	import WizardRatingStep from './review-wizard/WizardRatingStep.svelte';
 	import WizardTextStep from './review-wizard/WizardTextStep.svelte';
-	import { normalizeBarAttributes } from '$lib/bar-attributes';
-	import { OTHER_BEER_BRAND_VALUE, isListedBeerBrand } from '$lib/beer-brands';
-	import { REVIEW_RATING_METRICS } from '$lib/review-metadata';
+	import { normalizeBarAttributes } from '#lib/bar-attributes.js';
+	import { OTHER_BEER_BRAND_VALUE, isListedBeerBrand } from '#lib/beer-brands.js';
+	import { REVIEW_RATING_METRICS } from '#lib/review-metadata.js';
 	import {
 		RESELECT_IMAGE_MESSAGE,
 		REVIEW_WIZARD_STEPS,
@@ -37,19 +37,19 @@
 		type ReviewWizardProblems,
 		type ReviewWizardStep,
 		type ReviewWizardValues
-	} from '$lib/review-wizard';
-	import { getReviewAuthorOptions } from '$lib/utils/authors';
-	import { clampImageFocus, validateImageFile } from '$lib/utils/review-image';
-	import { calculateOverallRating } from '$lib/utils/ratings';
-	import { generateSlug } from '$lib/utils/slug';
-	import type { BarAttributeKey } from '$lib/types/bar-attributes';
-	import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
-	import type { VenueSelection } from '$lib/types/place-suggestion';
+	} from '#lib/review-wizard.js';
+	import { getReviewAuthorOptions } from '#lib/utils/authors.js';
+	import { clampImageFocus, validateImageFile } from '#lib/utils/review-image.js';
+	import { calculateOverallRating } from '#lib/utils/ratings.js';
+	import { generateSlug } from '#lib/utils/slug.js';
+	import type { BarAttributeKey } from '#lib/types/bar-attributes.js';
+	import type { NearbyReviewComparison } from '#lib/types/nearby-reviews.js';
+	import type { VenueSelection } from '#lib/types/place-suggestion.js';
 	import type {
 		BarReviewFormData,
 		ReviewRatingValues,
 		SerializedBarReview
-	} from '$lib/types/bar-review';
+	} from '#lib/types/bar-review.js';
 
 	interface Props {
 		mode: 'create' | 'edit';

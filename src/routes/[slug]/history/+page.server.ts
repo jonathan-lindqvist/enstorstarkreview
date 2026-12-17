@@ -1,8 +1,8 @@
 import type { PageServerLoad } from './$types';
 import { error } from '@sveltejs/kit';
-import { MAX_SLUG_LENGTH } from '$lib/server/reviews/form';
-import { sanitizeSlug } from '$lib/utils/slug';
-import { findVisibleReviewBySlug } from '$lib/server/reviews/queries';
+import { MAX_SLUG_LENGTH } from '#lib/server/reviews/form.js';
+import { sanitizeSlug } from '#lib/utils/slug.js';
+import { findVisibleReviewBySlug } from '#lib/server/reviews/queries.js';
 
 export const load: PageServerLoad = async ({ params, locals }) => {
 	let decodedSlug: string;

@@ -1,7 +1,7 @@
 import type { Filter, FindOptions } from 'mongodb';
-import type { BarReview } from '$lib/types/bar-review';
-import type { MapGeocode } from '$lib/types/map-geocode';
-import type { Coordinates } from '$lib/types/review-location';
+import type { BarReview } from '#lib/types/bar-review.js';
+import type { MapGeocode } from '#lib/types/map-geocode.js';
+import type { Coordinates } from '#lib/types/review-location.js';
 import { getReviewPublicationStatus } from '../review-publication';
 import { positionMatchesAddress } from '../reviews/map-position';
 import { hasValidCoordinates, normalizeMapAddress } from './address';

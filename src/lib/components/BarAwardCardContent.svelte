@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import ReviewImage from '$lib/components/ReviewImage.svelte';
-	import type { BarAwardPhoto } from '$lib/types/bar-awards';
+	import ReviewImage from '#lib/components/ReviewImage.svelte';
+	import type { BarAwardPhoto } from '#lib/types/bar-awards.js';
 
 	const photoSizes =
 		'(min-width: 1344px) 414px, (min-width: 1024px) calc((100vw - 104px) / 3), (min-width: 640px) calc((100vw - 68px) / 2), calc(100vw - 32px)';

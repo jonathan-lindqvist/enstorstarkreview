@@ -1,14 +1,14 @@
-import { start_mongo } from '$lib/db/db';
+import { start_mongo } from '#lib/db/db.js';
 import {
 	recordSessionActivity,
 	sessionCookieName,
 	setWebSessionCookie,
 	validateSession
-} from '$lib/server/auth';
-import { authenticateApiRequest, isApiPath } from '$lib/server/api/auth';
-import { applyResponseCachePolicy } from '$lib/server/cache-policy';
-import { parseTheme, THEME_COOKIE } from '$lib/theme';
-import { ANALYTICS_COOKIE, parseAnalyticsConsent } from '$lib/preferences';
+} from '#lib/server/auth.js';
+import { authenticateApiRequest, isApiPath } from '#lib/server/api/auth.js';
+import { applyResponseCachePolicy } from '#lib/server/cache-policy.js';
+import { parseTheme, THEME_COOKIE } from '#lib/theme.js';
+import { ANALYTICS_COOKIE, parseAnalyticsConsent } from '#lib/preferences.js';
 import type { Handle, RequestEvent } from '@sveltejs/kit';
 
 start_mongo()

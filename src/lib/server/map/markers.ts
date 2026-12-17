@@ -1,10 +1,14 @@
 import type { Filter, FindOptions } from 'mongodb';
-import type { BarReview } from '$lib/types/bar-review';
-import type { MapGeocode } from '$lib/types/map-geocode';
-import type { MapReview, PublicReviewMapData, PublicReviewMapMarker } from '$lib/types/review-map';
-import type { Coordinates } from '$lib/types/review-location';
-import { isValidBeerPriceKr } from '$lib/utils/price';
-import { normalizeBarAttributes } from '$lib/bar-attributes';
+import type { BarReview } from '#lib/types/bar-review.js';
+import type { MapGeocode } from '#lib/types/map-geocode.js';
+import type {
+	MapReview,
+	PublicReviewMapData,
+	PublicReviewMapMarker
+} from '#lib/types/review-map.js';
+import type { Coordinates } from '#lib/types/review-location.js';
+import { isValidBeerPriceKr } from '#lib/utils/price.js';
+import { normalizeBarAttributes } from '#lib/bar-attributes.js';
 import { normalizeMapAddress } from './address';
 import { createResolvedCoordinatesLoader, loadCoordinatesForReviews } from './coordinates';
 

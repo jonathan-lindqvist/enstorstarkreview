@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { serializeJsonLd } from '$lib/seo';
+	import { serializeJsonLd } from '#lib/seo.js';
 
 	let { value }: { value: Record<string, unknown> } = $props();
 </script>

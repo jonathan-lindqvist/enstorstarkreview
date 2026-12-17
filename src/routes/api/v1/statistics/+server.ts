@@ -1,8 +1,8 @@
-import { apiHandler, cachedJsonResponse } from '$lib/server/api/http';
-import { problem } from '$lib/server/api/problem';
-import { toApiStatistics } from '$lib/server/api/statistics';
-import { getPublicReviewStatistics } from '$lib/server/review-statistics';
-import { parseStatisticsRegion } from '$lib/statistics-regions';
+import { apiHandler, cachedJsonResponse } from '#lib/server/api/http.js';
+import { problem } from '#lib/server/api/problem.js';
+import { toApiStatistics } from '#lib/server/api/statistics.js';
+import { getPublicReviewStatistics } from '#lib/server/review-statistics.js';
+import { parseStatisticsRegion } from '#lib/statistics-regions.js';
 
 export const GET = apiHandler(async (event) => {
 	const regions = event.url.searchParams.getAll('region');

@@ -3,7 +3,10 @@ import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promis
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import sharp from 'sharp';
-import { RESPONSIVE_REVIEW_IMAGE_PREVIEWS, REVIEW_IMAGE_PRESETS } from '$lib/review-image-previews';
+import {
+	RESPONSIVE_REVIEW_IMAGE_PREVIEWS,
+	REVIEW_IMAGE_PRESETS
+} from '#lib/review-image-previews.js';
 import {
 	createReviewImagePreviewReader,
 	ReviewImagePreviewCapacityError

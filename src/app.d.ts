@@ -9,7 +9,7 @@ declare global {
 
 		interface Locals {
 			user: AuthUser | null;
-			session: import('$lib/server/auth').Session | null;
+			session: import('#lib/server/auth.js').Session | null;
 		}
 	}
 }

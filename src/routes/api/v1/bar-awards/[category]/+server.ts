@@ -1,8 +1,8 @@
-import { apiHandler, readJsonBody, requireUser } from '$lib/server/api/http';
-import { problem } from '$lib/server/api/problem';
-import { logAuditEvent } from '$lib/server/audit';
-import { updateBarAward } from '$lib/server/bar-awards';
-import { getRequestIp } from '$lib/server/request';
+import { apiHandler, readJsonBody, requireUser } from '#lib/server/api/http.js';
+import { problem } from '#lib/server/api/problem.js';
+import { logAuditEvent } from '#lib/server/audit.js';
+import { updateBarAward } from '#lib/server/bar-awards.js';
+import { getRequestIp } from '#lib/server/request.js';
 
 export const PUT = apiHandler(async (event) => {
 	const user = requireUser(event);

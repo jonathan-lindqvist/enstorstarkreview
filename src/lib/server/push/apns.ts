@@ -1,6 +1,6 @@
 import { connect, type ClientHttp2Session } from 'node:http2';
 import { createPrivateKey, sign, type KeyObject } from 'node:crypto';
-import type { ApnsEnvironment, PushDevice } from '$lib/types/push-device';
+import type { ApnsEnvironment, PushDevice } from '#lib/types/push-device.js';
 import type { PushSender, PushSendReport } from './announce';
 import { mapWithConcurrency } from './concurrency';
 import type { ReviewNotification } from './message';

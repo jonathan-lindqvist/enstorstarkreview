@@ -1,6 +1,6 @@
-import type { AuditEventInput } from '$lib/server/audit';
-import type { consumeReviewRequestRateLimit } from '$lib/server/review-request-rate-limit';
-import type { ApnsEnvironment, PushPlatform } from '$lib/types/push-device';
+import type { AuditEventInput } from '#lib/server/audit.js';
+import type { consumeReviewRequestRateLimit } from '#lib/server/review-request-rate-limit.js';
+import type { ApnsEnvironment, PushPlatform } from '#lib/types/push-device.js';
 
 /** Shared by registration and removal; generous because phones behind one NAT share it. */
 export const PUSH_DEVICE_IP_LIMIT = {

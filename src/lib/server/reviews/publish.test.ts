@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { PublishDraftReviewResult } from '$lib/server/review-publication';
+import type { PublishDraftReviewResult } from '#lib/server/review-publication.js';
 import { publishReview, type PublishReviewDependencies } from './publish';
 import { createExistingReview } from './test-fixtures';
 

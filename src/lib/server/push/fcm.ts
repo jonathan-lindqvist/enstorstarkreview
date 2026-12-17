@@ -1,5 +1,5 @@
 import { createPrivateKey, sign, type KeyObject } from 'node:crypto';
-import type { PushDevice } from '$lib/types/push-device';
+import type { PushDevice } from '#lib/types/push-device.js';
 import type { PushSender, PushSendReport } from './announce';
 import { mapWithConcurrency } from './concurrency';
 import type { ReviewNotification } from './message';

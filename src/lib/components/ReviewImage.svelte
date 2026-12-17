@@ -1,12 +1,12 @@
 <script lang="ts">
-	import defaultImage from '$lib/images/image.png';
+	import defaultImage from '#lib/images/image.png';
 	import {
 		getReviewImageDimensions,
 		getReviewImageSizes,
 		getReviewImageSources
-	} from '$lib/utils/review-image';
-	import type { ReviewImageDimensions, ReviewImagePreview } from '$lib/types/review-image';
-	import { prepareReviewImage } from '$lib/client/review-image-loading';
+	} from '#lib/utils/review-image.js';
+	import type { ReviewImageDimensions, ReviewImagePreview } from '#lib/types/review-image.js';
+	import { prepareReviewImage } from '#lib/client/review-image-loading.js';
 
 	interface Props {
 		image?: string;

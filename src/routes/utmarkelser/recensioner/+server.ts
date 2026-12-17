@@ -2,7 +2,7 @@ import { json } from '@sveltejs/kit';
 import {
 	loadBarAwardCandidates,
 	parseBarAwardCandidateQuery
-} from '$lib/server/bar-award-candidates';
+} from '#lib/server/bar-award-candidates.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ locals, url }) => {

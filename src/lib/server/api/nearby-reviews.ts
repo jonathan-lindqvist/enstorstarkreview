@@ -1,10 +1,10 @@
-import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
-import type { Coordinates } from '$lib/types/review-location';
+import type { NearbyReviewComparison } from '#lib/types/nearby-reviews.js';
+import type { Coordinates } from '#lib/types/review-location.js';
 import {
 	getNearbyReviewCenter,
 	getNearbyReviewSummary,
 	NEARBY_REVIEW_RADII_METRES
-} from '$lib/utils/nearby-reviews';
+} from '#lib/utils/nearby-reviews.js';
 import type { ApiSchemas } from './openapi';
 
 /**

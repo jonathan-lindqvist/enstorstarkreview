@@ -1,8 +1,8 @@
 import { expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ logoutSession: vi.fn(), setWebSessionCookie: vi.fn() }));
-vi.mock('$lib/server/auth', () => auth);
-vi.mock('$lib/server/request', () => ({ getRequestIp: () => '203.0.113.10' }));
+vi.mock('#lib/server/auth.js', () => auth);
+vi.mock('#lib/server/request.js', () => ({ getRequestIp: () => '203.0.113.10' }));
 
 import { POST } from './+server';
 

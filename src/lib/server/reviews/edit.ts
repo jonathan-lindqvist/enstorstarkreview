@@ -4,11 +4,11 @@ import { validateReviewAuthors } from './authorship';
 import { validateReviewFormData } from './form';
 import { isDuplicateSlugError } from './errors';
 import { reviewFailure, reviewProblem, type ReviewWriteResult } from './workflow-result';
-import type { BarReviewUpdate } from '$lib/types/bar-review';
+import type { BarReviewUpdate } from '#lib/types/bar-review.js';
 import { buildReviewFormData } from './form';
 import { buildReviewChangeLog } from './history';
-import { getReviewPublicationStatus } from '$lib/server/review-publication';
-import { normalizeMapAddress } from '$lib/utils/map-address';
+import { getReviewPublicationStatus } from '#lib/server/review-publication.js';
+import { normalizeMapAddress } from '#lib/utils/map-address.js';
 import { resolveSelectedMapPosition } from './map-position';
 import type { EditReviewContext, EditReviewDependencies } from './write-dependencies';
 

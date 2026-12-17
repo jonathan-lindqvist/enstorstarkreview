@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { BarReview } from '$lib/types/bar-review';
-import { ReviewImagePreviewCapacityError } from '$lib/server/review-image-previews';
+import type { BarReview } from '#lib/types/bar-review.js';
+import { ReviewImagePreviewCapacityError } from '#lib/server/review-image-previews.js';
 import { reviewImageResponse } from './images';
 
 const filename = '6a1e9d487d43112acf4a0c36.png';

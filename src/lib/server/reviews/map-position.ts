@@ -1,6 +1,6 @@
-import type { VerifiedMapPosition } from '$lib/types/place-suggestion';
-import { normalizeMapAddress } from '$lib/utils/map-address';
-import { isValidCoordinates } from '$lib/utils/review-distance';
+import type { VerifiedMapPosition } from '#lib/types/place-suggestion.js';
+import { normalizeMapAddress } from '#lib/utils/map-address.js';
+import { isValidCoordinates } from '#lib/utils/review-distance.js';
 import type { ReviewWriteDependencies } from './write-dependencies';
 
 export const positionMatchesAddress = (
