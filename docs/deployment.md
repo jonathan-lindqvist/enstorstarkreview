@@ -44,9 +44,13 @@ They never use production data or a real webhook.
 **CI passed** requires both successful scans and every matrix group.
 It fails when the scan blocks the matrix, even though GitHub marks those jobs skipped.
 Each group's runner continues after a failure, so its summary lists every check it ran.
-In GitHub **Settings → Rules → Rulesets → protect main**, enable **Require status checks to pass** and require **CI passed** from the GitHub Actions app (ID `15368`).
+After this workflow and [CODEOWNERS](../.github/CODEOWNERS) reach the default branch, import [the additional ruleset](../.github/main.ruleset.json) under **Settings → Rules → Rulesets**.
+Keep the existing protection rules in place.
+The additional rule requires **CI passed** from GitHub Actions (app ID `15368`) with no mandatory reviewer or code owner approval.
+Check other rules and branch protection separately because they can still require approvals.
+Verify activation with `gh api repos/{owner}/{repo}/rules/branches/main`.
 Require an up-to-date PR and verify that a failing scan prevents merging.
-Require PRs, permit only rebase merging, remove bypass actors, and preserve the existing review-count, deletion, and force-push policies.
+Require PRs, permit only rebase merging, remove bypass actors, and preserve the existing deletion and force-push policies.
 Disable repository squash and merge-commit options.
 These GitHub settings are separate from the workflow files and must remain enabled to prevent merging a failing PR.
 

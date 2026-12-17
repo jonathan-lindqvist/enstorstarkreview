@@ -1,0 +1,6 @@
+/.github/ @jonathan-lindqvist @eliaskc @Victor-Ek @theowiik
+/scripts/ci/ @jonathan-lindqvist @eliaskc @Victor-Ek @theowiik
+/Dockerfile @jonathan-lindqvist @eliaskc @Victor-Ek @theowiik
+/Dockerfile.ci @jonathan-lindqvist @eliaskc @Victor-Ek @theowiik
+/docker-compose.ci*.yml @jonathan-lindqvist @eliaskc @Victor-Ek @theowiik
+/Makefile @jonathan-lindqvist @eliaskc @Victor-Ek @theowiik
