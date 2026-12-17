@@ -20,6 +20,8 @@ Converting an active PR back to draft cancels its previous in-progress run throu
 The workflow runs `make ci`, the same entry point as a local run, once per check group on its own runner: `make ci CHECKS=checks` (formatting, Markdown line breaks, lint, Svelte/TypeScript, OpenAPI lint, CI-helper regressions, shell scripts, and all Vitest tests against the coverage floor), `rehearsal` (a real backup/restore rehearsal in a Docker container), and `integration-1` to `integration-3` (the Playwright shards).
 The checks group also runs the [shipped artwork verifier](../assets/glass/README.md), which runs locally as part of `make ci FULL=1`.
 Browser tests use a disposable seeded MongoDB per shard, one Playwright worker, temporary uploads, and the existing local Discord delivery mock.
+The CI runner assigns slower files first using estimated durations in [run.js](../scripts/ci/run.js).
+Each new spec gets a default weight and runs on one shard.
 They never use production data or a real webhook.
 
 **CI passed** waits for every group and fails if any check fails.

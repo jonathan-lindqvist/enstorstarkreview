@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import {
+	balancedShards,
 	checksFor,
 	copyDirectory,
 	deferredChecks,
@@ -378,4 +379,15 @@ test('reports are copied with their nested files, contents, and permissions', ()
 	} finally {
 		rmSync(root, { recursive: true, force: true });
 	}
+});
+
+test('slow specs go first and new files still run exactly once regardless of directory order', () => {
+	const files = ['a', 'b', 'c', 'd', 'new'];
+	const weights = { a: 1, b: 20, c: 10, d: 9 };
+	const shards = balancedShards(files, weights, 2);
+	assert.deepEqual(shards, balancedShards([...files].reverse(), weights, 2));
+	assert.deepEqual(shards.flat().sort(), files);
+	assert.equal(shards[0][0], 'b');
+	assert.equal(shards[1][0], 'c');
+	assert.ok(shards[1].includes('d'));
 });

@@ -197,7 +197,47 @@ function startDatabases(hosts) {
 	});
 }
 
+// Approximate whole-file seconds from a single-worker run. Only the slower
+// specs need estimates. Unlisted specs still participate in every partition.
+const durations = {
+	'wizard-rating-cycle.test.ts': 88,
+	'settings.test.ts': 31,
+	'review-wizard.test.ts': 29,
+	'page-layout.test.ts': 21,
+	'venue-autocomplete.test.ts': 18,
+	'seo-csp.test.ts': 15,
+	'progressive-images.test.ts': 14,
+	'review-guidance.test.ts': 14,
+	'sun-shadows.test.ts': 14,
+	'seo-listing.test.ts': 13,
+	'rating-glass.test.ts': 12,
+	'bar-attributes.test.ts': 10
+};
+
+export function balancedShards(files, weights, count) {
+	const weight = (file) => weights[file] ?? 5;
+	const shards = Array.from({ length: count }, () => []);
+	const seconds = Array(count).fill(0);
+	const ordered = [...files].sort().sort((a, b) => weight(b) - weight(a));
+	for (const file of ordered) {
+		const index = seconds.indexOf(Math.min(...seconds));
+		shards[index].push(file);
+		seconds[index] += weight(file);
+	}
+	return shards;
+}
+
 const integrationShards = 3;
+function shardFilters(shard) {
+	const directory = join(checkout, 'tests');
+	const files = readdirSync(directory, { recursive: true }).filter((file) =>
+		/(test|spec)\.[jt]s/.test(file)
+	);
+	const selected = balancedShards(files, durations, integrationShards)[shard - 1];
+	if (!selected.length) throw new Error('Empty integration shard');
+	return selected.map((file) => 'tests/' + file.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$');
+}
+
 const integrationShard = (shard) => ({
 	name: `Integration tests (${shard}/${integrationShards})`,
 	ciOnly: true,
@@ -215,7 +255,7 @@ const integrationShard = (shard) => ({
 				'run',
 				'test:integration',
 				'--',
-				`--shard=${shard}/${integrationShards}`,
+				...shardFilters(shard),
 				`--output=test-results/shard-${shard}`
 			],
 			{
