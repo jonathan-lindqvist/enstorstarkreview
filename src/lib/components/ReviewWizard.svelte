@@ -252,7 +252,8 @@
 	const hasUnsavedWork = () =>
 		Boolean(initialSnapshot) && (previousFormData !== null || snapshot() !== initialSnapshot);
 
-	beforeNavigate(({ cancel, type }) => {
+	beforeNavigate(({ cancel, type, shallow }) => {
+		if (shallow) return;
 		if (isSubmitting || !hasUnsavedWork()) return;
 		if (type === 'leave') {
 			cancel();

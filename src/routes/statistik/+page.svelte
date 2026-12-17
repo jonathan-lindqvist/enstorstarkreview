@@ -92,8 +92,7 @@
 				<a
 					href={resolve(value === 'goteborg' ? '/statistik' : `/statistik?region=${value}`)}
 					aria-current={active ? 'page' : undefined}
-					data-sveltekit-noscroll
-					data-sveltekit-keepfocus
+					data-sveltekit-reset="false"
 					class={[
 						'chip justify-center px-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500 sm:px-4',
 						active ? 'chip-on' : 'border-transparent text-slate-700 hover:bg-slate-100'

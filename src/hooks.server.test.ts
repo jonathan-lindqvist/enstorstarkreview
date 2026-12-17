@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
 	setWebSessionCookie: vi.fn(),
 	recordSessionActivity: vi.fn()
 }));
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
 	get dev() {
 		return mocks.dev;
 	}

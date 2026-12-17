@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { PHOTON_SEARCH_URL } from '$app/env/private';
 import { consumeReviewRequestRateLimit } from '#lib/server/review-request-rate-limit.js';
 import { literalReviewSearchPattern } from '#lib/server/reviews/listing.js';
 import { listVisibleReviews } from '#lib/server/reviews/queries.js';
@@ -6,7 +6,7 @@ import { createPhotonClient } from './photon';
 import { savePlaceSelections } from './selections';
 import { searchPlaces } from './search';
 
-const findVenues = createPhotonClient(undefined, env.PHOTON_SEARCH_URL);
+const findVenues = createPhotonClient(undefined, PHOTON_SEARCH_URL);
 
 export const findPlaceSuggestions = (query: string) =>
 	searchPlaces(query, {

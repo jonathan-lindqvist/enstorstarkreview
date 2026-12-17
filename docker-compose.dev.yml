@@ -29,6 +29,7 @@ services:
       # Shadows the bind mount so the container keeps its own Linux-built
       # node_modules; argon2 and sharp are native.
       - dev-node-modules:/app/node_modules
+      - dev-api-modules:/app/tools/api-types/node_modules
 
   mongo:
     container_name: enstorstarkreview-dev-mongo
@@ -49,4 +50,5 @@ services:
 
 volumes:
   dev-node-modules:
+  dev-api-modules:
   dev-mongo-data:

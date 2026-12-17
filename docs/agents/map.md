@@ -119,5 +119,5 @@ A valid beer price is an always-visible, pointer-transparent label to the right 
 The button remains the only clickable and focusable element.
 Raise the positioner's stacking order for hover, focus, and selection, but do not let focus styling leave the price in its selected color after the preview closes.
 `ReviewMap.svelte` must import `maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url` and call `setWorkerUrl` before constructing the map; this makes Vite bundle the worker and its MapLibre dependencies, avoiding missing worker-module assets in development and production.
-Keep MapLibre CSS bundled locally and retain the OpenFreeMap and worker CSP allowances in `svelte.config.js`.
+Keep MapLibre CSS bundled locally and retain the OpenFreeMap and worker CSP allowances in `vite.config.ts`.
 Do not restore a resolved/total map counter: an invalid or unmatched address may legitimately never receive a marker.

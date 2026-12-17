@@ -91,7 +91,8 @@ The optional [sun-and-shade overlay](agents/map.md#sun-and-shade) is also browse
 
 Endpoints with request bodies accept `application/json`.
 Image GETs return image bytes; publication, geocoding, and session deletion do not require JSON bodies.
-Production SvelteKit CSRF checks still apply to form content types; they can reject those requests before API handlers.
+Native clients can omit `Origin` and `Content-Type` on bodyless operations.
+[Web origin checks](agents/security.md#web-request-origins) run before cookie authentication and leave API authentication to the bearer-only path.
 The API has no cookie-authorized write path.
 
 <!-- prettier-ignore -->

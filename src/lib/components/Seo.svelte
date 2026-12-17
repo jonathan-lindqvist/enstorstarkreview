@@ -2,7 +2,9 @@
 	import { page } from '$app/state';
 	import { getSeoMetadata, SITE_NAME, type SeoPageData } from '#lib/seo.js';
 	import JsonLd from './JsonLd.svelte';
-	const seo = $derived(getSeoMetadata(page.url, page.data as SeoPageData, page.status));
+	const seo = $derived(
+		getSeoMetadata(new URL(page.url.href), page.data as SeoPageData, page.status)
+	);
 </script>
 
 <svelte:head>

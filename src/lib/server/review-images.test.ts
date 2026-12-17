@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import sharp from 'sharp';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const createImageWithExif = async (mimeType: string): Promise<Buffer> => {
+const createImageWithExif = async (mimeType: string): Promise<Buffer<ArrayBuffer>> => {
 	const image = sharp({
 		create: {
 			width: 2,
@@ -269,7 +269,8 @@ describe('review image uploads', () => {
 	});
 
 	const options = { required: true, writeFailureMessage: 'Kunde inte ladda upp bilden' };
-	const jpeg = (bytes: Buffer) => new File([bytes], 'image.jpg', { type: 'image/jpeg' });
+	const jpeg = (bytes: Buffer<ArrayBuffer>) =>
+		new File([bytes], 'image.jpg', { type: 'image/jpeg' });
 
 	it('accepts a 25 MiB web file and rejects one more byte before reading', async () => {
 		const bytes = Buffer.alloc(25 * 1024 * 1024 + 1);

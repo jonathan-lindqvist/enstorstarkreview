@@ -67,11 +67,46 @@ Use mocked providers for automated tests and keep webhook URLs, assertions, acce
 
 ## Web request origins
 
+Kit 3 checks even bodyless mutations before hooks, including native logout.
+The Kit plugin in `vite.config.ts` uses `csrf.trustedOrigins: ['*']` so [the request hook](../../src/hooks.server.ts) can enforce the policy by path.
+Keep this setting paired with [the web origin guard](../../src/lib/server/request-origin.ts).
 In production every web method except GET, HEAD and OPTIONS requires an exact match between `Origin` and the server request origin, regardless of content type.
 A missing, null or foreign origin returns a private, non-cacheable 403 before cookies, session activity, quotas or body parsing.
 Only `/api/` paths use bearer authentication and skip all cookie reads, including page preferences.
 Keep the public Host intact at the HTTPS proxy and verify the external origin before rollout.
-The [hook tests](../../src/hooks.server.test.ts) cover these boundaries for `v5.0.0-3.5.1` and `v5.0.0-7.4.1`.
+The [hook tests](../../src/hooks.server.test.ts), [enhanced form tests](../../tests/framework-upgrade.test.ts) and [built Node server test](../../tests/adapter-node.test.ts) cover these boundaries for `v5.0.0-3.5.1`, `v5.0.0-3.5.3` and `v5.0.0-7.4.1`.
+
+### Caddy verification
+
+The production app listens on the shared `caddy_net` Docker network without a published port.
+For a direct [Caddy HTTP upstream](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy#defaults), the relevant site block can be as small as this.
+
+```caddyfile
+enstorstark.se {
+	reverse_proxy enstorstarkreview-app:3000
+}
+```
+
+Keep the browser's `Origin` header unchanged, including when it is absent.
+The installed Node adapter defaults to HTTPS and reads the public `Host`, which must remain `enstorstark.se`.
+The app's `TRUST_PROXY` controls client IP lookup only.
+Keep port 3000 private and ensure only trusted proxies supply the client IP used by rate limits.
+
+Run these checks through the public HTTPS endpoint with no cookies, credentials or redirect following.
+Use the staging hostname when testing before rollout.
+
+```bash
+site=https://enstorstark.se
+curl -q -sS -o /dev/null -w '%{http_code}\n' -X POST -H "Origin: $site" "$site/logout"
+curl -q -sS -o /dev/null -w '%{http_code}\n' -X POST -H 'Origin: https://foreign.example' "$site/logout"
+curl -q -sS -o /dev/null -w '%{http_code}\n' -X POST "$site/logout"
+```
+
+Expect `303`, `403` and `403` in order.
+The first request redirects to the homepage without signing anyone out because no session is supplied.
+If it returns `403`, check the public hostname and scheme seen by the app.
+If a rejected request redirects, check for a proxy rule that inserts or rewrites `Origin`.
+Finally sign in and out with a controlled browser account and confirm that revisiting `/admin/reviews` redirects to `/login`.
 
 ## Reviewer session policy
 

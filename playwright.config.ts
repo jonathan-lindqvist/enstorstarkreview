@@ -11,6 +11,9 @@ if (mongoUri) {
 const externalBaseUrl = process.env.PLAYWRIGHT_TEST_BASE_URL;
 // `make ci` builds the app in its own check first and runs shards side by side on their own ports.
 const prebuilt = process.env.PLAYWRIGHT_PREBUILT === 'true';
+// Shards serve the same read-only build on separate strict ports. Vite otherwise
+// allows only one preview per checkout, even when the ports are different.
+const previewFlags = prebuilt ? ' --bypass-lock' : '';
 const port = Number(process.env.PLAYWRIGHT_PORT ?? 4173);
 const webhookPort = Number(process.env.PLAYWRIGHT_WEBHOOK_PORT ?? 4174);
 const reviewImageDirectory =
@@ -28,7 +31,7 @@ const config: PlaywrightTestConfig = {
 					port: webhookPort
 				},
 				{
-					command: `${prebuilt ? '' : 'npm run build && '}npm run preview -- --host 127.0.0.1 --port ${port} --strictPort`,
+					command: `${prebuilt ? '' : 'npm run build && '}npm run preview -- --host 127.0.0.1 --port ${port} --strictPort${previewFlags}`,
 					url: `http://127.0.0.1:${port}`,
 					env: {
 						// Docker's development NODE_ENV must not change the compiled auth-cookie policy.

@@ -36,7 +36,7 @@ dev:
 .PHONY: dev-rebuild
 dev-rebuild:
 	$(DEV) down
-	-docker volume rm enstorstarkreview-dev_dev-node-modules
+	-docker volume rm enstorstarkreview-dev_dev-node-modules enstorstarkreview-dev_dev-api-modules
 	$(DEV) up --build
 
 .PHONY: dev-down

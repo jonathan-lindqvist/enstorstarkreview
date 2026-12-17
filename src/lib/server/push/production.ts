@@ -1,4 +1,10 @@
-import { env } from '$env/dynamic/private';
+import {
+	APNS_KEY_ID,
+	APNS_TEAM_ID,
+	APNS_PRIVATE_KEY,
+	APNS_BUNDLE_ID,
+	FCM_SERVICE_ACCOUNT_JSON
+} from '$app/env/private';
 import { pushDevices } from '#lib/db/push-devices.js';
 import { logAuditEvent } from '#lib/server/audit.js';
 import { consumeReviewRequestRateLimit } from '#lib/server/review-request-rate-limit.js';
@@ -26,7 +32,13 @@ let senders: AnnounceDependencies['senders'] | null = null;
 /** Read on first use, so the server starts even with broken push credentials. */
 const getSenders = (): AnnounceDependencies['senders'] => {
 	if (senders) return senders;
-	const config = readPushConfig(env);
+	const config = readPushConfig({
+		APNS_KEY_ID,
+		APNS_TEAM_ID,
+		APNS_PRIVATE_KEY,
+		APNS_BUNDLE_ID,
+		FCM_SERVICE_ACCOUNT_JSON
+	});
 	for (const problem of config.problems) console.warn(problem);
 	senders = {
 		apns: config.apns
