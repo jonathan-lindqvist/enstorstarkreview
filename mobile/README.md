@@ -5,7 +5,8 @@ This page covers what they share: the checks in CI and the releases.
 
 ## Checks in CI
 
-[`.github/workflows/mobile.yml`](../.github/workflows/mobile.yml) runs on ready PRs to `main` and on `main` when `mobile/`, `openapi/`, or the workflow changes:
+After the [security scan](../docs/deployment.md#required-pr-checks-and-coverage) passes, CI calls [the mobile workflow](../.github/workflows/mobile.yml) on active PRs and main pushes that change `mobile/`, `openapi/` or the mobile workflow.
+If the base revision is unavailable, CI runs the mobile checks as a precaution.
 
 - **Android** (Ubuntu): `gradle :app:testDebugUnitTest :app:verifyRoborazziDebug :app:lintDebug`, with Java and Gradle from `android/mise.toml`.
   On failure the reports and screenshot comparisons are uploaded as an artifact.
@@ -13,7 +14,7 @@ This page covers what they share: the checks in CI and the releases.
   Bump the file in a PR when the runner image gets a newer Xcode; that PR's checks build with it first.
 
 The jobs read no secrets and are not required checks; the web's `CI passed` stays the only required one.
-`scripts/ci/mobile-workflow.test.js` (in `make check`) keeps the triggers, the draft guard, the read-only token, and the pinned actions in place.
+The workflow tests under `scripts/ci/` (in `make check`) keep the triggers, the draft guard, the read-only token, and the pinned actions in place.
 
 ## Releases
 

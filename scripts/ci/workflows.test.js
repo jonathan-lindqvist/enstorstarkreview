@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
@@ -31,6 +34,7 @@ const admitted = (job, eventName, draft) => {
 					event_name: eventName,
 					event: eventName === 'pull_request' ? { pull_request: { draft } } : {}
 				},
+				needs: { security: { outputs: { mobile: 'true' } } },
 				cancelled: () => false
 			},
 			{ timeout: 100 }
@@ -89,17 +93,52 @@ test('each check group of `make ci` runs as its own job, with the same entry poi
 	assert.equal(step['continue-on-error'], undefined);
 });
 
-test('the required check passes only when every check group passed', () => {
-	assert.deepEqual(Object.keys(workflow.jobs), ['ci', 'passed']);
+test('only the read-only security scan can start before the other checks', () => {
+	const { security, ci, mobile } = workflow.jobs;
+	assert.deepEqual(
+		jobs.filter(([, job]) => !job.needs).map(([name]) => name),
+		['security']
+	);
+	assert.deepEqual(workflow.permissions, { contents: 'read' });
+	assert.equal(security.permissions, undefined);
+	assert.equal(security['timeout-minutes'], 5);
+	assert.doesNotMatch(JSON.stringify(security), /secrets\.|npm (ci|install)|docker build/);
+	assert.equal(ci.needs, 'security');
+	assert.equal(mobile.needs, 'security');
+	assert.equal(mobile.uses, './.github/workflows/mobile.yml');
+	for (const job of [ci, mobile]) assert.doesNotMatch(job.if, /always|cancelled|failure/);
+	assert.equal(security['continue-on-error'], undefined);
+	const scan = security.steps.find((step) => step.run?.includes('security-scan.js'));
+	assert.ok(scan);
+	assert.equal(scan['continue-on-error'], undefined);
+	const artifact = security.steps.find((step) => step.uses?.startsWith('actions/upload-artifact@'));
+	assert.equal(artifact.if, 'always()');
+	assert.equal(artifact.with['retention-days'], 14);
+});
+
+test('CI passed fails on blocked security even when the matrix is skipped', () => {
 	const { passed } = workflow.jobs;
-	// The protect-main ruleset requires this check by name.
 	assert.equal(passed.name, 'CI passed');
-	assert.equal(passed.needs, 'ci');
-	// It must also run, and fail, when a group fails.
+	assert.deepEqual(passed.needs, ['security', 'ci']);
 	assert.match(passed.if, /!cancelled\(\)/);
-	assert.deepEqual(passed.steps, [
-		{ run: 'test "$RESULT" = success', env: { RESULT: '${{ needs.ci.result }}' } }
-	]);
+	const [step] = passed.steps;
+	assert.deepEqual(step.env, {
+		SECURITY: '${{ needs.security.result }}',
+		RESULT: '${{ needs.ci.result }}'
+	});
+	for (const [SECURITY, RESULT, ok] of [
+		['success', 'success', true],
+		['failure', 'skipped', false],
+		['failure', 'success', false],
+		['skipped', 'success', false],
+		['success', 'failure', false],
+		['success', 'skipped', false]
+	]) {
+		assert.equal(
+			spawnSync('bash', ['-ec', step.run], { env: { SECURITY, RESULT } }).status === 0,
+			ok
+		);
+	}
 });
 
 test('make ci on GitHub can cache the CI image in the Actions cache', () => {
@@ -127,4 +166,35 @@ test('the checks group verifies the shipped glass images', () => {
 	const verify = workflow.jobs.ci.steps.find((step) => step.run === 'make -C assets/glass verify');
 	assert.ok(verify, 'CI runs the asset verifier');
 	assert.equal(verify.if, "matrix.checks == 'checks'");
+});
+
+test('mobile checks cover app, contract and workflow paths and default to running if the base is unavailable', (t) => {
+	const dir = mkdtempSync(join(tmpdir(), 'mobile-paths-'));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	const { security, mobile } = workflow.jobs;
+	const step = security.steps.find(({ id }) => id === 'changes');
+	assert.equal(
+		step.env.BASE_SHA,
+		'${{ github.event.pull_request.base.sha || github.event.before }}'
+	);
+	assert.equal(security.outputs.mobile, '${{ steps.changes.outputs.mobile }}');
+	assert.match(mobile.if, /needs\.security\.outputs\.mobile == 'true'/);
+	const git = `git() {
+		if [[ "$1" == cat-file ]]; then [[ "$BASE_SHA" != missing ]]; return; fi
+		[[ "$*" == "diff --quiet --no-renames $BASE_SHA HEAD -- mobile openapi .github/workflows/mobile.yml" ]] || exit 3
+		return "$DIFFERENT"
+	}`;
+	for (const [BASE_SHA, DIFFERENT, expected] of [
+		['base', '0', 'false'],
+		['base', '1', 'true'],
+		['missing', '0', 'true']
+	]) {
+		const GITHUB_OUTPUT = join(dir, BASE_SHA + DIFFERENT);
+		const result = spawnSync('bash', ['-ec', git + '\n' + step.run], {
+			encoding: 'utf8',
+			env: { BASE_SHA, DIFFERENT, GITHUB_OUTPUT }
+		});
+		assert.equal(result.status, 0, result.stderr);
+		assert.equal(readFileSync(GITHUB_OUTPUT, 'utf8').trim(), 'mobile=' + expected);
+	}
 });

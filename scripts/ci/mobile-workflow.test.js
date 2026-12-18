@@ -1,44 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
 
 const source = readFileSync(new URL('../../.github/workflows/mobile.yml', import.meta.url), 'utf8');
 const workflow = parse(source);
 const jobs = Object.entries(workflow.jobs);
 
-const admitted = (job, eventName, draft) => {
-	const expression = String(job.if ?? 'true').replace(/^\s*\$\{\{([\s\S]*)\}\}\s*$/, '$1');
-	return Boolean(
-		runInNewContext(expression, {
-			github: {
-				event_name: eventName,
-				event: eventName === 'pull_request' ? { pull_request: { draft } } : {}
-			}
-		})
-	);
-};
-
-test('mobile checks run for app and contract changes on any PR, stacked ones too, and on main', () => {
-	assert.equal(workflow.on.pull_request.branches, undefined);
-	assert.deepEqual(workflow.on.push.branches, ['main']);
-	for (const eventName of ['pull_request', 'push']) {
-		const trigger = workflow.on[eventName];
-		for (const path of ['mobile/**', 'openapi/**', '.github/workflows/mobile.yml']) {
-			assert.ok(trigger.paths.includes(path), `${eventName}: ${path}`);
-		}
-	}
-	assert.ok(workflow.on.pull_request.types.includes('ready_for_review'));
-});
-
-test('draft PRs run no mobile job; ready PRs and main pushes run all', () => {
-	for (const [name, job] of jobs) {
-		assert.equal(admitted(job, 'pull_request', true), false, `draft: ${name}`);
-		assert.equal(admitted(job, 'pull_request', false), true, `ready: ${name}`);
-		assert.equal(admitted(job, 'push'), true, `push: ${name}`);
-	}
-	assert.equal(workflow.concurrency['cancel-in-progress'], true);
+test('only gated CI can call mobile checks and app failures remain optional', () => {
+	assert.deepEqual(Object.keys(workflow.on), ['workflow_call']);
+	for (const [, job] of jobs) assert.equal(job['continue-on-error'], true);
 });
 
 test('PR jobs get a read-only token and no secrets', () => {

@@ -18,7 +18,8 @@ Check dependency engines against both documented Node minima before selecting a 
 
 ## CI and deployment changes
 
-CI/deployment changes also require `npm run test:ci`, workflow syntax validation, and the disposable Docker rehearsal `npm run test:deploy:restore`; `make ci FULL=1` runs both with every other CI check (plain `make ci` skips the rehearsal).
+CI/deployment changes also require `npm run test:ci`, workflow syntax validation, and the disposable Docker rehearsal `npm run test:deploy:restore`; `make ci FULL=1` runs both with the other matrix checks (plain `make ci` skips the rehearsal).
+Verify the [Syft and Grype scan](../deployment.md#required-pr-checks-and-coverage) separately for dependency and gate changes.
 Keep Vitest and its coverage provider aligned.
 The CI image installs Chromium and Firefox; focused CSP/SEO coverage in both browsers runs as part of the ordinary Playwright suite.
 See [SEO rollout](../seo.md#verification-and-rollout) for sitemap checks and Search Console submission after an app-only deployment.
