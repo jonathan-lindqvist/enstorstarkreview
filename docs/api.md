@@ -36,7 +36,8 @@ See [the web data contract](seo.md#web-data-contract) for sort keys and tie-brea
 `GET /sessions/current` reports the effective expiry after processing that request as activity.
 Successful sign-in with a valid `Authorization: Bearer` token revokes that token and issues a new one.
 Passwords below the shared minimum of 15 Unicode code points receive `401 invalid_credentials` through the usual login quota and audit workflow.
-For `/api/*`, hooks read only `Authorization: Bearer`; cookies are ignored and no web session cookie is issued.
+For every matched `/api/*` endpoint, including equivalent percent-encoded URLs, hooks read only `Authorization: Bearer`.
+Cookies are ignored and no web session cookie is issued.
 A browser can call the API with an explicitly supplied token.
 Cookie isolation removes ambient browser session authority; it does not prevent browser requests.
 Treat tokens as opaque strings across upgrades.

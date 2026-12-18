@@ -1,4 +1,4 @@
-import { isApiPath } from './api/auth';
+import { isApiRoute } from './api/auth';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -6,9 +6,10 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 export const requestPolicy = (
 	request: Request,
 	url: URL,
+	routeId: string | null,
 	development = false
 ): 'api' | 'web' | 'forbidden' => {
-	if (isApiPath(url.pathname)) return 'api';
+	if (isApiRoute(routeId, url.pathname)) return 'api';
 	if (
 		!development &&
 		!SAFE_METHODS.has(request.method) &&

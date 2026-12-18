@@ -4,7 +4,7 @@ import { requestPolicy } from './request-policy';
 const origin = 'https://enstorstarkreview.example';
 const forbidden = (method: string, path: string, headers: HeadersInit = {}) => {
 	const url = new URL(path, origin);
-	return requestPolicy(new Request(url, { method, headers }), url) === 'forbidden';
+	return requestPolicy(new Request(url, { method, headers }), url, path) === 'forbidden';
 };
 
 describe('web request origin policy', () => {
@@ -50,17 +50,23 @@ describe('web request origin policy', () => {
 
 describe('request policy', () => {
 	it.each([
-		['/api/', 'api'],
-		['/api/unknown', 'api'],
-		['/api/v1/sessions/current', 'api'],
-		['/api', 'web'],
-		['/api-other', 'web'],
-		['/login', 'web'],
-		['/unknown', 'web']
-	])('pairs the origin requirement with the credential channel for %s', (path, channel) => {
-		const url = new URL(path, origin);
-		const write = (headers: HeadersInit) => new Request(url, { method: 'POST', headers });
-		expect(requestPolicy(write({ origin }), url)).toBe(channel);
-		expect(requestPolicy(write({}), url)).toBe(channel === 'api' ? 'api' : 'forbidden');
-	});
+		['/api/', '/api/[...path]', 'api'],
+		['/api/unknown', '/api/[...path]', 'api'],
+		['/a%70i/unknown', '/api/[...path]', 'api'],
+		['/api/v1/sessions/current', '/api/v1/sessions/current', 'api'],
+		['/%61pi/v1/sessions/current', '/api/v1/sessions/current', 'api'],
+		['/api', '/api/[...path]', 'web'],
+		['/%61pi', '/api/[...path]', 'web'],
+		['/api-other', '/[slug]', 'web'],
+		['/login', '/login', 'web'],
+		['/unknown', '/[slug]', 'web']
+	])(
+		'pairs the origin requirement with the credential channel for %s',
+		(path, routeId, channel) => {
+			const url = new URL(path, origin);
+			const write = (headers: HeadersInit) => new Request(url, { method: 'POST', headers });
+			expect(requestPolicy(write({ origin }), url, routeId)).toBe(channel);
+			expect(requestPolicy(write({}), url, routeId)).toBe(channel === 'api' ? 'api' : 'forbidden');
+		}
+	);
 });

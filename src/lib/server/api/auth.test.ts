@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { authenticateApiRequest, isApiPath, readBearerToken } from './auth';
+import { authenticateApiRequest, isApiRoute, readBearerToken } from './auth';
 
 describe('API authentication', () => {
 	it.each([null, '', 'Basic token', 'Bearer', 'Bearer a b', 'Bearer\ttoken'])(
@@ -38,10 +38,10 @@ describe('API authentication', () => {
 		).rejects.toThrow('unavailable');
 	});
 
-	it('keeps the API prefix separate from similarly named web routes', () => {
-		expect(isApiPath('/api/v1/reviews')).toBe(true);
-		expect(isApiPath('/api/unknown')).toBe(true);
-		expect(isApiPath('/apiary')).toBe(false);
-		expect(isApiPath('/login')).toBe(false);
+	it('uses the matched route even when the URL spelling differs', () => {
+		expect(isApiRoute('/api/v1/reviews', '/%61pi/v1/reviews')).toBe(true);
+		expect(isApiRoute('/[slug]', '/apiary')).toBe(false);
+		expect(isApiRoute('/login', '/api/login')).toBe(false);
+		expect(isApiRoute(null, '/api/unknown')).toBe(false);
 	});
 });
