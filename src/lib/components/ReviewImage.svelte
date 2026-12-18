@@ -56,6 +56,7 @@
 </script>
 
 <img
+	draggable="false"
 	bind:this={element}
 	srcset={useOriginal ? undefined : sources.srcset}
 	sizes={!useOriginal && sources.srcset ? selectedSizes : undefined}

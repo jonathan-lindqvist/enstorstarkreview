@@ -33,11 +33,13 @@
 			<li class="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
 				<div class="flex items-center gap-4">
 					<a
+						draggable="false"
 						href={resolve('/[slug]', { slug: encodeURIComponent(bar.slug) })}
 						class="aspect-[16/9] w-28 shrink-0 overflow-hidden rounded-xl bg-slate-100"
 						aria-label={`Öppna ${bar.title}`}
 					>
 						<img
+							draggable="false"
 							src={bar.image ? `/images/${bar.image}` : undefined}
 							alt=""
 							class="h-full w-full object-cover"

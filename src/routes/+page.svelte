@@ -209,8 +209,9 @@
 		<div class="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
 			{#each listing.bars as bar, index (bar._id)}
 				<a
+					draggable="false"
 					href={resolve('/[slug]', { slug: encodeURIComponent(bar.slug) })}
-					class="min-w-0 rounded-2xl hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500"
+					class="min-w-0 rounded-2xl select-none hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500"
 				>
 					<Card
 						title={bar.title}

@@ -65,6 +65,7 @@
 			>
 				{#if option.image}
 					<img
+						draggable="false"
 						src={option.image}
 						alt=""
 						width="256"

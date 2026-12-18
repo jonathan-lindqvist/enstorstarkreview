@@ -18,6 +18,8 @@ The goal is work that looks designed for this product, not assembled from the de
   Don't add a third family without a role only it can fill.
 - **Photography leads.**
   Review photos are the most distinctive content; give them space and a consistent square crop that respects `imageFocusX` / `imageFocusY`.
+  Review photos are always square, wherever they appear: cards, the detail page, previews and the enlarged view.
+  Never show a review photo at its original aspect ratio.
 - **Icons:** Lucide (`@lucide/svelte`) and the local SVG components.
   One stroke style; never emoji or Unicode glyphs as icons.
 - **Overall ratings:** extra approval is presented as a "stämpel": one illustrated mug derived from the logo, without lettering or ribbon.
@@ -40,6 +42,8 @@ The goal is work that looks designed for this product, not assembled from the de
 - **Review detail:** from `md` upward, set the bar name and address across the top.
   Keep the review, byline and single-column ratings on the left and the square photo with beer details beneath it on the right.
   On phones, lead with the photo.
+  Clicking the photo opens it in a modal dialog as the largest square that fits 16px from the sides and 64px from the top and bottom of the viewport, up to 960px, with the shared dialog backdrop and transition.
+  Any click, the close button or Escape closes it.
   At every width, use spacing between sections and keep each rating label, five segments and score on one row.
   Show the explanation below each rating across the full width of the row.
 - **Wizard rating control:** keep the touch area fixed across all states.
