@@ -1,6 +1,6 @@
-import type { AuditEventInput } from '$lib/server/audit';
-import type { BarReview } from '$lib/types/bar-review';
-import type { PushDevice, PushPlatform } from '$lib/types/push-device';
+import type { AuditEventInput } from '#lib/server/audit.js';
+import type { BarReview } from '#lib/types/bar-review.js';
+import type { PushDevice, PushPlatform } from '#lib/types/push-device.js';
 import { buildReviewNotification, type ReviewNotification } from './message';
 
 export interface PushSendReport {

@@ -1,4 +1,4 @@
-import type { ReviewImagePreset, ReviewImagePreview } from '$lib/types/review-image';
+import type { ReviewImagePreset, ReviewImagePreview } from '#lib/types/review-image.js';
 
 export const REVIEW_IMAGE_PRESETS = {
 	'card-v1': { width: 768, quality: 80, cacheVersion: 'v1', responsive: false },

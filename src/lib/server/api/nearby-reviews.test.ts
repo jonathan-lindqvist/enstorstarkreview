@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { NearbyReviewComparison } from '$lib/types/nearby-reviews';
+import type { NearbyReviewComparison } from '#lib/types/nearby-reviews.js';
 import { toApiNearbyReviews } from './nearby-reviews';
 
 const center = { latitude: 57.7, longitude: 12 };

@@ -6,7 +6,7 @@ import type {
 	ShadowPolygon,
 	ShadowResult,
 	ShadowJob
-} from '$lib/types/sun-shadows';
+} from '#lib/types/sun-shadows.js';
 import ClipperLib from 'clipper-lib';
 import { getPosition } from 'suncalc';
 import { MAX_SHADOW_BUILDINGS, MAX_SHADOW_VERTICES } from './sun-shadow-buildings';

@@ -3,8 +3,8 @@ import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { API_TYPES_PATH, renderApiTypes } from '../../../../scripts/generate-api-types.js';
 import { getSchemaValidator, openApiDocument, type ApiSchemaName } from './openapi';
-import { REVIEW_IMAGE_PRESETS } from '$lib/review-image-previews';
-import { BAR_AWARD_CATEGORIES } from '$lib/bar-awards';
+import { REVIEW_IMAGE_PRESETS } from '#lib/review-image-previews.js';
+import { BAR_AWARD_CATEGORIES } from '#lib/bar-awards.js';
 
 const API_ROUTES_DIRECTORY = join(process.cwd(), 'src', 'routes', 'api', 'v1');
 const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;

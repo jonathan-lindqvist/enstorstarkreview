@@ -2,9 +2,9 @@ import { dev } from '$app/environment';
 import { MongodbAdapter } from '@lucia-auth/adapter-mongodb';
 import type { Cookies } from '@sveltejs/kit';
 import { Lucia, TimeSpan } from 'lucia';
-import db from '$lib/db/db';
-import { users } from '$lib/db/users';
-import type { User } from '$lib/types/user';
+import db from '#lib/db/db.js';
+import { users } from '#lib/db/users.js';
+import type { User } from '#lib/types/user.js';
 import { logAuditEvent } from './audit';
 
 interface SessionAttributes {

@@ -1,11 +1,11 @@
-import { getImageExtension, getReviewImageMimeType } from '$lib/utils/review-image';
+import { getImageExtension, getReviewImageMimeType } from '#lib/utils/review-image.js';
 import {
 	getReviewImagePath,
 	isReviewImageFilename,
 	matchesImageSignature,
 	sanitizeReviewImage,
 	uploadReviewImage
-} from '$lib/server/review-images';
+} from '#lib/server/review-images.js';
 import { join } from 'path';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

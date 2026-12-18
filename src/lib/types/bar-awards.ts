@@ -1,4 +1,4 @@
-import type { BarAwardKey } from '$lib/bar-awards';
+import type { BarAwardKey } from '#lib/bar-awards.js';
 import type { SerializedBarReview } from './bar-review';
 
 export type BarAwardPhoto = Pick<

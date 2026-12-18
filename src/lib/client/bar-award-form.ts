@@ -1,7 +1,7 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import type { ActionResult } from '@sveltejs/kit';
-import { barAwardPickerHref, isBarAwardKey } from '$lib/bar-awards';
+import { barAwardPickerHref, isBarAwardKey } from '#lib/bar-awards.js';
 
 export async function finishBarAwardSave(
 	action: URL,

@@ -1,7 +1,7 @@
 import { MongoServerError, ObjectId } from 'mongodb';
-import { BAR_AWARD_CATEGORIES, isBarAwardKey, type BarAwardKey } from '$lib/bar-awards';
-import db from '$lib/db/db';
-import type { BarAward, BarAwardWinner } from '$lib/types/bar-awards';
+import { BAR_AWARD_CATEGORIES, isBarAwardKey, type BarAwardKey } from '#lib/bar-awards.js';
+import db from '#lib/db/db.js';
+import type { BarAward, BarAwardWinner } from '#lib/types/bar-awards.js';
 import { logAuditEvent } from './audit';
 import { BAR_AWARD_PHOTO_PROJECTION, getBarAwardPhoto } from './bar-award-photos';
 import { listVisibleReviews } from './reviews/queries';

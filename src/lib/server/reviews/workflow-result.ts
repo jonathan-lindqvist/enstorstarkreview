@@ -1,10 +1,10 @@
 import type { ObjectId } from 'mongodb';
-import type { BarReviewFormData } from '$lib/types/bar-review';
+import type { BarReviewFormData } from '#lib/types/bar-review.js';
 import type {
 	ReviewFormProblem,
 	ReviewFailureStatus,
 	ReviewProblemCode
-} from '$lib/types/review-form';
+} from '#lib/types/review-form.js';
 
 export type SavedReview = { ok: true; slug: string; reviewId: ObjectId };
 

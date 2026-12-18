@@ -1,4 +1,4 @@
-import type { PushDeviceResult } from '$lib/server/push/devices';
+import type { PushDeviceResult } from '#lib/server/push/devices.js';
 import { problem, validationProblem } from './problem';
 
 /** Maps a push-device workflow result to the API response; success has no body. */

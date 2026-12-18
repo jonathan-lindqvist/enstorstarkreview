@@ -5,11 +5,11 @@
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Plus from '@lucide/svelte/icons/plus';
-	import { BAR_AWARD_CATEGORIES, barAwardPickerHref, isBarAwardKey } from '$lib/bar-awards';
-	import { finishBarAwardSave } from '$lib/client/bar-award-form';
-	import BarAwardCardContent from '$lib/components/BarAwardCardContent.svelte';
-	import BarAwardPicker from '$lib/components/BarAwardPicker.svelte';
-	import type { BarAward } from '$lib/types/bar-awards';
+	import { BAR_AWARD_CATEGORIES, barAwardPickerHref, isBarAwardKey } from '#lib/bar-awards.js';
+	import { finishBarAwardSave } from '#lib/client/bar-award-form.js';
+	import BarAwardCardContent from '#lib/components/BarAwardCardContent.svelte';
+	import BarAwardPicker from '#lib/components/BarAwardPicker.svelte';
+	import type { BarAward } from '#lib/types/bar-awards.js';
 	import type { PageProps } from './$types';
 
 	const cardFocus =

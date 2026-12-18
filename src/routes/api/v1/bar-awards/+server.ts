@@ -1,6 +1,6 @@
-import { apiHandler, cachedJsonResponse } from '$lib/server/api/http';
-import type { ApiSchemas } from '$lib/server/api/openapi';
-import { loadBarAwards } from '$lib/server/bar-awards';
+import { apiHandler, cachedJsonResponse } from '#lib/server/api/http.js';
+import type { ApiSchemas } from '#lib/server/api/openapi.js';
+import { loadBarAwards } from '#lib/server/bar-awards.js';
 
 export const GET = apiHandler(async (event) => {
 	const categories = await loadBarAwards();

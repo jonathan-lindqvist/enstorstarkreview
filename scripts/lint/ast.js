@@ -33,9 +33,9 @@ export function propertyName(node) {
 export function modulePath(specifier, filename) {
 	const source = specifier.split('?')[0];
 	const file = filename.replaceAll('\\', '/');
-	if (source === '$lib' || source.startsWith('$lib/')) {
+	if (/^[$#]lib(?:\/|$)/.test(source)) {
 		return posix.normalize(
-			file.slice(0, file.lastIndexOf('/src/') + 1) + source.replace('$lib', 'src/lib')
+			file.slice(0, file.lastIndexOf('/src/') + 1) + source.replace(/^[$#]lib/, 'src/lib')
 		);
 	}
 	if (source.startsWith('.')) return posix.join(dirname(file), source);

@@ -11,7 +11,7 @@
 		UNKNOWN_BEER_BRAND_CHOICE_LABEL,
 		UNKNOWN_BEER_BRAND_VALUE,
 		beerBrandImage
-	} from '$lib/beer-brands';
+	} from '#lib/beer-brands.js';
 	import BeerBrandTiles from './BeerBrandTiles.svelte';
 
 	interface Props {

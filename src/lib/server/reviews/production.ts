@@ -1,15 +1,15 @@
-import { bars } from '$lib/db/bars';
-import { users } from '$lib/db/users';
-import { logAuditEvent } from '$lib/server/audit';
-import { notifyReviewPublished } from '$lib/server/push/production';
-import { publishDraftReview } from '$lib/server/review-publication';
-import { softDeleteReview } from '$lib/server/review-deletion';
-import { uploadReviewImage, cleanupReviewImageUpload } from '$lib/server/review-images';
+import { bars } from '#lib/db/bars.js';
+import { users } from '#lib/db/users.js';
+import { logAuditEvent } from '#lib/server/audit.js';
+import { notifyReviewPublished } from '#lib/server/push/production.js';
+import { publishDraftReview } from '#lib/server/review-publication.js';
+import { softDeleteReview } from '#lib/server/review-deletion.js';
+import { uploadReviewImage, cleanupReviewImageUpload } from '#lib/server/review-images.js';
 import { reviewSlugReservationFilter } from './persistence';
 import { findActiveReviewById } from './queries';
 import { invalidatePublicReviewCaches } from './public-cache';
-import { preparePublishedReviewMapMarker } from '$lib/server/review-map';
-import { loadPlaceSelection } from '$lib/server/places/selections';
+import { preparePublishedReviewMapMarker } from '#lib/server/review-map.js';
+import { loadPlaceSelection } from '#lib/server/places/selections.js';
 import type { DeleteReviewDependencies } from './delete';
 import type { PublishReviewDependencies } from './publish';
 import type {

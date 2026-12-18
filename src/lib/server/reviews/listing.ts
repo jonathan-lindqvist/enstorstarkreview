@@ -1,7 +1,7 @@
 import type { Filter, Sort } from 'mongodb';
-import type { BarReview } from '$lib/types/bar-review';
-import type { ReviewSort } from '$lib/utils/review-sort';
-export { MAX_REVIEW_SEARCH_LENGTH, sanitizeReviewSearch } from '$lib/utils/review-search';
+import type { BarReview } from '#lib/types/bar-review.js';
+import type { ReviewSort } from '#lib/utils/review-sort.js';
+export { MAX_REVIEW_SEARCH_LENGTH, sanitizeReviewSearch } from '#lib/utils/review-search.js';
 
 const LATEST_REVIEW_SORT = { createdAt: -1, _id: -1 } as const;
 

@@ -1,4 +1,4 @@
-import { loadPublicReviewSitemap } from '$lib/server/review-sitemap';
+import { loadPublicReviewSitemap } from '#lib/server/review-sitemap.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async () => {

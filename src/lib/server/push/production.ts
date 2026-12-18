@@ -1,8 +1,8 @@
 import { env } from '$env/dynamic/private';
-import { pushDevices } from '$lib/db/push-devices';
-import { logAuditEvent } from '$lib/server/audit';
-import { consumeReviewRequestRateLimit } from '$lib/server/review-request-rate-limit';
-import type { BarReview } from '$lib/types/bar-review';
+import { pushDevices } from '#lib/db/push-devices.js';
+import { logAuditEvent } from '#lib/server/audit.js';
+import { consumeReviewRequestRateLimit } from '#lib/server/review-request-rate-limit.js';
+import type { BarReview } from '#lib/types/bar-review.js';
 import { announcePublishedReview, type AnnounceDependencies } from './announce';
 import { createApnsSender, createHttp2ApnsTransport } from './apns';
 import { readPushConfig } from './config';

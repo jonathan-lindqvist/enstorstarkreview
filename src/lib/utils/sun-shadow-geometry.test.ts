@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ClipperLib from 'clipper-lib';
-import type { ShadowBuilding, ShadowJob, ShadowMultiPolygon } from '$lib/types/sun-shadows';
+import type { ShadowBuilding, ShadowJob, ShadowMultiPolygon } from '#lib/types/sun-shadows.js';
 import {
 	calculateSunShadows,
 	createSunShadowCalculator,

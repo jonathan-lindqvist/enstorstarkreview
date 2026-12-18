@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { MAX_SHORT_TEXT } from '$lib/constants';
-	import type { PlaceSuggestion } from '$lib/types/place-suggestion';
-	import { sanitizePlainText } from '$lib/utils/review-text';
+	import { MAX_SHORT_TEXT } from '#lib/constants.js';
+	import type { PlaceSuggestion } from '#lib/types/place-suggestion.js';
+	import { sanitizePlainText } from '#lib/utils/review-text.js';
 
 	interface Props {
 		value: string;

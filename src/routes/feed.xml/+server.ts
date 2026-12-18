@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { loadPublicReviewFeed } from '$lib/server/review-feed';
+import { loadPublicReviewFeed } from '#lib/server/review-feed.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ request, url }) => {

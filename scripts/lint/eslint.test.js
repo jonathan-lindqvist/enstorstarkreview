@@ -7,8 +7,8 @@ const client = 'src/lib/client/lint-fixture.ts';
 const component = 'src/routes/lint-fixture/+page.svelte';
 const route = 'src/routes/api/v1/lint-fixture/+server.ts';
 const server = 'src/lib/server/lint-fixture.ts';
-const apiHttp = "from '$lib/server/api/http'";
-const bars = "import { bars as reviews } from '$lib/db/bars';";
+const apiHttp = "from '#lib/server/api/http.js'";
+const bars = "import { bars as reviews } from '#lib/db/bars.js';";
 
 const diagnostics = async (filePath, code) => {
 	const [result] = await eslint.lintText(code, { filePath });
@@ -29,6 +29,8 @@ test('blocks server dependencies in shared files and Svelte scripts', async () =
 	const cases = [
 		[client, "export type T = import('../server/audit').AuditEvent;"],
 		[client, "export const load = () => import('$lib/db/users');"],
+		[client, "import '#lib/db/users.js';"],
+		[client, "import '$app/env/private';"],
 		[client, 'export const load = () => import(`$lib/server/audit`);'],
 		[client, "export { foo } from '$env/dynamic/private';"],
 		[client, "import 'node:fs';"],
@@ -37,7 +39,7 @@ test('blocks server dependencies in shared files and Svelte scripts', async () =
 		[component, '<script lang="ts">import type { A } from "$lib/server/audit";</script>']
 	];
 	for (const [path, code] of cases) {
-		await rejects(path, code, 'no-server-import-in-shared', /\$lib\/types/, 1);
+		await rejects(path, code, 'no-server-import-in-shared', /#lib\/types/, 1);
 	}
 
 	assert.deepEqual(
@@ -50,7 +52,7 @@ test('blocks server dependencies in shared files and Svelte scripts', async () =
 	assert.deepEqual(await diagnostics(client, 'export type Id = import("mongodb").ObjectId;'), []);
 	assert.deepEqual(await diagnostics(server, "import 'fs'; import '$lib/db/users';"), []);
 	assert.deepEqual(
-		await diagnostics('src/lib/client/lint-fixture.test.ts', "import '$lib/db/bars';"),
+		await diagnostics('src/lib/client/lint-fixture.test.ts', "import '#lib/db/bars.js';"),
 		[]
 	);
 });
@@ -158,8 +160,8 @@ test('restricts the raw review collection at the module boundary', async () => {
 	const cases = [
 		[route, `${bars}\nconst collection = reviews; export const read = () => collection.find({});`],
 		[server, "export { bars } from '../db/bars.js';"],
-		[server, "export const load = () => import('$lib/db/bars');"],
-		[server, "const db = require('$lib/db/bars');"],
+		[server, "export const load = () => import('#lib/db/bars.js');"],
+		[server, "const db = require('#lib/db/bars.js');"],
 		[server, "import db from '$lib/db/db'; export const reviews = db.collection('bars');"]
 	];
 	for (const [file, code] of cases) {
@@ -178,7 +180,7 @@ test('restricts the raw review collection at the module boundary', async () => {
 		assert.deepEqual(await diagnostics(file, bars), []);
 		await rejects(
 			file,
-			"export { bars } from '$lib/db/bars';",
+			"export { bars } from '#lib/db/bars.js';",
 			'review-collection-boundary',
 			/shared review queries/,
 			1

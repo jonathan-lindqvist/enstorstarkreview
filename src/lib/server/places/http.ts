@@ -1,7 +1,7 @@
-import { jsonResponse, readJsonBody } from '$lib/server/api/http';
-import { problem, validationProblem } from '$lib/server/api/problem';
-import { consumeReviewRequestRateLimit } from '$lib/server/review-request-rate-limit';
-import { sanitizePlainText } from '$lib/utils/review-text';
+import { jsonResponse, readJsonBody } from '#lib/server/api/http.js';
+import { problem, validationProblem } from '#lib/server/api/problem.js';
+import { consumeReviewRequestRateLimit } from '#lib/server/review-request-rate-limit.js';
+import { sanitizePlainText } from '#lib/utils/review-text.js';
 import { findPlaceSuggestions } from './production';
 
 const unavailable = () =>

@@ -1,7 +1,7 @@
-import type { LocatedVenue } from '$lib/types/place-suggestion';
-import { MAX_SHORT_TEXT } from '$lib/constants';
-import { isValidCoordinates } from '$lib/utils/review-distance';
-import { sanitizePlainText } from '$lib/utils/review-text';
+import type { LocatedVenue } from '#lib/types/place-suggestion.js';
+import { MAX_SHORT_TEXT } from '#lib/constants.js';
+import { isValidCoordinates } from '#lib/utils/review-distance.js';
+import { sanitizePlainText } from '#lib/utils/review-text.js';
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
 const VENUE_TAGS = new Set([

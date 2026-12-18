@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
 	geocodeRows: vi.fn()
 }));
 
-vi.mock('$lib/db/db', () => ({
+vi.mock('#lib/db/db.js', () => ({
 	default: {
 		collection: vi.fn((name: string) =>
 			name === 'map_geocodes'

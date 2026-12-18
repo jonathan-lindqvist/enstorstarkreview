@@ -1,9 +1,9 @@
-import type { BarAwardPhoto } from '$lib/types/bar-awards';
+import type { BarAwardPhoto } from '#lib/types/bar-awards.js';
 import {
 	clampImageFocus,
 	getReviewImageDimensions,
 	isReviewImageFilename
-} from '$lib/utils/review-image';
+} from '#lib/utils/review-image.js';
 
 export const BAR_AWARD_PHOTO_PROJECTION = {
 	image: 1,

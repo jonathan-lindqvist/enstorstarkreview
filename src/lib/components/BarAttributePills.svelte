@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { getBarAttributeLabels } from '$lib/bar-attributes';
-	import type { BarAttributeKey } from '$lib/types/bar-attributes';
+	import { getBarAttributeLabels } from '#lib/bar-attributes.js';
+	import type { BarAttributeKey } from '#lib/types/bar-attributes.js';
 
 	interface Props {
 		attributes?: BarAttributeKey[];

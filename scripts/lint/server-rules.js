@@ -17,9 +17,9 @@ const methods = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIO
 const requireApiHandler = rule(
 	{
 		method:
-			'Export const {{name}} = apiHandler(...) using $lib/server/api/http so unexpected errors become API problem responses.',
+			'Export const {{name}} = apiHandler(...) using #lib/server/api/http.js so unexpected errors become API problem responses.',
 		wildcard:
-			'Export each HTTP method explicitly with apiHandler from $lib/server/api/http instead of using a wildcard export.'
+			'Export each HTTP method explicitly with apiHandler from #lib/server/api/http.js instead of using a wildcard export.'
 	},
 	'Use the shared error handling wrapper for native API endpoints',
 	(context) => {
@@ -107,7 +107,7 @@ function isRequest(context, expression) {
 }
 
 const useApiJsonBody = rule(
-	'Read API request bodies with readJsonBody(request, schema) from $lib/server/api/http to apply the OpenAPI byte limit and validation.',
+	'Read API request bodies with readJsonBody(request, schema) from #lib/server/api/http.js to apply the OpenAPI byte limit and validation.',
 	'Apply the shared native API body budget and schema validation',
 	(context) => {
 		const report = (node) => context.report({ node, messageId: 'useOwner' });
@@ -131,7 +131,7 @@ const useApiJsonBody = rule(
 );
 
 const reviewCollectionBoundary = rule(
-	'Use the shared review queries in $lib/server/reviews/queries or the write workflows in $lib/server/reviews. The raw review collection belongs to the query and write adapters.',
+	'Use the shared review queries in #lib/server/reviews/queries.js or the write workflows in #lib/server/reviews. The raw review collection belongs to the query and write adapters.',
 	'Keep raw review collection access in its query and write adapters',
 	(context) => {
 		const filename = context.filename.replaceAll('\\', '/');

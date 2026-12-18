@@ -7,10 +7,10 @@ const deps = vi.hoisted(() => ({
 	audit: vi.fn(),
 	now: () => new Date('2026-11-09T12:00:00Z')
 }));
-vi.mock('$lib/server/push/production', () => ({ pushDeviceDependencies: deps }));
-vi.mock('$lib/server/request', () => ({ getRequestIp: () => '203.0.113.30' }));
+vi.mock('#lib/server/push/production.js', () => ({ pushDeviceDependencies: deps }));
+vi.mock('#lib/server/request.js', () => ({ getRequestIp: () => '203.0.113.30' }));
 
-import { getSchemaValidator } from '$lib/server/api/openapi';
+import { getSchemaValidator } from '#lib/server/api/openapi.js';
 import { PUT } from './+server';
 import { POST } from './removal/+server';
 

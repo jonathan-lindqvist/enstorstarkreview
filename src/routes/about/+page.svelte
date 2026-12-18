@@ -1,7 +1,7 @@
 <script lang="ts">
-	import SettingsButton from '$lib/components/SettingsButton.svelte';
+	import SettingsButton from '#lib/components/SettingsButton.svelte';
 	import { enhance } from '$app/forms';
-	import RatingGlass from '$lib/components/RatingGlass.svelte';
+	import RatingGlass from '#lib/components/RatingGlass.svelte';
 	import { resolve } from '$app/paths';
 	import type { SubmitFunction } from '@sveltejs/kit';
 	import type { ActionData } from './$types';

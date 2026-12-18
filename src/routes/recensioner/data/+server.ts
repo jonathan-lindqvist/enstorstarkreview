@@ -4,7 +4,7 @@ import {
 	loadHomeReviewPage,
 	parseHomeReviewIds,
 	parseHomeReviewQuery
-} from '$lib/server/reviews/home';
+} from '#lib/server/reviews/home.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url, locals }) => {

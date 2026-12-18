@@ -1,6 +1,6 @@
 import { generateKeyPairSync, verify } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import type { PushDevice } from '$lib/types/push-device';
+import type { PushDevice } from '#lib/types/push-device.js';
 import { createFcmSender, parseFcmServiceAccount } from './fcm';
 
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });

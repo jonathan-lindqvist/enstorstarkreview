@@ -19,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 	isCurrentPublicAddress: vi.fn(),
 	onGeocodeResolved: vi.fn()
 }));
-vi.mock('$lib/db/bars', () => ({ bars: { find: mocks.barsFind } }));
+vi.mock('#lib/db/bars.js', () => ({ bars: { find: mocks.barsFind } }));
 
 const publicReview = {
 	title: 'Kartbaren',

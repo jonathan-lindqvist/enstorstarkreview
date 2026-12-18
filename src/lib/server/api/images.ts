@@ -1,7 +1,7 @@
 import {
 	readReviewImage,
 	type ReviewImageReadDependencies
-} from '$lib/server/review-image-response';
+} from '#lib/server/review-image-response.js';
 import { internalErrorProblem, notFoundProblem, problem } from './problem';
 
 const invalidPreviewProblem = () => problem(400, 'bad_request', 'Ogiltig bildförhandsvisning.');

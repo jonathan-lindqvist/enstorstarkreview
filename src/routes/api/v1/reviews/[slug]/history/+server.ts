@@ -1,8 +1,8 @@
-import { apiHandler, cachedJsonResponse } from '$lib/server/api/http';
-import { notFoundProblem } from '$lib/server/api/problem';
-import { toApiReviewHistory } from '$lib/server/api/reviews';
-import { findVisibleReviewBySlug } from '$lib/server/reviews/queries';
-import { parseRouteSlug } from '$lib/server/reviews/route-slug';
+import { apiHandler, cachedJsonResponse } from '#lib/server/api/http.js';
+import { notFoundProblem } from '#lib/server/api/problem.js';
+import { toApiReviewHistory } from '#lib/server/api/reviews.js';
+import { findVisibleReviewBySlug } from '#lib/server/reviews/queries.js';
+import { parseRouteSlug } from '#lib/server/reviews/route-slug.js';
 
 export const GET = apiHandler(async (event) => {
 	const slug = parseRouteSlug(event.params.slug ?? '');

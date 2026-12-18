@@ -1,4 +1,4 @@
-import type { BarReview } from '$lib/types/bar-review';
+import type { BarReview } from '#lib/types/bar-review.js';
 
 /** What a phone shows for a newly published review; only public review data. */
 export interface ReviewNotification {

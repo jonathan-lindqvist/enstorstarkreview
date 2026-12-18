@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PublicReviewStatistics } from '$lib/types/review-statistics';
+import type { PublicReviewStatistics } from '#lib/types/review-statistics.js';
 import { toApiStatistics } from './statistics';
 
 const statistics: PublicReviewStatistics = {

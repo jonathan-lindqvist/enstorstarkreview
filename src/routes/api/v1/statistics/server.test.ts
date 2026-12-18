@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const { getStatistics } = vi.hoisted(() => ({ getStatistics: vi.fn() }));
 
-vi.mock('$lib/server/review-statistics', () => ({
+vi.mock('#lib/server/review-statistics.js', () => ({
 	getPublicReviewStatistics: getStatistics
 }));
 

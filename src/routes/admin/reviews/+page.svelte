@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { formatAuthors } from '$lib/utils/authors';
+	import { formatAuthors } from '#lib/utils/authors.js';
 
 	import type { PageData } from './$types';
 

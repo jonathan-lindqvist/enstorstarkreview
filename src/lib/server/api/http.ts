@@ -1,5 +1,5 @@
 import { createHash } from 'crypto';
-import { readBoundedRequestBody } from '$lib/server/bounded-request-body';
+import { readBoundedRequestBody } from '#lib/server/bounded-request-body.js';
 import type { RequestEvent, RequestHandler } from '@sveltejs/kit';
 import {
 	getRequestBodyLimit,

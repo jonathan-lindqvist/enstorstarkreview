@@ -1,5 +1,5 @@
-import { loadBarAwardLabels } from '$lib/server/bar-awards';
-import { loadHomeReviewPage, parseHomeReviewQuery } from '$lib/server/reviews/home';
+import { loadBarAwardLabels } from '#lib/server/bar-awards.js';
+import { loadHomeReviewPage, parseHomeReviewQuery } from '#lib/server/reviews/home.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, locals, setHeaders }) => {

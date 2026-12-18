@@ -86,5 +86,8 @@
 			"@napi-rs/wasm-runtime": "1.1.6"
 		}
 	},
-	"type": "module"
+	"type": "module",
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	}
 }

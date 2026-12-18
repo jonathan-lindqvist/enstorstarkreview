@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { getSeoMetadata, SITE_NAME, type SeoPageData } from '$lib/seo';
+	import { getSeoMetadata, SITE_NAME, type SeoPageData } from '#lib/seo.js';
 	import JsonLd from './JsonLd.svelte';
 	const seo = $derived(getSeoMetadata(page.url, page.data as SeoPageData, page.status));
 </script>

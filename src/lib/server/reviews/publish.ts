@@ -1,6 +1,6 @@
-import type { AuditEventInput } from '$lib/server/audit';
-import type { PublishDraftReviewResult } from '$lib/server/review-publication';
-import type { BarReview } from '$lib/types/bar-review';
+import type { AuditEventInput } from '#lib/server/audit.js';
+import type { PublishDraftReviewResult } from '#lib/server/review-publication.js';
+import type { BarReview } from '#lib/types/bar-review.js';
 import type { SavedReview } from './workflow-result';
 
 export interface PublishReviewDependencies {

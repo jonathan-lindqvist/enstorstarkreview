@@ -6,14 +6,14 @@ import type {
 	ValueStatisticBar,
 	PublicReviewStatistics,
 	ReviewStatisticBar
-} from '$lib/types/review-statistics';
+} from '#lib/types/review-statistics.js';
 import type { Document } from 'mongodb';
-import type { StatisticsRegion } from '$lib/statistics-regions';
-import { MAX_BEER_PRICE_KR } from '$lib/utils/price';
-import { MAX_BEER_VOLUME_CL, MIN_BEER_VOLUME_CL, beerKrPerCl } from '$lib/utils/beer-value';
+import type { StatisticsRegion } from '#lib/statistics-regions.js';
+import { MAX_BEER_PRICE_KR } from '#lib/utils/price.js';
+import { MAX_BEER_VOLUME_CL, MIN_BEER_VOLUME_CL, beerKrPerCl } from '#lib/utils/beer-value.js';
 import { aggregatePublicReviews } from './reviews/queries';
-import { toPriceComparisonPoint } from '$lib/utils/price-comparison';
-import type { PriceComparisonPoint } from '$lib/types/price-comparison';
+import { toPriceComparisonPoint } from '#lib/utils/price-comparison.js';
+import type { PriceComparisonPoint } from '#lib/types/price-comparison.js';
 import { createRegionalStatisticsFilter } from './statistics-region-filter';
 
 export const REVIEW_STATISTICS_CACHE_TTL_MS = 24 * 60 * 60 * 1000;

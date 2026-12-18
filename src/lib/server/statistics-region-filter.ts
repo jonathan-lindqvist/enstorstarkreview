@@ -1,7 +1,7 @@
 import type { Filter, ObjectId } from 'mongodb';
-import { mapGeocodes } from '$lib/db/map-geocodes';
-import type { StatisticsRegion } from '$lib/statistics-regions';
-import type { BarReview } from '$lib/types/bar-review';
+import { mapGeocodes } from '#lib/db/map-geocodes.js';
+import type { StatisticsRegion } from '#lib/statistics-regions.js';
+import type { BarReview } from '#lib/types/bar-review.js';
 import { createAsyncCache } from './async-cache';
 import { createResolvedCoordinatesLoader, loadCoordinatesForReviews } from './map/coordinates';
 import { listPublicReviews } from './reviews/queries';

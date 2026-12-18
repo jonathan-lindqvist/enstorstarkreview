@@ -4,9 +4,12 @@ import {
 	ALLOWED_REVIEW_IMAGE_MIME_TYPES,
 	REVIEW_IMAGE_TOO_LARGE_MESSAGE,
 	REVIEW_IMAGE_ALLOWED_TYPES_LABEL
-} from '$lib/constants';
-import type { ReviewImageDimensions, ReviewImagePreview } from '$lib/types/review-image';
-import { REVIEW_IMAGE_PRESETS, RESPONSIVE_REVIEW_IMAGE_PREVIEWS } from '$lib/review-image-previews';
+} from '#lib/constants.js';
+import type { ReviewImageDimensions, ReviewImagePreview } from '#lib/types/review-image.js';
+import {
+	REVIEW_IMAGE_PRESETS,
+	RESPONSIVE_REVIEW_IMAGE_PREVIEWS
+} from '#lib/review-image-previews.js';
 
 export function getImageExtension(mimeType: string): string | undefined {
 	const type = ALLOWED_REVIEW_IMAGE_MIME_TYPES.find((type) => type === mimeType);

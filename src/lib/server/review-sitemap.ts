@@ -1,7 +1,7 @@
-import { HOME_REVIEW_PAGE_SIZE } from '$lib/home-reviews';
-import { siteUrl } from '$lib/seo';
+import { HOME_REVIEW_PAGE_SIZE } from '#lib/home-reviews.js';
+import { siteUrl } from '#lib/seo.js';
 import { listPublicReviews } from './reviews/queries';
-import { stripControlCharacters } from '$lib/utils/review-text';
+import { stripControlCharacters } from '#lib/utils/review-text.js';
 
 const escapeXml = (text: string): string =>
 	stripControlCharacters(text)

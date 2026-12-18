@@ -3,23 +3,23 @@
 	import { resolve } from '$app/paths';
 	import Beer from '@lucide/svelte/icons/beer';
 	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
-	import ReviewDescription from '$lib/components/ReviewDescription.svelte';
-	import BarAttributePills from '$lib/components/BarAttributePills.svelte';
-	import RatingGlass from '$lib/components/RatingGlass.svelte';
+	import ReviewDescription from '#lib/components/ReviewDescription.svelte';
+	import BarAttributePills from '#lib/components/BarAttributePills.svelte';
+	import RatingGlass from '#lib/components/RatingGlass.svelte';
 	import History from '@lucide/svelte/icons/history';
 	import MapPin from '@lucide/svelte/icons/map-pin';
 	import SquarePen from '@lucide/svelte/icons/square-pen';
-	import { REVIEW_RATING_METRICS } from '$lib/review-metadata';
-	import { formatAuthors } from '$lib/utils/authors';
-	import { getBeerPriceDisplay } from '$lib/utils/price';
-	import { beerKrPerCl, formatKrPerCl, isValidBeerVolumeCl } from '$lib/utils/beer-value';
+	import { REVIEW_RATING_METRICS } from '#lib/review-metadata.js';
+	import { formatAuthors } from '#lib/utils/authors.js';
+	import { getBeerPriceDisplay } from '#lib/utils/price.js';
+	import { beerKrPerCl, formatKrPerCl, isValidBeerVolumeCl } from '#lib/utils/beer-value.js';
 	import { onMount, untrack } from 'svelte';
-	import { watchUserLocation } from '$lib/client/user-location';
-	import type { UserLocationState } from '$lib/types/review-location';
-	import { distanceKm } from '$lib/utils/review-distance';
-	import ReviewDistance from '$lib/components/ReviewDistance.svelte';
-	import ReviewImage from '$lib/components/ReviewImage.svelte';
-	import { isReviewImageFilename } from '$lib/utils/review-image';
+	import { watchUserLocation } from '#lib/client/user-location.js';
+	import type { UserLocationState } from '#lib/types/review-location.js';
+	import { distanceKm } from '#lib/utils/review-distance.js';
+	import ReviewDistance from '#lib/components/ReviewDistance.svelte';
+	import ReviewImage from '#lib/components/ReviewImage.svelte';
+	import { isReviewImageFilename } from '#lib/utils/review-image.js';
 
 	const DETAIL_IMAGE_SIZES =
 		'(min-width: 1344px) 486px, (min-width: 1024px) calc(38vw - 24px), (min-width: 768px) calc(38vw - 18px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)';

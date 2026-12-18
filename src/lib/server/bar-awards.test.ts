@@ -1,6 +1,6 @@
 import { MongoServerError, ObjectId } from 'mongodb';
 import { beforeEach, expect, it, vi } from 'vitest';
-import { BAR_AWARD_CATEGORIES } from '$lib/bar-awards';
+import { BAR_AWARD_CATEGORIES } from '#lib/bar-awards.js';
 import { PUBLIC_REVIEW_FILTER } from './review-publication';
 import { loadBarAwardLabels, loadBarAwards, updateBarAward } from './bar-awards';
 
@@ -11,7 +11,7 @@ const mocks = vi.hoisted(() => ({
 	update: vi.fn(),
 	audit: vi.fn()
 }));
-vi.mock('$lib/db/db', () => ({
+vi.mock('#lib/db/db.js', () => ({
 	default: {
 		collection: () => ({
 			find: mocks.findAssignments,
@@ -20,7 +20,7 @@ vi.mock('$lib/db/db', () => ({
 		})
 	}
 }));
-vi.mock('$lib/db/bars', () => ({ bars: { find: mocks.findReviews } }));
+vi.mock('#lib/db/bars.js', () => ({ bars: { find: mocks.findReviews } }));
 vi.mock('./audit', () => ({ logAuditEvent: mocks.audit }));
 
 const review = { _id: new ObjectId(), title: 'Barens nya namn', slug: 'barens-nya-adress' };

@@ -1,5 +1,5 @@
 import { error, json, type RequestHandler } from '@sveltejs/kit';
-import { getPublicReviewMapData, resolveOnePublicReviewMapMarker } from '$lib/server/review-map';
+import { getPublicReviewMapData, resolveOnePublicReviewMapMarker } from '#lib/server/review-map.js';
 
 export const POST: RequestHandler = async ({ request, url, locals }) => {
 	if (!locals.user) throw error(401, 'Du behöver vara inloggad för att uppdatera kartan.');

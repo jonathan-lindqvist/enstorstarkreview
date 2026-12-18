@@ -1,5 +1,5 @@
 import { env } from '$env/dynamic/private';
-import type { ReviewRequestSubmission } from '$lib/types/review-request';
+import type { ReviewRequestSubmission } from '#lib/types/review-request.js';
 
 export const REVIEW_REQUEST_DISCORD_TIMEOUT_MS = 5_000;
 

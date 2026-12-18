@@ -5,7 +5,7 @@ const storage = vi.hoisted(() => ({
 	users: { collectionName: 'users' }
 }));
 vi.mock('$app/environment', () => ({ dev: false }));
-vi.mock('$lib/db/db', () => ({
+vi.mock('#lib/db/db.js', () => ({
 	default: { collection: (name: keyof typeof storage) => storage[name] }
 }));
 vi.mock('./audit', () => ({ logAuditEvent: vi.fn() }));

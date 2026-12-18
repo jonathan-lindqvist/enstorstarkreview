@@ -1,11 +1,11 @@
 import { mkdirSync, unlinkSync, writeFileSync } from 'fs';
 import { isAbsolute, join, resolve } from 'path';
 import { ObjectId } from 'mongodb';
-import { MAX_REVIEW_IMAGE_PIXELS } from '$lib/constants';
-import { getImageExtension, validateImageFile } from '$lib/utils/review-image';
-import type { ReviewFormProblem } from '$lib/types/review-form';
-import type { ReviewImageDimensions } from '$lib/types/review-image';
-export { isReviewImageFilename } from '$lib/utils/review-image';
+import { MAX_REVIEW_IMAGE_PIXELS } from '#lib/constants.js';
+import { getImageExtension, validateImageFile } from '#lib/utils/review-image.js';
+import type { ReviewFormProblem } from '#lib/types/review-form.js';
+import type { ReviewImageDimensions } from '#lib/types/review-image.js';
+export { isReviewImageFilename } from '#lib/utils/review-image.js';
 
 const PRODUCTION_REVIEW_IMAGE_DIRECTORY = '/app/uploads/images';
 const DEVELOPMENT_REVIEW_IMAGE_DIRECTORY = join(process.cwd(), 'uploads', 'images');

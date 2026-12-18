@@ -1,4 +1,4 @@
-import type { BarReview, ReviewFieldChange } from '$lib/types/bar-review';
+import type { BarReview, ReviewFieldChange } from '#lib/types/bar-review.js';
 import { listPublicReviews } from './reviews/queries';
 
 export type ReviewFeedDocument = Pick<

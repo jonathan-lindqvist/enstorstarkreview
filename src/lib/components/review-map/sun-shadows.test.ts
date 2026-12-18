@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Map } from 'maplibre-gl';
-import type { ShadowJob, ShadowResult, ShadowWorkerMessage } from '$lib/types/sun-shadows';
+import type { ShadowJob, ShadowResult, ShadowWorkerMessage } from '#lib/types/sun-shadows.js';
 import { createSunShadowController, type ShadowWorkerPort } from './sun-shadows';
 
 vi.mock('./sun-shadows.worker?worker', () => ({ default: vi.fn() }));

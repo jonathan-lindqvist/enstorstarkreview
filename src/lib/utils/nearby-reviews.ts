@@ -1,5 +1,5 @@
-import type { NearbyReview, NearbyReviewSummary } from '$lib/types/nearby-reviews';
-import type { Coordinates } from '$lib/types/review-location';
+import type { NearbyReview, NearbyReviewSummary } from '#lib/types/nearby-reviews.js';
+import type { Coordinates } from '#lib/types/review-location.js';
 import { distanceKm, isValidCoordinates } from './review-distance';
 import { normalizeMapAddress } from './map-address';
 

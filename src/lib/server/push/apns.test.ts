@@ -2,7 +2,7 @@ import { createServer, type Http2Server } from 'node:http2';
 import { generateKeyPairSync, verify } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { PushDevice } from '$lib/types/push-device';
+import type { PushDevice } from '#lib/types/push-device.js';
 import {
 	createApnsSender,
 	createHttp2ApnsTransport,

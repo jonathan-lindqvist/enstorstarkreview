@@ -1,8 +1,8 @@
 import { hash, verify } from 'argon2';
-import { users } from '$lib/db/users';
-import { createSession, invalidateSession, type Session } from '$lib/server/auth';
-import { logAuditEvent } from '$lib/server/audit';
-import { clearLoginRateLimit, consumeLoginRateLimit } from '$lib/server/rate-limit';
+import { users } from '#lib/db/users.js';
+import { createSession, invalidateSession, type Session } from '#lib/server/auth.js';
+import { logAuditEvent } from '#lib/server/audit.js';
+import { clearLoginRateLimit, consumeLoginRateLimit } from '#lib/server/rate-limit.js';
 import { verifyLoginCredentials } from './credentials';
 import type { LoginDependencies } from './login';
 

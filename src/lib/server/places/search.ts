@@ -1,10 +1,10 @@
-import { MAX_SHORT_TEXT } from '$lib/constants';
-import type { BarReview } from '$lib/types/bar-review';
-import type { LocatedVenue, PlaceSuggestion } from '$lib/types/place-suggestion';
-import { normalizeMapAddress } from '$lib/utils/map-address';
-import { sanitizePlainText } from '$lib/utils/review-text';
-import type { ReviewRequestRateLimitResult } from '$lib/server/review-request-rate-limit';
-import { positionMatchesAddress } from '$lib/server/reviews/map-position';
+import { MAX_SHORT_TEXT } from '#lib/constants.js';
+import type { BarReview } from '#lib/types/bar-review.js';
+import type { LocatedVenue, PlaceSuggestion } from '#lib/types/place-suggestion.js';
+import { normalizeMapAddress } from '#lib/utils/map-address.js';
+import { sanitizePlainText } from '#lib/utils/review-text.js';
+import type { ReviewRequestRateLimitResult } from '#lib/server/review-request-rate-limit.js';
+import { positionMatchesAddress } from '#lib/server/reviews/map-position.js';
 
 interface SearchDependencies {
 	loadPublished(query: string): Promise<Pick<BarReview, 'title' | 'location' | 'mapPosition'>[]>;
