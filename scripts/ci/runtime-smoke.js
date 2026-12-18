@@ -20,6 +20,8 @@ for (const name of ['eslint', 'playwright', 'typescript', 'vite', 'vitest', 'ope
 	assert.throws(() => require.resolve(name), { code: 'MODULE_NOT_FOUND' });
 }
 assert.equal(process.versions.node.split('.')[0], '26');
+const [, nodeMinor, nodePatch] = process.versions.node.split('.').map(Number);
+assert.ok(nodeMinor > 15 || (nodeMinor === 15 && nodePatch >= 1));
 
 const pixel = Buffer.from([25, 50, 75]);
 const encoded = await sharp(pixel, { raw: { width: 1, height: 1, channels: 3 } })

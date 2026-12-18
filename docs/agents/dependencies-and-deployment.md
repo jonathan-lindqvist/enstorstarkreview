@@ -34,6 +34,8 @@ Only temporary admission failures may be retried automatically; backup, build, a
 
 Development and CI use pinned Node 26 on Debian.
 Production installs Linux musl dependencies on the same Alpine base as the runtime.
+All three Dockerfiles pin Node 26.15.1 or later to include the JSON parser fix for CVE-2026-143945.
+The production image smoke check verifies the running Node version before exercising the app.
 The final filesystem retains Alpine package metadata for scanning and sh, tar and gzip for deployment backups.
 Preserve the immutable digests on upgrades and check both native modules.
 The artwork verifier keeps its separate reproducibility pin.
