@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isForbiddenWebOrigin } from './request-origin';
+import { requestPolicy } from './request-policy';
 
 const origin = 'https://enstorstarkreview.example';
 const forbidden = (method: string, path: string, headers: HeadersInit = {}) => {
 	const url = new URL(path, origin);
-	return isForbiddenWebOrigin(new Request(url, { method, headers }), url);
+	return requestPolicy(new Request(url, { method, headers }), url) === 'forbidden';
 };
 
 describe('web request origin policy', () => {
@@ -45,5 +45,22 @@ describe('web request origin policy', () => {
 	it('does not exempt paths that only resemble the API prefix', () => {
 		expect(forbidden('POST', '/api')).toBe(true);
 		expect(forbidden('POST', '/api-other')).toBe(true);
+	});
+});
+
+describe('request policy', () => {
+	it.each([
+		['/api/', 'api'],
+		['/api/unknown', 'api'],
+		['/api/v1/sessions/current', 'api'],
+		['/api', 'web'],
+		['/api-other', 'web'],
+		['/login', 'web'],
+		['/unknown', 'web']
+	])('pairs the origin requirement with the credential channel for %s', (path, channel) => {
+		const url = new URL(path, origin);
+		const write = (headers: HeadersInit) => new Request(url, { method: 'POST', headers });
+		expect(requestPolicy(write({ origin }), url)).toBe(channel);
+		expect(requestPolicy(write({}), url)).toBe(channel === 'api' ? 'api' : 'forbidden');
 	});
 });
