@@ -202,6 +202,45 @@ test('mobile checks cover app, contract and workflow paths and default to runnin
 	}
 });
 
+test('main requires the Actions CI result and allows merging without review approval', () => {
+	const readPolicy = (name) => {
+		try {
+			return readFileSync(new URL('../../.github/' + name, import.meta.url), 'utf8');
+		} catch (error) {
+			if (error.code === 'ENOENT') return '';
+			throw error;
+		}
+	};
+	const policy = JSON.parse(readPolicy('main.ruleset.json') || '{}');
+	assert.equal(policy.enforcement, 'active');
+	assert.deepEqual(policy.conditions.ref_name, { include: ['refs/heads/main'], exclude: [] });
+	assert.deepEqual(policy.bypass_actors, []);
+	const rule = (type) => policy.rules.find((item) => item.type === type).parameters;
+	assert.deepEqual(rule('required_status_checks').required_status_checks, [
+		{ context: workflow.jobs.passed.name, integration_id: 15368 }
+	]);
+	assert.equal(rule('pull_request').required_approving_review_count, 0);
+	assert.equal(rule('pull_request').require_last_push_approval, false);
+	assert.equal(rule('pull_request').require_code_owner_review, false);
+	assert.equal(rule('pull_request').dismiss_stale_reviews_on_push, true);
+});
+
+test('all four maintainers share ownership of CI and build files', () => {
+	const owners = readFileSync(new URL('../../.github/CODEOWNERS', import.meta.url), 'utf8');
+	const maintainers = ['@jonathan-lindqvist', '@eliaskc', '@Victor-Ek', '@theowiik'];
+	for (const path of [
+		'/.github/',
+		'/scripts/ci/',
+		'/Dockerfile',
+		'/Dockerfile.ci',
+		'/docker-compose.ci*.yml',
+		'/Makefile'
+	]) {
+		const entries = owners.split('\n').filter((line) => line.startsWith(path + ' '));
+		assert.deepEqual(entries, [[path, ...maintainers].join(' ')]);
+	}
+});
+
 test('the production image is built and scanned after the fast lockfile gate', () => {
 	const { image } = workflow.jobs;
 	assert.equal(image?.needs, 'security');
