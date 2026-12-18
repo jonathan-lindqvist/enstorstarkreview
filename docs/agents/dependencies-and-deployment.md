@@ -40,7 +40,11 @@ The artwork verifier keeps its separate reproducibility pin.
 
 ```bash
 docker build --build-arg MONGO_URI=mongodb://localhost:27017/enstorstark -t review-runtime .
-docker run --rm -i --network none review-runtime node --input-type=module < scripts/ci/runtime-smoke.js
+(
+mongo=$(docker run --rm -d --network none mongo:7)
+trap 'docker rm -f "$mongo" >/dev/null' EXIT
+docker run --rm -i --network container:"$mongo" review-runtime node --input-type=module < scripts/ci/runtime-smoke.js
+)
 ```
 
 ## Deployment notes
