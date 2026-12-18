@@ -4,9 +4,10 @@ import { isApiPath } from '#lib/server/api/auth.js';
 import { applyResponseCachePolicy } from '#lib/server/cache-policy.js';
 import { parseTheme, THEME_COOKIE } from '#lib/theme.js';
 import { ANALYTICS_COOKIE, parseAnalyticsConsent } from '#lib/preferences.js';
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import { isForbiddenWebOrigin } from '#lib/server/request-origin.js';
-import type { Handle, RequestEvent, ResolveOptions } from '@sveltejs/kit';
+import type { RequestEvent } from '@sveltejs/kit';
+import type { Handle, ResolveOptions } from '@sveltejs/kit/hooks';
 
 start_mongo()
 	.then(() => {

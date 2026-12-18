@@ -7,7 +7,7 @@
 	import type { BarAttributeKey } from '#lib/types/bar-attributes.js';
 	import type { PageProps } from './$types';
 	import type { Snapshot } from '@sveltejs/kit';
-	import { replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { onMount, tick, untrack } from 'svelte';
@@ -85,7 +85,12 @@
 
 	function changeQuery(delay = 0) {
 		const query: HomeReviewQuery = { search, sort, attributes, page: 1 };
-		replaceState(resolve(homeReviewHref(query)), page.state);
+		void goto(resolve(homeReviewHref(query).slice(1)), {
+			shallow: true,
+			replace: true,
+			state: page.state,
+			reset: false
+		});
 		controller.setQuery(query, delay);
 	}
 	function handleSearch(value: string) {
@@ -118,7 +123,7 @@
 			scroll: { x: window.scrollX, y: window.scrollY }
 		}),
 		restore: (saved) => {
-			const params = normalizeHomeReviewQuery(page.url.searchParams);
+			const params = normalizeHomeReviewQuery(new URLSearchParams(page.url.search));
 			params.page = Number(page.url.searchParams.get('page')) || 1;
 			if (
 				saved.username !== (data.user?.username ?? null) ||
@@ -154,7 +159,7 @@
 			<p class="mt-2 max-w-3xl text-base leading-relaxed text-slate-600">
 				Vi beställer en stor stark och skriver vad vi tycker.
 				<a
-					href={resolve('/about#sa-recenserar-vi')}
+					href={resolve('about#sa-recenserar-vi')}
 					class="rounded-sm font-semibold whitespace-nowrap underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
 					>Så recenserar vi</a
 				>.
@@ -252,16 +257,17 @@
 			<nav
 				aria-label="Recensionssidor"
 				class="mt-6 flex justify-center gap-4"
-				data-sveltekit-preload-data="off"
+				data-sveltekit-preload-data="false"
 			>
 				{#if data.page > 1}<a
 						class="btn btn-secondary"
-						href={resolve(homeReviewHref({ ...data, page: data.page - 1 }))}
+						href={resolve(homeReviewHref({ ...data, page: data.page - 1 }).slice(1))}
 						>Föregående recensioner</a
 					>{/if}
 				{#if data.nextPage}<a
 						class="btn btn-secondary"
-						href={resolve(homeReviewHref({ ...data, page: data.nextPage }))}>Fler recensioner</a
+						href={resolve(homeReviewHref({ ...data, page: data.nextPage }).slice(1))}
+						>Fler recensioner</a
 					>{/if}
 			</nav>
 		{/if}

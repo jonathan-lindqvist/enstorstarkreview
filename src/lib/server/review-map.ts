@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { NOMINATIM_SEARCH_URL } from '$app/env/private';
 import { mapGeocodes } from '#lib/db/map-geocodes.js';
 import { findPublicReviewAddressById, listPublicReviews } from './reviews/queries';
 import { normalizeMapAddress } from '#lib/utils/map-address.js';
@@ -12,7 +12,7 @@ import { invalidateRegionalReviewStatisticsCache } from './review-statistics';
 const service = createReviewMapService({
 	markers: createMarkerLoader(listPublicReviews, mapGeocodes),
 	geocodes: createGeocodeStore(mapGeocodes),
-	findCoordinates: createNominatimClient({ searchUrl: env.NOMINATIM_SEARCH_URL }).findCoordinates,
+	findCoordinates: createNominatimClient({ searchUrl: NOMINATIM_SEARCH_URL }).findCoordinates,
 	isCurrentPublicAddress: async (reviewId, addressKey) => {
 		const address = await findPublicReviewAddressById(reviewId);
 		return typeof address === 'string' && normalizeMapAddress(address) === addressKey;

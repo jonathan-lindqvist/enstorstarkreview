@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
+	import { enhance, type SubmitFunction } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import type { SubmitFunction } from '@sveltejs/kit';
+
 	import ArrowRight from '@lucide/svelte/icons/arrow-right';
 	import Plus from '@lucide/svelte/icons/plus';
 	import { BAR_AWARD_CATEGORIES, barAwardPickerHref, isBarAwardKey } from '#lib/bar-awards.js';
@@ -20,8 +20,8 @@
 	const openCategories = $derived(data.categories.filter(({ winner }) => winner === null));
 	const failedCategory = $derived(form && 'category' in form ? form.category : undefined);
 
-	afterNavigate(({ from, type }) => {
-		if (type === 'enter') return;
+	afterNavigate(({ from, type, shallow }) => {
+		if (shallow || type === 'enter') return;
 		const previousCategory = from?.url.searchParams.get('redigera');
 		const targetId = data.picker
 			? `award-picker-search-${data.picker.category}`
@@ -47,7 +47,7 @@
 				id={`award-picker-trigger-${award.key}`}
 				class="btn btn-secondary"
 				href={resolve(barAwardPickerHref(award.key))}
-				data-sveltekit-preload-data="off">Byt bar</a
+				data-sveltekit-preload-data="false">Byt bar</a
 			>
 		{/if}
 		{#if award.winner}
@@ -139,7 +139,7 @@
 							href={resolve(barAwardPickerHref(award.key))}
 							aria-label={`Välj bar för ${award.label}`}
 							aria-describedby={`${award.key}-description`}
-							data-sveltekit-preload-data="off"
+							data-sveltekit-preload-data="false"
 							class="grid aspect-[4/3] min-h-24 w-full place-items-center rounded-2xl border-2 border-dashed border-slate-500 text-amber-800 transition-colors duration-150 hover:border-amber-700 hover:bg-amber-50/60 active:bg-amber-100/70 hover:no-underline {cardFocus}"
 						>
 							<Plus size={30} strokeWidth={1.75} aria-hidden="true" />

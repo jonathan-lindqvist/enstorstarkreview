@@ -1,9 +1,9 @@
 <script lang="ts">
-	import { enhance } from '$app/forms';
-	import { replaceState } from '$app/navigation';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import type { SubmitFunction } from '@sveltejs/kit';
+
 	import Search from '@lucide/svelte/icons/search';
 	import { onMount, untrack } from 'svelte';
 	import { barAwardPickerHref, type BarAwardKey } from '#lib/bar-awards.js';
@@ -71,7 +71,12 @@
 		if (search === query) return;
 		search = query;
 		firstCursor = null;
-		replaceState(resolve(barAwardPickerHref(category, search)), page.state);
+		void goto(resolve(barAwardPickerHref(category, search)), {
+			shallow: true,
+			replace: true,
+			state: page.state,
+			reset: false
+		});
 		clearTimeout(timer);
 		request?.abort();
 		reviews = [];
@@ -219,7 +224,7 @@
 			<a
 				class="btn btn-secondary mt-3"
 				href={resolve(barAwardPickerHref(category, search, nextCursor))}
-				data-sveltekit-preload-data="off">Visa fler</a
+				data-sveltekit-preload-data="false">Visa fler</a
 			>
 		{/if}
 	{/if}

@@ -1,4 +1,4 @@
-import { error, json } from '@sveltejs/kit';
+import { error } from '@sveltejs/kit';
 import {
 	loadHomeReviewIndex,
 	loadHomeReviewPage,
@@ -14,7 +14,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	if ((view && view !== 'index') || (view && ids)) throw error(400, 'Ogiltig sökning.');
 	const headers = { 'cache-control': 'private, no-store', 'x-robots-tag': 'noindex' };
 	try {
-		return json(
+		return Response.json(
 			view === 'index'
 				? { index: await loadHomeReviewIndex(query, Boolean(locals.user)) }
 				: await loadHomeReviewPage(query, Boolean(locals.user), ids),
@@ -22,7 +22,7 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 		);
 	} catch (cause) {
 		if (cause && typeof cause === 'object' && 'status' in cause) throw cause;
-		return json(
+		return Response.json(
 			{ message: 'Kunde inte hämta recensionerna. Försök igen.' },
 			{ status: 503, headers }
 		);

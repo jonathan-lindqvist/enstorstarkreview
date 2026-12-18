@@ -105,7 +105,7 @@ Without `make`, the command is `docker compose -f docker-compose.dev.yml up --bu
 
 ### On your machine
 
-Needs Node.js `^20.19.0 || >=22.12.0`, plus Docker for the database.
+Needs Node.js `^22.17.0 || >=24.0.0`, plus Docker for the database.
 The app refuses to start without `MONGO_URI`, so create a `.env` file first (it is gitignored):
 
 ```
@@ -315,8 +315,8 @@ docker compose -f docker-compose.dev.yml exec app npm audit --package-lock-only
 ```
 
 Use npm 11.21.0 through `npx` for targeted dependency resolution; npm 10 can install the checked-in lockfile with `npm ci`.
-Refresh Docker's persistent dependency volume afterward with native install scripts enabled, preserving MongoDB data.
-See [dependency security and design decisions](docs/dependency-security.md) for the reviewed versions, scoped overrides, Node compatibility decisions, update commands, regression evidence, and audit results.
+Refresh Docker's persistent dependency volumes afterward with native install scripts enabled, preserving MongoDB data.
+See [dependency security and design decisions](docs/dependency-security.md) for the reviewed versions, Node compatibility decisions, update commands, regression evidence, and audit results.
 
 Security regressions include malicious external map attribution, cookie attribute injection, session renewal/revocation, and SVG/HEIC uploads with misleading MIME types.
 The managed Playwright preview explicitly uses production mode to check production session cookies.

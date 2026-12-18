@@ -1,6 +1,6 @@
 import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
-import type { ActionResult } from '@sveltejs/kit';
+import type { ActionResult } from '$app/forms';
 import { barAwardPickerHref, isBarAwardKey } from '#lib/bar-awards.js';
 
 export async function finishBarAwardSave(
@@ -23,7 +23,7 @@ export async function finishBarAwardSave(
 					current.searchParams.get('cursor')
 				)
 			: (`/utmarkelser#${action.hash.slice(1)}` as const);
-		await goto(resolve(retryPath), { replaceState: true, invalidateAll: true });
+		await goto(resolve(retryPath), { replace: true, refreshAll: true });
 	}
 	await update();
 }

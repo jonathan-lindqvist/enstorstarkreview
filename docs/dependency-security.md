@@ -1,6 +1,23 @@
 # Dependency security
 
-## MongoDB and session migration
+## SvelteKit 3 migration, 2026-12-17
+
+Kit 3.5.3 and adapter-node 6.0.7 replace Kit 2.70.4 and adapter-node 5.5.8.
+This supersedes the older Kit 2 and Node 20 compatibility decisions below.
+Both full npm audits returned zero findings on the migrated lockfile.
+The previous lockfile had a High finding for [GHSA-3r8g-jcqq-3p5j](https://github.com/advisories/GHSA-3r8g-jcqq-3p5j).
+No suppression or severity exception was added.
+
+- Node `^22.17.0 || >=24.0.0` meets Kit's runtime requirement.
+  The only dependency outside both minima is the existing optional Sharp binary for 32-bit Windows.
+- The application uses TypeScript 6.0.3.
+  The private [API generator workspace](../tools/api-types/package.json) keeps TypeScript 5.9.3 for openapi-typescript 7.13.0 until it supports TypeScript 6.
+  One lockfile covers both trees, including nested and optional packages.
+- The previous cookie, map parser, WASM runtime and minimatch overrides are removed.
+  Kit now uses cookie 2.0.2 and typescript-estree resolves minimatch 11.0.13.
+  Keep [cookie injection](../src/lib/server/cookie-security.test.ts) and [parser resolution](../scripts/lint/minimatch.test.js) coverage.
+- The [Kit 3 origin policy](agents/security.md#web-request-origins) protects web mutations while preserving native bearer requests.
+  The migration retains the existing nonce CSP and session limits.
 
 - MongoDB driver 7.10.1 covers [SRV validation](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c), [timeout isolation](https://github.com/advisories/GHSA-77w5-j825-v4qm) and [OIDC host checks](https://github.com/advisories/GHSA-c5cf-gf4q-92vj).
   The [session repository](../src/lib/server/auth/repository.ts) uses the MongoDB driver directly.
@@ -108,6 +125,9 @@ The brace-expansion fixes cover [GHSA-mh99-v99m-4gvg](https://github.com/advisor
 
 ## Design decisions
 
+These decisions describe the October audit baseline.
+See the [Kit 3 migration](#sveltekit-3-migration-and-ci-inventory-2026-12-17) for current compatibility.
+
 - Keep SvelteKit 2, Vitest 4, ESLint 9, and Node `^20.19.0 || >=22.12.0` support.
   ESLint is updated from 9.39.2 to 9.39.5; npm marks this major unsupported.
   That maintenance limitation remains, but there is no reported audit finding.
@@ -181,10 +201,10 @@ Avoid `audit fix --force`, `--legacy-peer-deps`, audit exclusions, or unrelated 
 Preserve optional native packages for supported platforms.
 Never edit resolved versions or integrity hashes by hand.
 
-Refresh the persistent development dependency volume after updates.
+Refresh the persistent development dependency volumes after updates.
 Run `docker compose -f docker-compose.dev.yml exec app npm ci --ignore-scripts=false`, then restart the app with `docker compose -f docker-compose.dev.yml restart app`.
 This replaces installed dependencies without deleting MongoDB data.
-`make dev-rebuild` also rebuilds the development image and recreates only the dependency volume; do not use `make dev-reset` for an update.
+`make dev-rebuild` also rebuilds the development image and recreates only the dependency volumes; do not use `make dev-reset` for an update.
 Rebuild the production image before deployment so old bundled native libraries are replaced too.
 
 Run the full unit and integration suites, `npm run check`, `npm run lint`, and `npm run api:lint`, then repeat both audit commands.

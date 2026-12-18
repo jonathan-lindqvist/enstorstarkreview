@@ -4,8 +4,10 @@ import { chooseBeerBrand, login } from './fixtures/browser';
 import {
 	auditLogs,
 	bars,
+	isolatedQuota,
 	legacySlug,
 	listedBeerBrand,
+	loginRateLimits,
 	publisherPassword,
 	publisherUsername,
 	runId,
@@ -27,7 +29,7 @@ test('an edit page opened before another save never overwrites it', async ({ pag
 	const id = new ObjectId();
 	await bars.insertOne({ ...legacy, _id: id, slug: versionSlug, title: `Version ${runId}` });
 
-	await login(page, publisherUsername, publisherPassword);
+	await isolatedQuota(loginRateLimits, () => login(page, publisherUsername, publisherPassword));
 	await page.goto(`/${versionSlug}/edit`);
 	// The legacy fixture predates the required beer fields.
 	await chooseBeerBrand(page, listedBeerBrand);

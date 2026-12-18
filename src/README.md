@@ -55,6 +55,6 @@ Svelte components render on the server and then run interactively in the browser
 `+page.ts`, where present, is a universal load module rather than a server-only boundary.
 
 Read [app.html](app.html) for the initial document and preference placeholders, [app.css](app.css) for shared styling, and [app.d.ts](app.d.ts) for request-local types.
-The CSP is configured outside this directory in [svelte.config.js](../svelte.config.js).
+The CSP is configured outside this directory in [vite.config.ts](../vite.config.ts).
 
 Representative checks: [layout data tests](routes/layout.server.test.ts), [review action tests](routes/review-actions.test.ts), and [browser session tests](../tests/session-cookies.test.ts).

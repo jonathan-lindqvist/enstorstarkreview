@@ -45,13 +45,13 @@ Everyday development runs in Docker (no Node or `.env` needed); the `Makefile` w
 
 - `make dev` — app + seeded MongoDB at http://localhost:5173 (hot reload; fresh-volume demo login `test` / `test-dev-password`)
 - `make dev-down` / `make dev-reset` — stop / stop and wipe the database volume
-- `make dev-rebuild` — rebuild the images and dependencies after a `package.json`, `Dockerfile.dev`, or `db/` change; `make dev` reuses existing images, and the `node_modules` volume is otherwise sticky
+- `make dev-rebuild` — rebuild the images and dependencies after a `package.json`, `Dockerfile.dev`, or `db/` change; `make dev` reuses existing images, and the dependency volumes otherwise retain old installs
 - `docker compose -f docker-compose.dev.yml exec app <command>` — run any npm script below in the running app container, e.g. `npm run test:unit -- --run`, `npm run create-user -- <username>`, `npm run seed-bars -- [count] [--fresh]`, or `npm run api:types && npm run api:lint`; `bash` opens a shell
 - `make check` — the fast CI checks in a disposable container, in about a minute: formatting, Markdown line breaks, lint, types, OpenAPI lint, CI/deploy script tests, shellcheck, and unit tests with the coverage floor
 - `make ci` — `make check` plus Playwright against a seeded MongoDB; lists the backup/restore rehearsal as skipped; `make ci FULL=1` runs every CI check, exactly as GitHub Actions runs it.
   Both check the working tree as Git sees it, write reports to `ci-output/`, and end with a pass/fail summary per check
 
-Node-native scripts (require Node `^20.19.0 || >=22.12.0` and a `.env` with `MONGO_URI`; `engine-strict` is on):
+Node-native scripts (require Node `^22.17.0 || >=24.0.0` and a `.env` with `MONGO_URI`; `engine-strict` is on):
 
 - `npm run dev` / `npm run build` / `npm run preview`
 - `npm test` — integration **then** unit; `npm run test:unit` (Vitest), `npm run test:integration` (Playwright)
@@ -76,7 +76,7 @@ For dependency, CI, or deployment changes, also follow [Dependencies, CI, and de
 **Request lifecycle.**
 `src/hooks.server.ts` starts the Mongo connection once, validates the session (bearer-only for `/api/*`, cookie for web routes) into `event.locals.user` / `event.locals.session`, and sets security headers (nosniff, referrer-policy, `X-Frame-Options: DENY`, permissions-policy).
 The permissions policy allows same-origin geolocation for home, detail, and map pages while keeping camera and microphone disabled.
-The CSP lives separately in `svelte.config.js` (nonce mode, allowlists Google Analytics).
+The CSP lives separately in `vite.config.ts` (nonce mode, allowlists Google Analytics).
 SvelteKit `+page.server.ts` routes own authentication, request parsing, and responses, and load reviews through `server/reviews/queries.ts`.
 Write workflows accept narrow dependencies composed in the routes and `server/reviews/production.ts`; hooks and server-only authentication, audit, and rate-limit helpers also access MongoDB.
 Client-side code and Svelte components must not access the DB directly.

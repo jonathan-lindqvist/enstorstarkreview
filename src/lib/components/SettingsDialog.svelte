@@ -16,7 +16,9 @@
 	let analyticsConsent = $state<AnalyticsConsent>('unset');
 	let theme = $state<Theme>('light');
 
-	afterNavigate(() => dialog.close());
+	afterNavigate(({ shallow }) => {
+		if (!shallow) dialog.close();
+	});
 
 	function closeSettings() {
 		dialog.close();
