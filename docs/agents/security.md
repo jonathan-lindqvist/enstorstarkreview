@@ -68,12 +68,14 @@ Use mocked providers for automated tests and keep webhook URLs, assertions, acce
 ## Web request origins
 
 Kit 3 checks even bodyless mutations before hooks, including native logout.
-The Kit plugin in `vite.config.ts` uses `csrf.trustedOrigins: ['*']` so [the request hook](../../src/hooks.server.ts) can enforce the policy by path.
+The Kit plugin in `vite.config.ts` uses `csrf.trustedOrigins: ['*']` so [the request hook](../../src/hooks.server.ts) can enforce the policy by matched route.
 Keep this setting paired with [the request policy](../../src/lib/server/request-policy.ts).
 The hook classifies each request once and uses that decision for origin checks, authentication, page rendering and response caching.
 In production every web method except GET, HEAD and OPTIONS requires an exact match between `Origin` and the server request origin, regardless of content type.
 A missing, null or foreign origin returns a private, non-cacheable 403 before cookies, session activity, quotas or body parsing.
-Only `/api/` paths use bearer authentication and skip all cookie reads, including page preferences.
+The hook uses SvelteKit's matched route ID to keep every `/api/` endpoint bearer-only, including URLs with percent-encoded letters in the API prefix (`v5.0.0-6.3.4`).
+These requests skip all cookie reads, including page preferences.
+The API fallback also matches bare `/api`, which retains the web origin policy along with unmatched requests.
 Keep the public Host intact at the HTTPS proxy and verify the external origin before rollout.
 The [hook tests](../../src/hooks.server.test.ts), [enhanced form tests](../../tests/framework-upgrade.test.ts) and [built Node server test](../../tests/adapter-node.test.ts) cover these boundaries for `v5.0.0-3.5.1`, `v5.0.0-3.5.3` and `v5.0.0-7.4.1`.
 

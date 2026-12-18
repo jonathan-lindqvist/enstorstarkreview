@@ -19,9 +19,13 @@ Draft PR events skip all its jobs, including **CI passed**; GitHub still records
 Converting an active PR back to draft cancels its previous in-progress run through the existing PR concurrency group and starts no jobs.
 **Security scan** runs first with read-only access and a five-minute timeout.
 It verifies the pinned Syft and Grype archive checksums, then generates a Syft JSON SBOM from the complete npm lockfile, including development and optional dependencies.
-[The scanner](../scripts/ci/security-scan.js) checks every locked package name and version against the inventory in a clean directory before running Grype.
+[The scanner](../scripts/ci/security-scan.js) checks every locked package name and version against the inventory in a clean directory before vulnerability matching.
 A missing or incomplete inventory, scanner error, failed database refresh check or High or Critical finding blocks all later builds, even if a fix is unavailable.
-The database cache is separate from the tool archives and Grype checks for updates on every scan.
+Both jobs restore the database only for the published archive checksum.
+Grype checks for updates in parallel with Syft even on cache hits.
+Matching uses the refreshed database only after both steps succeed.
+The job summary shows the cache result and separate timings for database refresh, inventory and matching.
+The first two timings overlap.
 Findings appear in the job summary, and the SBOM and text report are retained for 14 days.
 For local reproduction, put the [workflow's pinned binaries](../.github/workflows/ci.yml) on your PATH and run `node scripts/ci/security-scan.js ci-output/security` with a fresh output directory under an existing `ci-output/`.
 The exit code is 2 for blocking findings and 1 for scanner errors.

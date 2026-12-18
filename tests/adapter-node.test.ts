@@ -68,17 +68,30 @@ test('adapter-node enforces the public web origin and accepts bodyless native lo
 			expect(login.status()).toBe(201);
 			const { token } = await login.json();
 			const logout = base + '/api/v1/sessions/current';
-			const cookieOnly = await request.delete(logout, {
-				headers: { cookie: 'auth_session=' + token }
-			});
-			expect(cookieOnly.status()).toBe(401);
-			expect(await sessions.countDocuments({ _id: storedTokenKey(token) })).toBe(1);
-			const revoked = await request.delete(logout, {
+			const encoded = base + '/%61pi/v1/sessions/current';
+			const key = { _id: storedTokenKey(token) };
+			const before = await sessions.findOne(key);
+			expect(before).not.toBeNull();
+			const cookie = 'auth_session=' + token;
+			for (const url of [logout, encoded]) {
+				const read = await request.get(url, { headers: { cookie } });
+				expect(read.status()).toBe(401);
+				expect(await read.json()).toMatchObject({ code: 'unauthorized' });
+				expect(read.headers()['set-cookie']).toBeUndefined();
+				const denied = await request.delete(url, {
+					headers: url === encoded ? { cookie, origin } : { cookie }
+				});
+				expect(denied.status()).toBe(401);
+				expect(await denied.json()).toMatchObject({ code: 'unauthorized' });
+				expect(denied.headers()['set-cookie']).toBeUndefined();
+				expect(await sessions.findOne(key)).toEqual(before);
+			}
+			const revoked = await request.delete(encoded, {
 				headers: { authorization: 'Bearer ' + token }
 			});
 			expect(revoked.status()).toBe(204);
 			expect(revoked.headers()['set-cookie']).toBeUndefined();
-			expect(await sessions.countDocuments({ _id: storedTokenKey(token) })).toBe(0);
+			expect(await sessions.countDocuments(key)).toBe(0);
 		});
 	} finally {
 		// adapter-node drains HTTP on SIGTERM, but the Mongo client keeps the process alive.

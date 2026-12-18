@@ -37,7 +37,7 @@ const pageOptions = (event: RequestEvent): ResolveOptions => {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const policy = requestPolicy(event.request, event.url, dev);
+	const policy = requestPolicy(event.request, event.url, event.route.id, dev);
 	if (policy === 'forbidden') {
 		const message = 'Förfrågan kunde inte verifieras.';
 		const response =

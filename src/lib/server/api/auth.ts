@@ -1,6 +1,8 @@
-export const API_PATH_PREFIX = '/api/';
-
-export const isApiPath = (pathname: string): boolean => pathname.startsWith(API_PATH_PREFIX);
+export const isApiRoute = (routeId: string | null, pathname: string): boolean => {
+	// Kit matches decoded segments. Only the fallback needs to distinguish bare /api from /api/.
+	if (!routeId?.startsWith('/api/')) return false;
+	return routeId !== '/api/[...path]' || pathname.includes('/', 1);
+};
 
 /** Returns the token from `Authorization: Bearer <token>`, or null. */
 export const readBearerToken = (authorization: string | null): string | null => {

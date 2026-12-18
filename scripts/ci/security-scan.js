@@ -1,8 +1,27 @@
 // Runs before npm ci. Keep this entry point limited to Node built-ins.
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { appendFileSync, copyFileSync, lstatSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
+async function runScanner(name, args, options) {
+	const [status] = await once(spawn(name, args, options), 'close');
+	return { status };
+}
+
+async function timed(label, task) {
+	const start = performance.now();
+	try {
+		return await task();
+	} finally {
+		const message = label + ' took ' + Math.round(performance.now() - start) + ' ms';
+		console.log(message);
+		if (process.env.GITHUB_STEP_SUMMARY) {
+			appendFileSync(process.env.GITHUB_STEP_SUMMARY, '- ' + message + '\n');
+		}
+	}
+}
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
@@ -42,7 +61,7 @@ function verifyInventory(lock, sbom) {
 }
 
 // A fresh directory keeps project scanner configuration and previous reports out of the scan.
-export function scan(lockfile, output, run = spawnSync) {
+export function scan(lockfile, output, run = runScanner) {
 	if (!lstatSync(lockfile).isFile()) throw new Error('Expected a regular package-lock.json');
 	mkdirSync(output);
 	const lock = join(output, 'package-lock.json');
@@ -52,7 +71,7 @@ export function scan(lockfile, output, run = spawnSync) {
 	);
 }
 
-export function scanImage(output, run = spawnSync) {
+export function scanImage(output, run = runScanner) {
 	mkdirSync(output);
 	return scanSource('docker:review-runtime', output, run, ({ artifacts }) => {
 		const packages = new Set(
@@ -64,7 +83,7 @@ export function scanImage(output, run = spawnSync) {
 	});
 }
 
-function scanSource(source, output, run, verify) {
+async function scanSource(source, output, run, verify) {
 	const options = {
 		cwd: output,
 		stdio: 'inherit',
@@ -77,16 +96,26 @@ function scanSource(source, output, run, verify) {
 			GRYPE_DB_MAX_UPDATE_CHECK_FREQUENCY: '0s'
 		}
 	};
-	const syft = run('syft', [source, '-o', 'syft-json=sbom.json'], options);
-	if (syft.status !== 0) throw syft.error ?? new Error('Syft failed');
-	verify(readJson(join(output, 'sbom.json')));
+	// Refresh on every run, including cache hits. Only match the just-checked database.
+	await Promise.all([
+		timed('Grype database update', async () => {
+			const update = await run('grype', ['db', 'update'], options);
+			if (update.status !== 0) throw new Error('Grype database update failed');
+		}),
+		timed('Syft inventory and verification', async () => {
+			const syft = await run('syft', [source, '-o', 'syft-json=sbom.json'], options);
+			if (syft.status !== 0) throw new Error('Syft failed');
+			verify(readJson(join(output, 'sbom.json')));
+		})
+	]);
 
-	const grype = run(
-		'grype',
-		['sbom:sbom.json', '--fail-on', 'high', '-o', 'table', '--file', 'grype.txt'],
-		options
+	const grype = await timed('Grype vulnerability matching', () =>
+		run('grype', ['sbom:sbom.json', '--fail-on', 'high', '-o', 'table', '--file', 'grype.txt'], {
+			...options,
+			env: { ...options.env, GRYPE_DB_AUTO_UPDATE: 'false' }
+		})
 	);
-	if (grype.status !== 0 && grype.status !== 2) throw grype.error ?? new Error('Grype failed');
+	if (grype.status !== 0 && grype.status !== 2) throw new Error('Grype failed');
 	if (!readFileSync(join(output, 'grype.txt'), 'utf8').trim())
 		throw new Error('Empty Grype report');
 	return grype.status;
@@ -95,7 +124,9 @@ function scanSource(source, output, run, verify) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const output = process.argv[2];
 	const status =
-		process.argv[3] === '--image' ? scanImage(output) : scan('package-lock.json', output);
+		process.argv[3] === '--image'
+			? await scanImage(output)
+			: await scan('package-lock.json', output);
 	const report = readFileSync(join(output, 'grype.txt'), 'utf8');
 	if (process.env.GITHUB_STEP_SUMMARY) {
 		const escaped = report

@@ -23,12 +23,17 @@ import { handle } from './hooks.server';
 const origin = 'https://enstorstarkreview.example';
 const user = { id: 'editor', username: 'test' };
 const session = { id: 'session', expiresAt: new Date(123) };
-const eventFor = (path: string, headers: HeadersInit = {}, method = 'POST') => {
+const eventFor = (
+	path: string,
+	headers: HeadersInit = {},
+	method = 'POST',
+	routeId: string | null = path
+) => {
 	const url = new URL(path, origin);
 	const cookies = { get: vi.fn(), set: vi.fn() };
 	const event = {
 		url,
-		route: { id: path },
+		route: { id: routeId },
 		request: new Request(url, { method, headers }),
 		cookies,
 		locals: {}
@@ -92,6 +97,30 @@ describe('request hook boundaries', () => {
 		await handle({ event, resolve });
 		expect(event.locals).toEqual({ user: null, session: null });
 		expect(mocks.setWebSessionCookie).toHaveBeenCalledWith(cookies, null);
+	});
+
+	it('ignores a valid cookie on an encoded API read without renewing the session', async () => {
+		const { event, cookies } = eventFor(
+			'/%61pi/v1/sessions/current',
+			{},
+			'GET',
+			'/api/v1/sessions/current'
+		);
+		cookies.get.mockReturnValue('valid-web-cookie');
+		await handle({ event, resolve: async () => new Response(null, { status: 401 }) });
+		expect(event.locals).toEqual({ user: null, session: null });
+		expect(cookies.get).not.toHaveBeenCalled();
+		expect(mocks.validateSession).not.toHaveBeenCalled();
+		expect(mocks.recordSessionActivity).not.toHaveBeenCalled();
+		expect(mocks.setWebSessionCookie).not.toHaveBeenCalled();
+	});
+
+	it('requires a web origin when an API-looking URL has no matched route', async () => {
+		const { event, cookies } = eventFor('/api/unknown', {}, 'POST', null);
+		const resolve = vi.fn(async () => new Response());
+		expect((await handle({ event, resolve })).status).toBe(403);
+		expect(cookies.get).not.toHaveBeenCalled();
+		expect(resolve).not.toHaveBeenCalled();
 	});
 
 	it('accepts bodyless native bearer requests without renewing a web cookie', async () => {

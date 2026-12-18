@@ -274,3 +274,24 @@ test('runtime verification shares only Mongo loopback and cleans up even on fail
 		assert.equal(result.status, Number(SMOKE_EXIT));
 	}
 });
+
+test('both scans restore only the published Grype database and reject malformed cache keys', (t) => {
+	const dir = mkdtempSync(join(tmpdir(), 'database-key-'));
+	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	const GITHUB_OUTPUT = join(dir, 'output');
+	const checksum = 'sha256:' + 'a'.repeat(64);
+	for (const job of [workflow.jobs.security, workflow.jobs.image]) {
+		const restore = job.steps.find(({ id }) => id === 'database');
+		const keys = job.steps.find(({ id }) => id === 'keys');
+		assert.equal(restore.with['restore-keys'], undefined);
+		assert.equal(restore.with.key, 'grype-db-v6-${{ steps.keys.outputs.checksum }}');
+		const run = (value) =>
+			spawnSync('bash', ['-ec', 'curl() { echo "$LISTING"; }\n' + keys.run], {
+				env: { GITHUB_OUTPUT, LISTING: JSON.stringify({ checksum: value }) }
+			});
+		assert.equal(run(checksum).status, 0);
+		assert.notEqual(run(checksum + '\nbad=true').status, 0);
+		assert.notEqual(run('invalid').status, 0);
+	}
+	assert.equal(readFileSync(GITHUB_OUTPUT, 'utf8'), ('checksum=' + checksum + '\n').repeat(2));
+});
