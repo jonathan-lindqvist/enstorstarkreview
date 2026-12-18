@@ -1,6 +1,7 @@
 import { expect, type APIRequestContext } from '@playwright/test';
 import { ObjectId } from 'mongodb';
 import {
+	storedTokenKey,
 	barAwards,
 	bars,
 	decoySlug,
@@ -72,7 +73,7 @@ test.afterEach(async () => {
 
 test.afterAll(async () => {
 	await bars.deleteMany({ _id: { $in: ids } });
-	if (token) await sessions.deleteOne({ _id: token });
+	if (token) await sessions.deleteOne({ _id: storedTokenKey(token) });
 });
 
 test('reviewers scroll through a continuous list, search by address, and choose a winner', async ({

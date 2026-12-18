@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { expect, type APIResponse } from '@playwright/test';
 import { readFile, unlink } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
@@ -9,6 +10,7 @@ import addFormats from 'ajv-formats';
 import { parse } from 'yaml';
 import sharp from 'sharp';
 import {
+	storedTokenKey,
 	apiPrivateImage,
 	apiPrivateSlug,
 	apiSlug,
@@ -66,7 +68,7 @@ test.beforeAll(async ({ request }) => {
 	});
 });
 test.afterAll(async () => {
-	if (token) await sessions.deleteOne({ _id: token });
+	if (token) await sessions.deleteOne({ _id: storedTokenKey(token) });
 });
 
 const editableInput = (slug: string) => ({
@@ -414,13 +416,20 @@ test('keeps draft details, history, images, and cache validators private', async
 });
 
 test('rejects expired and revoked sessions and exposes only usernames', async ({ request }) => {
-	const current = await sessions.findOne({ _id: token });
+	const current = await sessions.findOne({ _id: storedTokenKey(token) });
 	if (!current) throw new Error('Missing API session');
-	const expired = `expired-${runId}`;
-	const revoked = `revoked-${runId}`;
+	expect(await sessions.countDocuments({ _id: token })).toBe(0);
+	const replay = await request.get('/api/v1/sessions/current', {
+		headers: { authorization: 'Bearer ' + current._id }
+	});
+	expect(replay.status()).toBe(401);
+	const expired = 's1_' + randomBytes(32).toString('base64url');
+	const revoked = 's1_' + randomBytes(32).toString('base64url');
+	const expiredKey = storedTokenKey(expired);
+	const revokedKey = storedTokenKey(revoked);
 	await sessions.insertMany([
-		{ ...current, _id: expired, expires_at: new Date(0) },
-		{ ...current, _id: revoked }
+		{ ...current, _id: expiredKey, expires_at: new Date(0) },
+		{ ...current, _id: revokedKey }
 	]);
 	try {
 		await expectProblem(
@@ -434,7 +443,7 @@ test('rejects expired and revoked sessions and exposes only usernames', async ({
 			headers: { authorization: `Bearer ${revoked}` }
 		});
 		expect(logout.status()).toBe(204);
-		expect(await sessions.findOne({ _id: revoked })).toBeNull();
+		expect(await sessions.findOne({ _id: revokedKey })).toBeNull();
 		await expectProblem(
 			await request.get('/api/v1/users', {
 				headers: { authorization: `Bearer ${revoked}` }
@@ -447,7 +456,7 @@ test('rejects expired and revoked sessions and exposes only usernames', async ({
 		expectSchema('UserList', body);
 		for (const user of body.users) expect(Object.keys(user)).toEqual(['username']);
 	} finally {
-		await sessions.deleteMany({ _id: { $in: [expired, revoked] } });
+		await sessions.deleteMany({ _id: { $in: [expiredKey, revokedKey] } });
 	}
 });
 

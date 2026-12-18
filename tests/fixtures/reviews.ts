@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { test as base } from '@playwright/test';
 import { hash } from 'argon2';
 import { MongoClient, ObjectId, type Collection, type Db, type Document } from 'mongodb';
@@ -55,6 +56,10 @@ export let barAwards: Collection<{ _id: string; reviewId: ObjectId | null; versi
 let users: Collection;
 export let loginRateLimits: Collection;
 export let reviewRequestRateLimits: Collection;
+// Check the storage contract independently of the server implementation.
+export const storedTokenKey = (token: string) =>
+	'sha256:' + createHash('sha256').update(token).digest('hex');
+
 export let sessions: Collection<{
 	_id: string;
 	user_id: ObjectId;

@@ -1,4 +1,4 @@
-import type { User } from '#lib/types/user.js';
+import type { User } from '#lib/db/users.js';
 import {
 	ARGON2_OPTIONS,
 	USERNAME_MIN_LENGTH,

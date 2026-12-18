@@ -1,5 +1,11 @@
 # Dependency security
 
+## MongoDB and session migration
+
+- MongoDB driver 7.10.1 covers [SRV validation](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c), [timeout isolation](https://github.com/advisories/GHSA-77w5-j825-v4qm) and [OIDC host checks](https://github.com/advisories/GHSA-c5cf-gf4q-92vj).
+  The [session repository](../src/lib/server/auth/repository.ts) uses the MongoDB driver directly.
+  The [session policy](agents/security.md#reviewer-session-policy) covers the transition away from Lucia and the unchanged TTL index.
+
 ## Sun-and-shade libraries: 2026-11-09
 
 The optional browser-only overlay pins `suncalc` 2.1.3 and `clipper-lib` 6.4.2, with `@types/clipper-lib` 6.4.0 for development.

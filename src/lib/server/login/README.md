@@ -11,7 +11,7 @@ sequenceDiagram
     participant Login as login.ts
     participant Limits as Mongo-backed rate limits
     participant Credentials as credentials.ts
-    participant Session as Lucia
+    participant Session as Session service
     alt API request
         Route->>Login: Admit IP before JSON parsing
         Login->>Limits: Consume IP quota
@@ -56,7 +56,7 @@ The server-owned API admission is IP-bound and never comes from JSON.
 
 [login.ts](login.ts) sequences limits, verification, session creation, and audit events.
 [credentials.ts](credentials.ts) handles user lookup and password checks.
-[production.ts](production.ts) wires MongoDB, Lucia, and auditing.
+[production.ts](production.ts) wires MongoDB, server-side sessions, and auditing.
 The [user creation script](../../../../scripts/create-user.js) obtains the password through a hidden terminal prompt or explicit redirected standard input.
 It uses the same password-length check as web and API login and checks the [provisioning requirements](../../../../README.md#creating-users-via-script) before opening a database connection.
 [policy.js](policy.js) shares the 15-code-point password minimum, input limit, and Argon2 configuration between provisioning and web/API login.

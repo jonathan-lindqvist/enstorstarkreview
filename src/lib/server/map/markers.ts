@@ -23,7 +23,7 @@ export const toPublicReviewMapMarker = (
 ): PublicReviewMapMarker => ({ ...review, ...position });
 
 export const createMarkerLoader = (
-	listPublicReviews: (options: FindOptions<BarReview>) => Promise<unknown[]>,
+	listPublicReviews: (options: FindOptions) => Promise<unknown[]>,
 	mapGeocodes: ResolvedGeocodeCollection
 ) => {
 	const loadCoordinates = createResolvedCoordinatesLoader(mapGeocodes);

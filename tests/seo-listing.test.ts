@@ -1,6 +1,7 @@
 import { expect } from '@playwright/test';
 import { ObjectId } from 'mongodb';
 import {
+	storedTokenKey,
 	bars,
 	legacySlug,
 	apiPrivateSlug,
@@ -481,7 +482,7 @@ test('keeps draft batches session-protected and out of the sitemap for signed-in
 		expect(unknown).toContain('content="noindex, follow"');
 		expect(unknown).not.toContain('"@type":"Review"');
 	} finally {
-		await sessions.deleteOne({ _id: token });
+		await sessions.deleteOne({ _id: storedTokenKey(token) });
 	}
 });
 

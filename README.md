@@ -613,7 +613,7 @@ Browser tests run serially with shared development/test database fixtures and a 
 - **Framework**: SvelteKit
 - **Language**: TypeScript
 - **Database**: MongoDB
-- **Authentication**: Lucia
+- **Authentication**: server-side sessions
 - **Password Hashing**: Argon2
 - **Styling**: Tailwind CSS
 

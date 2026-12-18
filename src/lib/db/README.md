@@ -11,7 +11,7 @@ The arrows describe application references and lookups, not enforced foreign key
 
 ```mermaid
 flowchart TD
-    Users[("users: account and password<br/>hash")] -->|"_id referenced by user_id"| Sessions[("sessions: Lucia token,<br/>sign-in time, effective expiry")]
+    Users[("users: account and password<br/>hash")] -->|"_id referenced by user_id"| Sessions[("sessions: token digest,<br/>sign-in time, effective expiry")]
     Users -.->|"username credits; former users<br/>may remain credited"| Bars[("bars: review document")]
     Bars -->|"embedded array"| History["changeLog: fields, editor,<br/>timestamp"]
     Bars -->|"normalized location lookup"| Geocodes[("map_geocodes: addressKey and<br/>result")]

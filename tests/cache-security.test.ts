@@ -6,6 +6,7 @@ import {
 } from '@playwright/test';
 import { randomBytes } from 'node:crypto';
 import {
+	storedTokenKey,
 	apiPrivateImage,
 	apiPrivateSlug,
 	bars,
@@ -89,7 +90,7 @@ test.beforeEach(async ({ request }) => {
 });
 
 test.afterEach(async () => {
-	await sessions.deleteMany({ _id: { $in: sessionIds } });
+	await sessions.deleteMany({ _id: { $in: sessionIds.map(storedTokenKey) } });
 });
 
 test('passive GET and HEAD resources stay private without renewing the session', async ({
@@ -100,12 +101,15 @@ test('passive GET and HEAD resources stay private without renewing the session',
 		for (const method of ['GET', 'HEAD']) {
 			for (const { path } of publicResources()) {
 				const previousExpiry = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
-				await sessions.updateOne({ _id: token }, { $set: { expires_at: previousExpiry } });
+				await sessions.updateOne(
+					{ _id: storedTokenKey(token) },
+					{ $set: { expires_at: previousExpiry } }
+				);
 				const response = await client.fetch(path, { method });
 				expect(response.status()).toBe(200);
 				expectPrivate(response);
 				expectNoCookies(response);
-				expect((await sessions.findOne({ _id: token }))!.expires_at.getTime()).toBe(
+				expect((await sessions.findOne({ _id: storedTokenKey(token) }))!.expires_at.getTime()).toBe(
 					previousExpiry.getTime()
 				);
 				if (method === 'HEAD') expect(await response.body()).toHaveLength(0);
@@ -120,7 +124,7 @@ test('a conditional RSS response cannot publicly cache a cleared cookie', async 
 	baseURL
 }) => {
 	const etag = (await request.get('/feed.xml')).headers()['etag'];
-	await sessions.deleteOne({ _id: token });
+	await sessions.deleteOne({ _id: storedTokenKey(token) });
 	await withWebClient(playwright, baseURL, token, async (client) => {
 		const response = await client.get('/feed.xml', { headers: { 'if-none-match': etag } });
 		expect(response.status()).toBe(304);
@@ -151,9 +155,12 @@ for (const state of ['empty', 'invalid', 'expired', 'revoked'] as const) {
 		if (state === 'empty') sessionId = '';
 		if (state === 'invalid') sessionId = randomBytes(25).toString('hex');
 		if (state === 'expired') {
-			await sessions.updateOne({ _id: token }, { $set: { expires_at: new Date(0) } });
+			await sessions.updateOne(
+				{ _id: storedTokenKey(token) },
+				{ $set: { expires_at: new Date(0) } }
+			);
 		}
-		if (state === 'revoked') await sessions.deleteOne({ _id: token });
+		if (state === 'revoked') await sessions.deleteOne({ _id: storedTokenKey(token) });
 		await withWebClient(playwright, baseURL, sessionId, async (client) => {
 			const response = await client.get('/feed.xml');
 			expect(response.status()).toBe(200);
@@ -162,7 +169,7 @@ for (const state of ['empty', 'invalid', 'expired', 'revoked'] as const) {
 			else expectSessionCookie(response, true);
 		});
 		if (state === 'revoked') {
-			expect(await sessions.countDocuments({ _id: token })).toBe(0);
+			expect(await sessions.countDocuments({ _id: storedTokenKey(token) })).toBe(0);
 		}
 	});
 }
@@ -295,7 +302,7 @@ test('API validators and warmed draft previews still require bearer authenticati
 	expectPrivate(preview);
 	const credentials = { anonymous: {}, cookie: { cookie: `auth_session=${token}` }, revoked: auth };
 	for (const [mode, headers] of Object.entries(credentials)) {
-		if (mode === 'revoked') await sessions.deleteOne({ _id: token });
+		if (mode === 'revoked') await sessions.deleteOne({ _id: storedTokenKey(token) });
 		const list = await request.get(listPath, {
 			headers: { ...headers, 'if-none-match': etags.get(listPath)! }
 		});
