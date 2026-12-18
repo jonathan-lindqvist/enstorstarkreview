@@ -3,13 +3,13 @@
 FROM docker:28.5.2-cli AS docker-cli
 
 # Per-layer install inputs, so script edits don't reinstall anything.
-FROM node:22-bookworm-slim AS install-inputs
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS install-inputs
 WORKDIR /source
 COPY scripts/ci/image-inputs.js package.json package-lock.json .npmrc ./
 COPY tools/api-types/package.json ./tools/api-types/package.json
 RUN node image-inputs.js . /inputs
 
-FROM node:22-bookworm-slim
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f
 
 # git copies the checkout, python3 runs the deployment tests, and shellcheck checks the
 # restricted SSH command.

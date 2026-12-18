@@ -70,7 +70,6 @@ test('the Playwright lockfile keeps the locked integrity of only its dependency 
 	assert.deepEqual(Object.keys(playwrightLockfile.packages).sort(), [
 		'',
 		'node_modules/@playwright/test',
-		'node_modules/fsevents',
 		'node_modules/playwright',
 		'node_modules/playwright-core'
 	]);
@@ -84,4 +83,13 @@ test('the Playwright inputs refuse a manifest or lockfile without Playwright', (
 	assert.throws(() => playwrightInputs({ ...manifest, devDependencies }, lockfile), /Playwright/);
 	const { 'node_modules/playwright-core': __, ...packages } = lockfile.packages;
 	assert.throws(() => playwrightInputs(manifest, { ...lockfile, packages }), /playwright-core/);
+});
+
+test('browser install inputs include optional dependencies when declared', () => {
+	const fixture = structuredClone(lockfile);
+	fixture.packages['node_modules/playwright'].optionalDependencies = { native: '1.2.3' };
+	const native = { version: '1.2.3', optional: true };
+	fixture.packages['node_modules/native'] = native;
+	const browser = playwrightInputs(manifest, fixture);
+	assert.deepEqual(browser.lockfile.packages['node_modules/native'], native);
 });
