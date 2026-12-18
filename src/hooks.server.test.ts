@@ -109,15 +109,19 @@ describe('request hook boundaries', () => {
 		expect(mocks.setWebSessionCookie).not.toHaveBeenCalled();
 	});
 
-	it('does not authenticate cookie-only native requests', async () => {
-		const { event, cookies } = eventFor('/api/v1/sessions/current', {}, 'DELETE');
-		cookies.get.mockReturnValue('valid-web-cookie');
-		const resolve = vi.fn(async () => new Response(null, { status: 401 }));
-		await handle({ event, resolve });
-		expect(event.locals).toEqual({ user: null, session: null });
-		expect(mocks.validateSession).not.toHaveBeenCalled();
-		expect(mocks.setWebSessionCookie).not.toHaveBeenCalled();
-	});
+	it.each(['/api/', '/api/unknown', '/api/v1/sessions/current'])(
+		'ignores cookies on origin-exempt writes to %s',
+		async (path) => {
+			const { event, cookies } = eventFor(path, {}, 'DELETE');
+			cookies.get.mockReturnValue('valid-web-cookie');
+			const resolve = vi.fn(async () => new Response(null, { status: 401 }));
+			await handle({ event, resolve });
+			expect(event.locals).toEqual({ user: null, session: null });
+			expect(cookies.get).not.toHaveBeenCalled();
+			expect(mocks.validateSession).not.toHaveBeenCalled();
+			expect(mocks.setWebSessionCookie).not.toHaveBeenCalled();
+		}
+	);
 
 	it('retains relaxed local development origins', async () => {
 		mocks.dev = true;

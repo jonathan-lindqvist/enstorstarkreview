@@ -69,7 +69,8 @@ Use mocked providers for automated tests and keep webhook URLs, assertions, acce
 
 Kit 3 checks even bodyless mutations before hooks, including native logout.
 The Kit plugin in `vite.config.ts` uses `csrf.trustedOrigins: ['*']` so [the request hook](../../src/hooks.server.ts) can enforce the policy by path.
-Keep this setting paired with [the web origin guard](../../src/lib/server/request-origin.ts).
+Keep this setting paired with [the request policy](../../src/lib/server/request-policy.ts).
+The hook classifies each request once and uses that decision for origin checks, authentication, page rendering and response caching.
 In production every web method except GET, HEAD and OPTIONS requires an exact match between `Origin` and the server request origin, regardless of content type.
 A missing, null or foreign origin returns a private, non-cacheable 403 before cookies, session activity, quotas or body parsing.
 Only `/api/` paths use bearer authentication and skip all cookie reads, including page preferences.

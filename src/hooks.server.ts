@@ -1,11 +1,10 @@
 import { start_mongo } from '#lib/db/db.js';
 import { authenticateRequest } from '#lib/server/auth/request.js';
-import { isApiPath } from '#lib/server/api/auth.js';
 import { applyResponseCachePolicy } from '#lib/server/cache-policy.js';
 import { parseTheme, THEME_COOKIE } from '#lib/theme.js';
 import { ANALYTICS_COOKIE, parseAnalyticsConsent } from '#lib/preferences.js';
 import { dev } from '$app/env';
-import { isForbiddenWebOrigin } from '#lib/server/request-origin.js';
+import { requestPolicy } from '#lib/server/request-policy.js';
 import type { RequestEvent } from '@sveltejs/kit';
 import type { Handle, ResolveOptions } from '@sveltejs/kit/hooks';
 
@@ -38,7 +37,8 @@ const pageOptions = (event: RequestEvent): ResolveOptions => {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	if (!dev && isForbiddenWebOrigin(event.request, event.url)) {
+	const policy = requestPolicy(event.request, event.url, dev);
+	if (policy === 'forbidden') {
 		const message = 'Förfrågan kunde inte verifieras.';
 		const response =
 			event.request.headers.get('accept') === 'application/json'
@@ -47,7 +47,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		response.headers.set('cache-control', 'private, no-store');
 		return withSecurityHeaders(response);
 	}
-	const isApiRequest = isApiPath(event.url.pathname);
+	const isApiRequest = policy === 'api';
 	const auth = await authenticateRequest(event, isApiRequest);
 	const response = await resolve(event, isApiRequest ? undefined : pageOptions(event));
 	// resolve includes cookies from session renewal and route actions in the response headers.
