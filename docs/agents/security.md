@@ -65,6 +65,14 @@ Use the direct provider endpoint for each configured URL.
 After rollout, verify direct success from redacted results of normal traffic.
 Use mocked providers for automated tests and keep webhook URLs, assertions, access tokens, and device tokens out of verification records.
 
+## Web request origins
+
+In production every web method except GET, HEAD and OPTIONS requires an exact match between `Origin` and the server request origin, regardless of content type.
+A missing, null or foreign origin returns a private, non-cacheable 403 before cookies, session activity, quotas or body parsing.
+Only `/api/` paths use bearer authentication and skip all cookie reads, including page preferences.
+Keep the public Host intact at the HTTPS proxy and verify the external origin before rollout.
+The [hook tests](../../src/hooks.server.test.ts) cover these boundaries for `v5.0.0-3.5.1` and `v5.0.0-7.4.1`.
+
 ## Reviewer session policy
 
 Web cookie and native bearer sessions expire at the earlier of 14 days of inactivity and 30 days since successful password authentication.
