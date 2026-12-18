@@ -19,10 +19,14 @@
 	import { distanceKm } from '#lib/utils/review-distance.js';
 	import ReviewDistance from '#lib/components/ReviewDistance.svelte';
 	import ReviewImage from '#lib/components/ReviewImage.svelte';
-	import { isReviewImageFilename } from '#lib/utils/review-image.js';
+	import X from '@lucide/svelte/icons/x';
 
 	const DETAIL_IMAGE_SIZES =
 		'(min-width: 1344px) 486px, (min-width: 1024px) calc(38vw - 24px), (min-width: 768px) calc(38vw - 18px), (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)';
+	// The enlarged photo is the largest square that fits 16px from the sides and 64px from the top
+	// and bottom of the viewport, up to 960px.
+	const ENLARGED_IMAGE_SIZES =
+		'(min-width: 992px) and (min-height: 1088px) 960px, (min-aspect-ratio: 1/1) calc(100vh - 128px), calc(100vw - 32px)';
 
 	// The edit tool stays quiet: icon-only, no border. Deleting lives on the edit page.
 	const ICON_ACTION =
@@ -53,6 +57,17 @@
 	const googleMapsUrl = $derived(
 		`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(data.bar.location)}`
 	);
+
+	let imageDialog: HTMLDialogElement;
+
+	function openImage() {
+		imageDialog.showModal();
+	}
+
+	// Any click on the enlarged photo, its close button or the backdrop closes it.
+	function closeImage() {
+		imageDialog.close();
+	}
 
 	function formatDate(date: Date | string): string {
 		const d = typeof date === 'string' ? new Date(date) : date;
@@ -140,14 +155,14 @@
 
 			<div class="contents md:col-start-2 md:row-start-2 md:block">
 				<div class="order-first mb-6 md:mb-0">
-					<a
-						href={isReviewImageFilename(data.bar.image)
-							? resolve('/images/[filename]', { filename: data.bar.image })
-							: undefined}
-						target="_blank"
-						rel="noopener noreferrer"
-						aria-label={`Öppna originalbild för ${data.bar.title} i en ny flik`}
-						class="relative block cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500"
+					<button
+						type="button"
+						draggable="false"
+						aria-haspopup="dialog"
+						aria-controls="review-image-dialog"
+						aria-label={`Förstora bilden av ${data.bar.title}`}
+						onclick={openImage}
+						class="relative block w-full cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sky-500"
 					>
 						<ReviewImage
 							class="w-full"
@@ -165,7 +180,32 @@
 							rating={data.bar.rating}
 							class="pointer-events-none absolute right-3 top-3 size-16 sm:size-20"
 						/>
-					</a>
+					</button>
+					<dialog
+						id="review-image-dialog"
+						aria-label={data.bar.title}
+						bind:this={imageDialog}
+						onclick={closeImage}
+						class="m-auto size-[min(calc(100vw-2rem),calc(100dvh-8rem),60rem)] max-h-none max-w-none cursor-zoom-out overflow-hidden rounded-xl bg-transparent p-0 dialog-transition"
+					>
+						<ReviewImage
+							class="size-full"
+							image={data.bar.image}
+							imageDimensions={data.bar.imageDimensions}
+							alt={data.bar.title}
+							preview="photo-1280-v2"
+							sizes={ENLARGED_IMAGE_SIZES}
+							imageFocusX={data.bar.imageFocusX}
+							imageFocusY={data.bar.imageFocusY}
+						/>
+						<button
+							type="button"
+							aria-label="Stäng bilden"
+							class="absolute right-3 top-3 inline-flex size-11 cursor-pointer items-center justify-center rounded-full bg-black/55 text-on-photo transition-colors hover:bg-black/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+						>
+							<X size={22} aria-hidden="true" />
+						</button>
+					</dialog>
 				</div>
 				{#if beerFacts.length}
 					<div class="mt-4">

@@ -48,7 +48,7 @@
 	{#if previewUrl}
 		<div class="flex items-center gap-3">
 			<span class="relative">
-				<img src={previewUrl} alt="" class="size-14 rounded-xl object-cover" />
+				<img draggable="false" src={previewUrl} alt="" class="size-14 rounded-xl object-cover" />
 				<span
 					class="absolute -right-1.5 -bottom-1.5 flex size-5 items-center justify-center rounded-full bg-selected text-on-selected"
 				>

@@ -144,6 +144,7 @@
 				onkeydown={handleImageFocusKeydown}
 			>
 				<img
+					draggable="false"
 					src={currentImagePreview}
 					alt=""
 					class="h-full w-full object-cover"
