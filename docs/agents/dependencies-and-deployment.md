@@ -38,6 +38,8 @@ All three Dockerfiles pin Node 26.15.1 or later to include the JSON parser fix f
 The production image smoke check verifies the running Node version before exercising the app.
 The final filesystem retains Alpine package metadata for scanning and sh, tar and gzip for deployment backups.
 Preserve the immutable digests on upgrades and check both native modules.
+The production image makes application files readable to the node group after copying from the protected mode-0600 VPS checkout while keeping root ownership.
+The production image CI job builds from a restricted checkout to catch unreadable runtime files before deployment.
 The artwork verifier keeps its separate reproducibility pin.
 
 ```bash
