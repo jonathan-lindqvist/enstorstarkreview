@@ -1,6 +1,6 @@
 // Run through stdin in the production image, on an isolated loopback network.
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createRequire } from 'node:module';
@@ -15,6 +15,11 @@ const require = createRequire(import.meta.url);
 assert.equal(process.getuid(), 1000);
 assert.equal(existsSync('/usr/local/bin/npm'), false);
 assert.equal(existsSync('/bin/busybox'), false);
+assert.ok(readFileSync('/app/package.json').length);
+assert.ok(readFileSync('/app/scripts/create-user.js').length);
+const entryFiles = readdirSync('/app/build/client/_app/immutable/entry');
+assert.ok(entryFiles.length > 0);
+assert.ok(readFileSync('/app/build/client/_app/immutable/entry/' + entryFiles[0]).length);
 execFileSync('sh', ['-c', 'umask 077; exec tar -czf /dev/null -C /app/uploads/images .']);
 for (const name of ['eslint', 'playwright', 'typescript', 'vite', 'vitest', 'openapi-typescript']) {
 	assert.throws(() => require.resolve(name), { code: 'MODULE_NOT_FOUND' });
@@ -52,6 +57,9 @@ try {
 const { server } = await import('./build/index.js');
 if (!server.listening) await once(server, 'listening');
 const base = 'http://127.0.0.1:' + server.address().port;
+for (const path of ['/', '/about', '/feed.xml']) {
+	assert.equal((await fetch(base + path)).status, 200);
+}
 const login = await fetch(base + '/login');
 assert.equal(login.status, 200);
 assert.match(login.headers.get('content-security-policy'), /object-src 'none'/);

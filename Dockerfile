@@ -29,6 +29,16 @@ RUN apk --root /runtime --initdb --no-cache --no-scripts \
 	&& chown -R node:node /runtime/app/uploads \
 	&& cp /etc/passwd /etc/group /runtime/etc/
 
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS app-files
+WORKDIR /app
+COPY package.json ./
+COPY --from=dependencies /app/node_modules ./node_modules
+COPY --from=build /app/build ./build
+COPY scripts/create-user.js ./scripts/
+COPY --from=build /app/src/lib/server/login/policy.js ./src/lib/server/login/policy.js
+# The protected VPS checkout uses mode 0600; keep root ownership and grant the node group read access.
+RUN chgrp -R node /app && chmod -R g+rX /app
+
 FROM scratch AS runtime
 COPY --from=filesystem /runtime/ /
 COPY --from=filesystem /usr/local/bin/node /usr/local/bin/node
@@ -43,11 +53,7 @@ ENV NODE_ENV=production
 ENV HOST=0.0.0.0
 ENV PORT=3000
 
-COPY package.json ./
-COPY --from=dependencies /app/node_modules ./node_modules
-COPY --from=build /app/build ./build
-COPY scripts/create-user.js ./scripts/
-COPY --from=build /app/src/lib/server/login/policy.js ./src/lib/server/login/policy.js
+COPY --from=app-files /app ./
 
 EXPOSE 3000
 

@@ -247,6 +247,7 @@ test('the production image is built and scanned after the fast lockfile gate', (
 	assert.doesNotMatch(image.if, /always|cancelled|failure/);
 	assert.doesNotMatch(JSON.stringify(image), /secrets\.|continue-on-error/);
 	const commands = image.steps.map((step) => step.run).join('\n');
+	assert.match(commands, /chmod -R go-rwx -- \.\n\s*docker build/);
 	assert.match(
 		commands,
 		/docker build .* -t review-runtime \.[\s\S]*runtime-smoke\.js[\s\S]*security-scan\.js .* --image/
@@ -258,7 +259,8 @@ test('the production image is built and scanned after the fast lockfile gate', (
 
 test('runtime verification shares only Mongo loopback and cleans up even on failure', () => {
 	const step = workflow.jobs.image.steps.find((item) => item.run?.includes('runtime-smoke.js'));
-	const docker = `docker() {
+	const docker = `chmod() { :; }
+	docker() {
 		echo "$*" >&2
 		if [[ "$1" == run && "$*" == *mongo:7* ]]; then echo disposable; fi
 		if [[ "$1" == run && "$*" == *review-runtime* ]]; then return "$SMOKE_EXIT"; fi

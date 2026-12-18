@@ -126,6 +126,7 @@ jobs:
       - *database
       - name: Build and verify the production image
         run: |
+          chmod -R go-rwx -- .
           docker build --build-arg MONGO_URI=mongodb://localhost:27017/enstorstark -t review-runtime .
           mongo=$(docker run --rm -d --network none mongo:7)
           trap 'docker rm -f "$mongo" >/dev/null' EXIT
