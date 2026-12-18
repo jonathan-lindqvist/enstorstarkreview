@@ -33,7 +33,13 @@ jobs:
             /scripts/ci/security-scan.js
       - &keys
         id: keys
-        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+        name: Identify the published Grype database
+        run: |
+          set -euo pipefail
+          checksum=$(curl -fsSL --retry 2 --max-time 10 https://grype.anchore.io/databases/v6/latest.json |
+            python3 -c 'import json, sys; print(json.load(sys.stdin)["checksum"])')
+          [[ "$checksum" =~ ^sha256:[0-9a-f]{64}$ ]]
+          echo "checksum=$checksum" >> "$GITHUB_OUTPUT"
       - &archives
         id: archives
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -68,13 +74,15 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/grype-db
-          key: grype-db-v6-${{ steps.keys.outputs.day }}
-          restore-keys: grype-db-v6-
+          key: grype-db-v6-${{ steps.keys.outputs.checksum }}
       - id: scan
         name: Check every locked npm dependency
         env:
           GRYPE_DB_CACHE_DIR: ${{ runner.temp }}/grype-db
-        run: node scripts/ci/security-scan.js "$RUNNER_TEMP/reports"
+          DATABASE_CACHE_HIT: ${{ steps.database.outputs.cache-hit }}
+        run: |
+          echo "Grype database cache hit: ${DATABASE_CACHE_HIT:-false}" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/security-scan.js "$RUNNER_TEMP/reports"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -125,7 +133,10 @@ jobs:
       - name: Scan the runtime filesystem
         env:
           GRYPE_DB_CACHE_DIR: ${{ runner.temp }}/grype-db
-        run: node scripts/ci/security-scan.js "$RUNNER_TEMP/reports" --image
+          DATABASE_CACHE_HIT: ${{ steps.database.outputs.cache-hit }}
+        run: |
+          echo "Grype database cache hit: ${DATABASE_CACHE_HIT:-false}" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/ci/security-scan.js "$RUNNER_TEMP/reports" --image
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
