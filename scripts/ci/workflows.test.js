@@ -255,3 +255,22 @@ test('the production image is built and scanned after the fast lockfile gate', (
 	assert.equal(report.if, 'always()');
 	assert.equal(report.with['retention-days'], 14);
 });
+
+test('runtime verification shares only Mongo loopback and cleans up even on failure', () => {
+	const step = workflow.jobs.image.steps.find((item) => item.run?.includes('runtime-smoke.js'));
+	const docker = `docker() {
+		echo "$*" >&2
+		if [[ "$1" == run && "$*" == *mongo:7* ]]; then echo disposable; fi
+		if [[ "$1" == run && "$*" == *review-runtime* ]]; then return "$SMOKE_EXIT"; fi
+	}`;
+	for (const SMOKE_EXIT of ['0', '1']) {
+		const result = spawnSync('bash', ['-ec', docker + '\n' + step.run], {
+			env: { SMOKE_EXIT },
+			encoding: 'utf8'
+		});
+		assert.match(result.stderr, /run --rm -d --network none mongo:7/);
+		assert.match(result.stderr, /run --rm -i --network container:disposable review-runtime/);
+		assert.match(result.stderr, /rm -f disposable/);
+		assert.equal(result.status, Number(SMOKE_EXIT));
+	}
+});

@@ -29,7 +29,8 @@ Run both [npm audits](dependency-security.md#repeatable-maintenance) during depe
 
 After a successful scan, CI calls the optional [mobile checks](../mobile/README.md#checks-in-ci) for relevant changes and runs the required matrix in parallel.
 The required **Production image** job builds the final Docker image in parallel with that matrix.
-It verifies the non-root runtime, backup tools, native modules and request handling on an isolated network.
+It verifies the non-root runtime, backup tools, an in-memory Sharp image round trip and Argon2 hashing.
+The app shares only loopback with a disposable MongoDB container for login, authenticated reads, logout and rejection of the revoked token.
 Syft inventories the image and the job checks for Node, musl, MongoDB, Sharp and Argon2 before applying the same Grype threshold.
 Its separate SBOM and report are kept for 14 days.
 To reproduce it, follow [production image verification](agents/dependencies-and-deployment.md#production-image-verification) and run `node scripts/ci/security-scan.js ci-output/runtime --image` with a fresh report directory.
