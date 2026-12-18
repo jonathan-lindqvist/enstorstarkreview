@@ -29,6 +29,8 @@ No suppression or severity exception was added.
 The lockfile is the source of the npm inventory under ASVS `v5.0.0-15.1.2`.
 Review resolved origins and integrity against the public npm registry when updating it.
 The full audits and [remediation policy](#remediation-deadlines) support `v5.0.0-15.1.1` and `v5.0.0-15.2.1`.
+A separate [production image scan](deployment.md#required-pr-checks-and-coverage) covers Alpine, Node and the installed runtime packages.
+Neither scan includes the native mobile dependency trees.
 
 ## Sun-and-shade libraries: 2026-11-09
 

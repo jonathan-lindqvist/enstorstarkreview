@@ -47,6 +47,24 @@ export function scan(lockfile, output, run = spawnSync) {
 	mkdirSync(output);
 	const lock = join(output, 'package-lock.json');
 	copyFileSync(lockfile, lock);
+	return scanSource('file:package-lock.json', output, run, (sbom) =>
+		verifyInventory(readJson(lock), sbom)
+	);
+}
+
+export function scanImage(output, run = spawnSync) {
+	mkdirSync(output);
+	return scanSource('docker:review-runtime', output, run, ({ artifacts }) => {
+		const packages = new Set(
+			artifacts.filter((item) => item.version).map((item) => item.type + ':' + item.name)
+		);
+		for (const required of ['binary:node', 'apk:musl', 'npm:sharp', 'npm:mongodb', 'npm:argon2']) {
+			if (!packages.has(required)) throw new Error('Incomplete runtime SBOM, missing ' + required);
+		}
+	});
+}
+
+function scanSource(source, output, run, verify) {
 	const options = {
 		cwd: output,
 		stdio: 'inherit',
@@ -59,9 +77,9 @@ export function scan(lockfile, output, run = spawnSync) {
 			GRYPE_DB_MAX_UPDATE_CHECK_FREQUENCY: '0s'
 		}
 	};
-	const syft = run('syft', ['file:package-lock.json', '-o', 'syft-json=sbom.json'], options);
+	const syft = run('syft', [source, '-o', 'syft-json=sbom.json'], options);
 	if (syft.status !== 0) throw syft.error ?? new Error('Syft failed');
-	verifyInventory(readJson(lock), readJson(join(output, 'sbom.json')));
+	verify(readJson(join(output, 'sbom.json')));
 
 	const grype = run(
 		'grype',
@@ -76,7 +94,8 @@ export function scan(lockfile, output, run = spawnSync) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const output = process.argv[2];
-	const status = scan('package-lock.json', output);
+	const status =
+		process.argv[3] === '--image' ? scanImage(output) : scan('package-lock.json', output);
 	const report = readFileSync(join(output, 'grype.txt'), 'utf8');
 	if (process.env.GITHUB_STEP_SUMMARY) {
 		const escaped = report

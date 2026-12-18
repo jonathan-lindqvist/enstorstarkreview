@@ -31,14 +31,17 @@ jobs:
             /package.json
             /package-lock.json
             /scripts/ci/security-scan.js
-      - id: keys
+      - &keys
+        id: keys
         run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
-      - id: archives
+      - &archives
+        id: archives
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/archives
           key: linux-amd64-syft-1.58.0-grype-0.122.1
-      - name: Verify and install Syft and Grype
+      - &install
+        name: Verify and install Syft and Grype
         working-directory: ${{ runner.temp }}
         run: |
           set -euo pipefail
@@ -60,7 +63,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/archives
           key: ${{ steps.archives.outputs.cache-primary-key }}
-      - id: database
+      - &database
+        id: database
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/grype-db
@@ -97,6 +101,38 @@ jobs:
             mobile=false
           fi
           echo "mobile=$mobile" >> "$GITHUB_OUTPUT"
+
+  image:
+    name: Production image
+    needs: security
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *keys
+      - *archives
+      - *install
+      - *database
+      - name: Build and verify the production image
+        run: |
+          docker build --build-arg MONGO_URI=mongodb://localhost:27017/enstorstark -t review-runtime .
+          docker run --rm -i --network none review-runtime node --input-type=module < scripts/ci/runtime-smoke.js
+      - name: Scan the runtime filesystem
+        env:
+          GRYPE_DB_CACHE_DIR: ${{ runner.temp }}/grype-db
+        run: node scripts/ci/security-scan.js "$RUNNER_TEMP/reports" --image
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: runtime-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/reports/sbom.json
+            ${{ runner.temp }}/reports/grype.txt
+          retention-days: 14
+          if-no-files-found: warn
 
   mobile:
     needs: security
@@ -157,11 +193,12 @@ jobs:
   passed:
     # Branch protection requires this check name; it passes only when every check group passed.
     name: CI passed
-    needs: [security, ci]
+    needs: [security, ci, image]
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || github.event.pull_request.draft == false) }}
     runs-on: ubuntu-24.04
     steps:
-      - run: test "$SECURITY" = success && test "$RESULT" = success
+      - run: test "$SECURITY" = success && test "$RESULT" = success && test "$IMAGE" = success
         env:
           SECURITY: ${{ needs.security.result }}
           RESULT: ${{ needs.ci.result }}
+          IMAGE: ${{ needs.image.result }}
