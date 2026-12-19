@@ -1,3 +1,4 @@
+import type { Fetch } from '#lib/types/fetch.js';
 import { REVIEW_REQUEST_DISCORD_WEBHOOK_URL } from '$app/env/private';
 import type { ReviewRequestSubmission } from '#lib/types/review-request.js';
 
@@ -39,7 +40,7 @@ export const buildReviewRequestDiscordPayload = (submission: ReviewRequestSubmis
 
 interface DeliverReviewRequestOptions {
 	webhookUrl?: string;
-	fetchImplementation?: typeof fetch;
+	fetchImplementation?: Fetch;
 	timeoutMs?: number;
 	isProduction?: boolean;
 }

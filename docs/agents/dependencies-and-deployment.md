@@ -32,7 +32,7 @@ Development and CI use Bun 1.5.0 on Debian.
 Production uses the pinned musl Bun binary and native dependencies with a minimal Alpine filesystem.
 The smoke check verifies the Bun version and the absence of Node and npm.
 The final filesystem retains Alpine package metadata for scanning and sh, tar and gzip for deployment backups.
-Preserve the immutable digests on upgrades and check both native modules.
+Preserve the immutable digests on upgrades and check Sharp and Bun password verification.
 The production image makes application files readable to the bun group after copying from the protected mode-0600 VPS checkout while keeping root ownership.
 The production image CI job builds from a restricted checkout to catch unreadable runtime files before deployment.
 The artwork verifier keeps its separate reproducibility pin.
@@ -56,5 +56,5 @@ docker run --rm -i --network container:"$mongo" review-runtime bun - < scripts/c
   Keep demo seeding confined to the explicit `development` target used by local and CI database builds.
   See [database setup](../../db/README.md) for account provisioning and existing-volume behavior.
 - The production `Dockerfile` build needs `MONGO_URI` present at build time (module-load side effect) but passes a non-secret placeholder build arg; real credentials arrive only as runtime env.
-- Use the prebuilt Argon2 and Sharp modules with install scripts disabled.
+- Use Bun’s built-in Argon2id implementation and prebuilt Sharp with install scripts disabled.
   The dev compose file keeps separate dependency volumes for the two TypeScript versions.

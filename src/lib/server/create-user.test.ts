@@ -18,8 +18,6 @@ vi.mock('mongodb', async (importOriginal) => ({
 	}
 }));
 
-vi.mock('argon2', () => ({ hash: mocks.hash }));
-
 const runCreateUser = async (...args: string[]) => {
 	const originalArgs = process.argv;
 	const originalExitCode = process.exitCode;
@@ -51,6 +49,7 @@ describe('create-user script', () => {
 		vi.stubEnv('MONGO_URI', 'mongodb://127.0.0.1:1/enstorstark');
 		mocks.findOne.mockResolvedValue(null);
 		mocks.hash.mockResolvedValue('synthetic-password-hash');
+		vi.spyOn(Bun.password, 'hash').mockImplementation(mocks.hash);
 		mocks.insertOne.mockResolvedValue({ insertedId: 'test-id' });
 		vi.spyOn(console, 'log').mockImplementation(() => undefined);
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);

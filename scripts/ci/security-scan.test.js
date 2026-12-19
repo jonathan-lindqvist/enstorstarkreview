@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { onTestFinished, test } from 'bun:test';
 import { scanImage, scan } from './security-scan.js';
 
 const integrity = 'sha512-' + 'A'.repeat(86) + '==';
@@ -15,21 +15,18 @@ const artifacts = [
 	{ type: 'npm', name: 'native', version: '2.0.0' }
 ];
 
-function fixture(
-	t,
-	{
-		locked = packages,
-		workspaces = {},
-		inventory = artifacts,
-		relationships = [{ type: 'dependency-of' }],
-		syft = 0,
-		refresh = 0,
-		grype = 0,
-		report = 'No vulnerabilities found'
-	} = {}
-) {
+function fixture({
+	locked = packages,
+	workspaces = {},
+	inventory = artifacts,
+	relationships = [{ type: 'dependency-of' }],
+	syft = 0,
+	refresh = 0,
+	grype = 0,
+	report = 'No vulnerabilities found'
+} = {}) {
 	const root = mkdtempSync(join(tmpdir(), 'security-scan-'));
-	t.after(() => rmSync(root, { recursive: true, force: true }));
+	onTestFinished(() => rmSync(root, { recursive: true, force: true }));
 	const lock = join(root, 'bun.lock');
 	writeFileSync(lock, JSON.stringify({ packages: locked, workspaces }));
 	const output = join(root, 'reports');
@@ -70,9 +67,9 @@ function fixture(
 	return { calls, output, execute: () => scan(lock, output, run) };
 }
 
-test('Syft receives the original dependency tree, source and integrity', async (t) => {
+test('Syft receives the original dependency tree, source and integrity', async () => {
 	const root = { name: 'app', devDependencies: { '@scope/lib': '1.0.0' } };
-	const { execute, output } = fixture(t, { workspaces: { '': root } });
+	const { execute, output } = fixture({ workspaces: { '': root } });
 	await execute();
 	const { packages } = JSON.parse(readFileSync(join(output, 'package-lock.json'), 'utf8'));
 	assert.deepEqual(packages[''], root);
@@ -83,9 +80,9 @@ test('Syft receives the original dependency tree, source and integrity', async (
 	assert.equal(packages['node_modules/@scope/lib/node_modules/native'].inBundle, true);
 });
 
-test('inventory overlaps the mandatory refresh and matching waits for both', async (t) => {
+test('inventory overlaps the mandatory refresh and matching waits for both', async () => {
 	const refresh = Promise.withResolvers();
-	const { execute, calls } = fixture(t, { refresh: refresh.promise });
+	const { execute, calls } = fixture({ refresh: refresh.promise });
 	const pending = execute();
 	await new Promise((resolve) => setImmediate(resolve));
 	assert.deepEqual(calls, ['refresh', 'syft']);
@@ -94,27 +91,27 @@ test('inventory overlaps the mandatory refresh and matching waits for both', asy
 	assert.deepEqual(calls, ['refresh', 'syft', 'grype']);
 });
 
-test('a failed database update prevents matching even with a complete SBOM', async (t) => {
-	const { execute, calls } = fixture(t, { refresh: 1 });
+test('a failed database update prevents matching even with a complete SBOM', async () => {
+	const { execute, calls } = fixture({ refresh: 1 });
 	await assert.rejects(execute, /database/);
 	assert.deepEqual(calls, ['refresh', 'syft']);
 });
 
-test('complete inventories allow clean and Medium reports, and preserve blocking reports', async (t) => {
+test('complete inventories allow clean and Medium reports, and preserve blocking reports', async () => {
 	for (const [report, grype] of [
 		['clean', 0],
 		['Medium', 0],
 		['High (no fix)', 2],
 		['Critical', 2]
 	]) {
-		const { execute, output, calls } = fixture(t, { report, grype });
+		const { execute, output, calls } = fixture({ report, grype });
 		assert.equal(await execute(), grype);
 		assert.deepEqual(calls, ['refresh', 'syft', 'grype']);
 		assert.equal(readFileSync(join(output, 'grype.txt'), 'utf8'), report);
 	}
 });
 
-test('missing dev, optional or mismatched versions and Syft failures stop before matching', async (t) => {
+test('missing dev, optional or mismatched versions and Syft failures stop before matching', async () => {
 	for (const options of [
 		{ inventory: [] },
 		{ inventory: [{ ...artifacts[0], metadata: {} }, artifacts[1]] },
@@ -124,18 +121,18 @@ test('missing dev, optional or mismatched versions and Syft failures stop before
 		{ inventory: [artifacts[0], { ...artifacts[1], version: '1.0.0' }] },
 		{ syft: 1 }
 	]) {
-		const { execute, calls } = fixture(t, options);
+		const { execute, calls } = fixture(options);
 		await assert.rejects(execute, /Syft|SBOM/);
 		assert.deepEqual(calls, ['refresh', 'syft']);
 	}
 });
 
-test('scanner and database errors cannot pass as a clean scan', async (t) => {
-	await assert.rejects(fixture(t, { grype: 1 }).execute, /Grype/);
-	await assert.rejects(fixture(t, { report: '' }).execute, /Grype/);
+test('scanner and database errors cannot pass as a clean scan', async () => {
+	await assert.rejects(fixture({ grype: 1 }).execute, /Grype/);
+	await assert.rejects(fixture({ report: '' }).execute, /Grype/);
 });
 
-test('workspace links retain full coverage of their nested dependencies', async (t) => {
+test('workspace links retain full coverage of their nested dependencies', async () => {
 	const locked = {
 		...packages,
 		'@app/api': ['@app/api@workspace:tools/api-types'],
@@ -147,9 +144,9 @@ test('workspace links retain full coverage of their nested dependencies', async 
 		{ type: 'npm', name: '@app/api', version: '0.0.0' },
 		{ type: 'npm', name: 'typescript', version: '5.9.3', metadata: { integrity } }
 	];
-	assert.equal(await fixture(t, { locked, workspaces, inventory }).execute(), 0);
+	assert.equal(await fixture({ locked, workspaces, inventory }).execute(), 0);
 	await assert.rejects(
-		fixture(t, { locked, workspaces, inventory: inventory.slice(0, -1) }).execute,
+		fixture({ locked, workspaces, inventory: inventory.slice(0, -1) }).execute,
 		/typescript/
 	);
 	for (const entry of [
@@ -159,22 +156,21 @@ test('workspace links retain full coverage of their nested dependencies', async 
 	]) {
 		await assert.rejects(
 			async () =>
-				fixture(t, { locked: { ...locked, '@app/api': [entry] }, workspaces, inventory }).execute(),
+				fixture({ locked: { ...locked, '@app/api': [entry] }, workspaces, inventory }).execute(),
 			/Unsupported/
 		);
 	}
 });
 
-test('image scans require OS, Bun and native dependencies before gating on High', async (t) => {
+test('image scans require OS, Bun and native dependencies before gating on High', async () => {
 	const inventory = [
 		['binary', 'bun'],
 		['apk', 'musl'],
 		['npm', 'sharp'],
-		['npm', 'argon2'],
 		['npm', 'mongodb']
 	].map(([type, name]) => ({ type, name, version: '1' }));
 	const root = mkdtempSync(join(tmpdir(), 'image-scan-'));
-	t.after(() => rmSync(root, { recursive: true, force: true }));
+	onTestFinished(() => rmSync(root, { recursive: true, force: true }));
 	for (let i = 0; i <= inventory.length; i++) {
 		const execute = () =>
 			scanImage(join(root, String(i)), (name, args, { cwd }) => {

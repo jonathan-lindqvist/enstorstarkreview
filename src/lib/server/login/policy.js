@@ -11,9 +11,9 @@ export const getPasswordLengthError = (password) => {
 	return null;
 };
 
-export const ARGON2_OPTIONS = {
+// Bun fixes Argon2id at one lane and a 32-byte output.
+export const ARGON2_OPTIONS = /** @type {const} */ ({
+	algorithm: 'argon2id',
 	memoryCost: 19456,
-	timeCost: 2,
-	hashLength: 32,
-	parallelism: 1
-};
+	timeCost: 2
+});

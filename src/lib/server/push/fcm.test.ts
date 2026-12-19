@@ -55,7 +55,7 @@ const createHarness = (respond: (token: string) => Response = () => json(200, { 
 			clientEmail: 'push@enstorstark.iam',
 			privateKey: PEM
 		},
-		fetch: fetch as typeof globalThis.fetch,
+		fetch,
 		now: () => clock
 	});
 	return { sender, calls, fetch };
@@ -187,7 +187,7 @@ describe('FCM sender', () => {
 		const fetch = vi.fn(async () => json(400, { error: 'invalid_grant' }));
 		const sender = createFcmSender({
 			serviceAccount: { projectId: 'p', clientEmail: 'e', privateKey: PEM },
-			fetch: fetch as typeof globalThis.fetch,
+			fetch,
 			now: () => clock
 		});
 

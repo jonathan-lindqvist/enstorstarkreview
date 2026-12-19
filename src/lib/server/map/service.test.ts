@@ -1,3 +1,4 @@
+import type { Fetch } from '#lib/types/fetch.js';
 import { createReviewMapService } from './service';
 import { createMarkerLoader } from './markers';
 import { createGeocodeStore } from './geocodes';
@@ -570,7 +571,7 @@ describe('gradual public geocoding', () => {
 
 	it('rejects a Nominatim redirect without geocoding through the destination or fallback', async () => {
 		mocks.barRows.mockResolvedValueOnce([tallinnReview]);
-		const fetchMock = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Redirect refused'));
+		const fetchMock = vi.fn<Fetch>().mockRejectedValue(new TypeError('Redirect refused'));
 		vi.stubGlobal('fetch', fetchMock);
 		vi.spyOn(console, 'error').mockImplementation(() => undefined);
 		const { resolveOnePublicReviewMapMarker } = await loadModule();

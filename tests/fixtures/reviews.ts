@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { test as base } from '@playwright/test';
-import { hash } from 'argon2';
+import { ARGON2_OPTIONS } from '../../src/lib/server/login/policy.js';
 import { MongoClient, ObjectId, type Collection, type Db, type Document } from 'mongodb';
 import { copyFile, mkdir, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -122,7 +122,7 @@ const setupReviews = async () => {
 	await users.insertOne({
 		_id: new ObjectId(),
 		username: publisherUsername,
-		password: await hash(publisherPassword)
+		password: await Bun.password.hash(publisherPassword, ARGON2_OPTIONS)
 	});
 
 	await mkdir(reviewImageDirectory, { recursive: true });

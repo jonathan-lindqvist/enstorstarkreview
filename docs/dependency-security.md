@@ -12,6 +12,10 @@ Bundled packages use their parent archive.
 The scan checks that Syft reports dependency relationships and verifies each locked registry hash.
 Bun runs the existing ESLint configuration including custom and Svelte rules.
 Vitest remains the coverage runner because CI enforces branch and statement thresholds and includes untested source files.
+Bun’s password API handles Argon2id, and `Bun.YAML` parses the OpenAPI contract.
+The `yaml` development dependency provides syntax trees and source locations for workflow linting.
+CI validates the published Grype database checksum with `Bun.stdin.json()`.
+The deployment and mobile test suites still use Python.
 The earlier Node and npm notes below describe historical decisions.
 
 ## SvelteKit 3 migration and CI inventory, 2026-12-17
