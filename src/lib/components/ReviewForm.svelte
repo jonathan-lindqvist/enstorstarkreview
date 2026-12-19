@@ -309,8 +309,7 @@
 			placeholder={descriptionTemplate}
 			class="field resize-y {hasError('description') ? 'border-red-500! ring-2 ring-red-100' : ''}"
 			bind:value={description}
-			required
-		></textarea>
+			required></textarea>
 		<p class="field-help mt-2">
 			Skriv med <code>**fetstil**</code>, <code>*kursiv*</code>, <code>- punktlista</code> eller
 			<code>1. numrerad lista</code>.

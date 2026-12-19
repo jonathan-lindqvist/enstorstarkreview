@@ -5,13 +5,13 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { scanImage, scan } from './security-scan.js';
 
+const integrity = 'sha512-' + 'A'.repeat(86) + '==';
 const packages = {
-	'': { name: 'app' },
-	'node_modules/@scope/lib': { version: '1.0.0', dev: true },
-	'node_modules/parent/node_modules/native': { version: '2.0.0', optional: true }
+	'@scope/lib': ['@scope/lib@1.0.0', '', { dependencies: { native: '2.0.0' } }, integrity],
+	'@scope/lib/native': ['native@2.0.0', '', { bundled: true }]
 };
 const artifacts = [
-	{ type: 'npm', name: '@scope/lib', version: '1.0.0' },
+	{ type: 'npm', name: '@scope/lib', version: '1.0.0', metadata: { integrity } },
 	{ type: 'npm', name: 'native', version: '2.0.0' }
 ];
 
@@ -19,7 +19,9 @@ function fixture(
 	t,
 	{
 		locked = packages,
+		workspaces = {},
 		inventory = artifacts,
+		relationships = [{ type: 'dependency-of' }],
 		syft = 0,
 		refresh = 0,
 		grype = 0,
@@ -28,8 +30,8 @@ function fixture(
 ) {
 	const root = mkdtempSync(join(tmpdir(), 'security-scan-'));
 	t.after(() => rmSync(root, { recursive: true, force: true }));
-	const lock = join(root, 'package-lock.json');
-	writeFileSync(lock, JSON.stringify({ packages: locked }));
+	const lock = join(root, 'bun.lock');
+	writeFileSync(lock, JSON.stringify({ packages: locked, workspaces }));
 	const output = join(root, 'reports');
 	const calls = [];
 	const run = (name, args, { cwd, env }) => {
@@ -37,11 +39,11 @@ function fixture(
 		assert.equal(cwd, output);
 		if (name === 'syft') {
 			assert.equal(env.SYFT_JAVASCRIPT_INCLUDE_DEV_DEPENDENCIES, 'true');
-			assert.equal(
-				readFileSync(join(cwd, 'package-lock.json'), 'utf8'),
-				readFileSync(lock, 'utf8')
+			assert.ok(JSON.parse(readFileSync(join(cwd, 'package-lock.json'), 'utf8')).packages);
+			writeFileSync(
+				join(cwd, 'sbom.json'),
+				JSON.stringify({ artifacts: inventory, artifactRelationships: relationships })
 			);
-			writeFileSync(join(cwd, 'sbom.json'), JSON.stringify({ artifacts: inventory }));
 			return { status: syft };
 		}
 		assert.equal(name, 'grype');
@@ -67,6 +69,19 @@ function fixture(
 	};
 	return { calls, output, execute: () => scan(lock, output, run) };
 }
+
+test('Syft receives the original dependency tree, source and integrity', async (t) => {
+	const root = { name: 'app', devDependencies: { '@scope/lib': '1.0.0' } };
+	const { execute, output } = fixture(t, { workspaces: { '': root } });
+	await execute();
+	const { packages } = JSON.parse(readFileSync(join(output, 'package-lock.json'), 'utf8'));
+	assert.deepEqual(packages[''], root);
+	const parent = packages['node_modules/@scope/lib'];
+	assert.deepEqual(parent.dependencies, { native: '2.0.0' });
+	assert.equal(parent.integrity, integrity);
+	assert.equal(parent.resolved, 'https://registry.npmjs.org/@scope/lib/-/lib-1.0.0.tgz');
+	assert.equal(packages['node_modules/@scope/lib/node_modules/native'].inBundle, true);
+});
 
 test('inventory overlaps the mandatory refresh and matching waits for both', async (t) => {
 	const refresh = Promise.withResolvers();
@@ -102,6 +117,8 @@ test('complete inventories allow clean and Medium reports, and preserve blocking
 test('missing dev, optional or mismatched versions and Syft failures stop before matching', async (t) => {
 	for (const options of [
 		{ inventory: [] },
+		{ inventory: [{ ...artifacts[0], metadata: {} }, artifacts[1]] },
+		{ relationships: [] },
 		{ inventory: artifacts.slice(1) },
 		{ inventory: artifacts.slice(0, 1) },
 		{ inventory: [artifacts[0], { ...artifacts[1], version: '1.0.0' }] },
@@ -121,43 +138,36 @@ test('scanner and database errors cannot pass as a clean scan', async (t) => {
 test('workspace links retain full coverage of their nested dependencies', async (t) => {
 	const locked = {
 		...packages,
-		'': { workspaces: ['tools/api-types'] },
-		'node_modules/@enstorstarkreview/api-types': { link: true, resolved: 'tools/api-types' },
-		'tools/api-types': { name: '@enstorstarkreview/api-types', version: '0.0.0' },
-		'tools/api-types/node_modules/typescript': { version: '5.9.3' }
+		'@app/api': ['@app/api@workspace:tools/api-types'],
+		'@app/api/typescript': ['typescript@5.9.3', '', {}, integrity]
 	};
-	const rootInventory = [
+	const workspaces = { 'tools/api-types': { name: '@app/api', version: '0.0.0' } };
+	const inventory = [
 		...artifacts,
-		{ type: 'npm', name: '@enstorstarkreview/api-types', version: '0.0.0' }
+		{ type: 'npm', name: '@app/api', version: '0.0.0' },
+		{ type: 'npm', name: 'typescript', version: '5.9.3', metadata: { integrity } }
 	];
-	const inventory = [...rootInventory, { type: 'npm', name: 'typescript', version: '5.9.3' }];
-	assert.equal(await fixture(t, { locked, inventory }).execute(), 0);
-	await assert.rejects(fixture(t, { locked, inventory: rootInventory }).execute, /typescript/);
-	const link = 'node_modules/@enstorstarkreview/api-types';
-	for (const change of [
-		{ '': { workspaces: [] } },
-		{ '': { workspaces: 'tools/api-types' } },
-		{ [link]: { ...locked[link], version: '1.0.0' } }
+	assert.equal(await fixture(t, { locked, workspaces, inventory }).execute(), 0);
+	await assert.rejects(
+		fixture(t, { locked, workspaces, inventory: inventory.slice(0, -1) }).execute,
+		/typescript/
+	);
+	for (const entry of [
+		'other@workspace:tools/api-types',
+		'@app/api@workspace:../external',
+		'file:unknown'
 	]) {
 		await assert.rejects(
-			fixture(t, { locked: { ...locked, ...change }, inventory }).execute,
-			/workspace link/
-		);
-	}
-	for (const resolved of ['../external', 'tools/api-types']) {
-		await assert.rejects(
-			fixture(t, {
-				locked: { ...locked, 'node_modules/other': { link: true, resolved } },
-				inventory
-			}).execute,
-			/other/
+			async () =>
+				fixture(t, { locked: { ...locked, '@app/api': [entry] }, workspaces, inventory }).execute(),
+			/Unsupported/
 		);
 	}
 });
 
-test('image scans require OS, Node and native dependencies before gating on High', async (t) => {
+test('image scans require OS, Bun and native dependencies before gating on High', async (t) => {
 	const inventory = [
-		['binary', 'node'],
+		['binary', 'bun'],
 		['apk', 'musl'],
 		['npm', 'sharp'],
 		['npm', 'argon2'],

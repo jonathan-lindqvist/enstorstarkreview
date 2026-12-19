@@ -29,8 +29,16 @@ jobs:
           sparse-checkout-cone-mode: false
           sparse-checkout: |
             /package.json
-            /package-lock.json
+            /bun.lock
             /scripts/ci/security-scan.js
+      - &bun
+        name: Extract pinned Bun
+        run: |
+          container=$(docker create oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8)
+          trap 'docker rm "$container" >/dev/null' EXIT
+          mkdir "$RUNNER_TEMP/bun-bin"
+          docker cp "$container:/usr/local/bin/bun" "$RUNNER_TEMP/bun-bin/bun"
+          echo "$RUNNER_TEMP/bun-bin" >> "$GITHUB_PATH"
       - &keys
         id: keys
         name: Identify the published Grype database
@@ -82,7 +90,7 @@ jobs:
           DATABASE_CACHE_HIT: ${{ steps.database.outputs.cache-hit }}
         run: |
           echo "Grype database cache hit: ${DATABASE_CACHE_HIT:-false}" >> "$GITHUB_STEP_SUMMARY"
-          node scripts/ci/security-scan.js "$RUNNER_TEMP/reports"
+          bun scripts/ci/security-scan.js "$RUNNER_TEMP/reports"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -120,6 +128,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - *bun
       - *keys
       - *archives
       - *install
@@ -130,14 +139,14 @@ jobs:
           docker build --build-arg MONGO_URI=mongodb://localhost:27017/enstorstark -t review-runtime .
           mongo=$(docker run --rm -d --network none mongo:7)
           trap 'docker rm -f "$mongo" >/dev/null' EXIT
-          docker run --rm -i --network container:"$mongo" review-runtime node --input-type=module < scripts/ci/runtime-smoke.js
+          docker run --rm -i --network container:"$mongo" review-runtime bun - < scripts/ci/runtime-smoke.js
       - name: Scan the runtime filesystem
         env:
           GRYPE_DB_CACHE_DIR: ${{ runner.temp }}/grype-db
           DATABASE_CACHE_HIT: ${{ steps.database.outputs.cache-hit }}
         run: |
           echo "Grype database cache hit: ${DATABASE_CACHE_HIT:-false}" >> "$GITHUB_STEP_SUMMARY"
-          node scripts/ci/security-scan.js "$RUNNER_TEMP/reports" --image
+          bun scripts/ci/security-scan.js "$RUNNER_TEMP/reports" --image
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

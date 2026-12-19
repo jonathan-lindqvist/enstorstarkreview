@@ -1,5 +1,5 @@
-#!/usr/bin/env node
-// Seed the database with random demo bars: node scripts/seed-bars.js [count] [--fresh]
+#!/usr/bin/env bun
+// Seed the database with random demo bars: bun scripts/seed-bars.js [count] [--fresh]
 // Development only. Images go to REVIEW_IMAGE_DIR, else uploads/images.
 
 import { MongoClient, ObjectId } from 'mongodb';
@@ -83,8 +83,16 @@ const int = (min, max) => min + Math.floor(Math.random() * (max - min + 1));
 const args = process.argv.slice(2);
 const count = Number(args.find((a) => /^\d+$/.test(a))) || 20;
 
+// Bun loads .env even for direct script invocations. Never follow arbitrary app
+// credentials, replica set discovery, or a forwarded port supplied by that file.
+const uri = process.env.MONGO_URI ?? 'mongodb://localhost:27017/enstorstark';
+const local = ['mongodb://localhost:27017/enstorstark', 'mongodb://127.0.0.1:27017/enstorstark'];
+const compose =
+	uri === 'mongodb://mongo:27017/enstorstark' && process.env.NODE_ENV === 'development';
+if (!local.includes(uri) && !compose) throw new Error('Expected a local development database.');
+
 mkdirSync(IMAGE_DIR, { recursive: true });
-const client = new MongoClient(process.env.MONGO_URI || 'mongodb://localhost:27017');
+const client = new MongoClient(compose ? uri : local[1], { directConnection: true });
 
 try {
 	await client.connect();

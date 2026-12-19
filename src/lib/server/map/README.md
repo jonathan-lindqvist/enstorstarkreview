@@ -2,7 +2,7 @@
 
 This directory separates stored map reads from external address lookup.
 It owns address matching, Nominatim transport, persisted geocode claims/results, marker serialization, and coordination.
-[review-map.ts](../review-map.ts) composes one production service per Node process.
+[review-map.ts](../review-map.ts) composes one production service per Bun process.
 
 [Server overview](../README.md) · [Browser map](../../components/README.md#map-and-visitor-preferences) · [Detailed map policy](../../../../docs/agents/map.md)
 

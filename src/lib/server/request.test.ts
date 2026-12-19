@@ -41,6 +41,15 @@ describe('getRequestIp', () => {
 		expect(getRequestIp(event)).toBe('192.0.2.12');
 	});
 
+	it('ignores a blank first proxy hop and a blank real IP', () => {
+		vi.stubEnv('TRUST_PROXY', 'true');
+		const event = makeEvent(
+			{ 'x-forwarded-for': ', 192.0.2.1', 'x-real-ip': ' ' },
+			() => '127.0.0.1'
+		);
+		expect(getRequestIp(event)).toBe('127.0.0.1');
+	});
+
 	it('returns unknown when client address throws', () => {
 		const event = makeEvent({}, () => {
 			throw new Error('no address');

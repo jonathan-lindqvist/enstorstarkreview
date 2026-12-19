@@ -252,7 +252,7 @@ The script dissolves the boundary polygons in SWEREF 99 TM and reprojects them t
 
 ## Development demo reviews
 
-`npm run seed-bars` runs `scripts/seed-bars.js`.
+`bun run seed-bars` runs `scripts/seed-bars.js`.
 Each ten-record cycle has six complete beer records (one draft), one explicit null volume and brand, and three older public legacy records with genuinely missing optional fields.
 Preserve both missing and null coverage, regular/happy-hour prices, listed/custom brands and valid ratings.
 Legacy publication status stays absent so the public fallback is exercised.

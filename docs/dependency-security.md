@@ -1,5 +1,19 @@
 # Dependency security
 
+## Bun 1.5.0 migration, 2026-12-19
+
+Bun runs the application, scripts, builds and tests.
+The frozen lockfile preserves the separate generator workspace and optional native modules.
+Dependency lifecycle scripts are disabled in Docker.
+Syft’s Bun catalog omitted locked packages during verification.
+The scanner therefore converts every resolved name and version in `bun.lock` into a temporary npm inventory for Syft and rejects incomplete results before Grype runs.
+The inventory retains scoped and nested packages, workspace dependencies, registry tarball URLs and integrity hashes.
+Bundled packages use their parent archive.
+The scan checks that Syft reports dependency relationships and verifies each locked registry hash.
+Bun runs the existing ESLint configuration including custom and Svelte rules.
+Vitest remains the coverage runner because CI enforces branch and statement thresholds and includes untested source files.
+The earlier Node and npm notes below describe historical decisions.
+
 ## SvelteKit 3 migration and CI inventory, 2026-12-17
 
 Kit 3.5.3 and adapter-node 6.0.7 replace Kit 2.70.4 and adapter-node 5.5.8.
@@ -11,7 +25,7 @@ No suppression or severity exception was added.
 - Node `^22.17.0 || >=24.0.0` meets Kit's runtime requirement.
   The only dependency outside both minima is the existing optional Sharp binary for 32-bit Windows.
 - ESLint 10 uses its bundled types and a direct pin for the recommended rules in `@eslint/js`.
-  Run `npm run lint` and `npm run test:ci` when updating the Svelte or TypeScript lint plugins.
+  Run `bun lint` and `bun run test:ci` when updating the Svelte or TypeScript lint plugins.
 - The application uses TypeScript 6.0.3.
   The private [API generator workspace](../tools/api-types/package.json) keeps TypeScript 5.9.3 for openapi-typescript 7.13.0 until it supports TypeScript 6.
   One lockfile covers both trees, including nested and optional packages.
@@ -29,7 +43,7 @@ No suppression or severity exception was added.
 The lockfile is the source of the npm inventory under ASVS `v5.0.0-15.1.2`.
 Review resolved origins and integrity against the public npm registry when updating it.
 The full audits and [remediation policy](#remediation-deadlines) support `v5.0.0-15.1.1` and `v5.0.0-15.2.1`.
-A separate [production image scan](deployment.md#required-pr-checks-and-coverage) covers Alpine, Node and the installed runtime packages.
+A separate [production image scan](deployment.md#required-pr-checks-and-coverage) covers Alpine, Bun and the installed runtime packages.
 Neither scan includes the native mobile dependency trees.
 
 ## Sun-and-shade libraries: 2026-11-09
@@ -189,38 +203,12 @@ When a patch is unavailable, document the advisory ID, dependency chain, exposur
 
 ## Repeatable maintenance
 
-Start with the full audit and dependency paths, then select patched compatible versions:
-
-```bash
-docker compose -f docker-compose.dev.yml exec app npm audit
-docker compose -f docker-compose.dev.yml exec app npm audit --package-lock-only
-docker compose -f docker-compose.dev.yml exec app npm explain <package>
-```
-
-For a direct update, substitute the reviewed package/version; for a transitive update, refresh it within the parent's range.
-These commands update repository files:
-
-```bash
-docker compose -f docker-compose.dev.yml exec app npx --yes --package npm@11.21.0 npm install --save-exact --package-lock-only --ignore-scripts <package>@<version>
-docker compose -f docker-compose.dev.yml exec app npx --yes --package npm@11.21.0 npm update --package-lock-only --ignore-scripts <transitive-package>
-```
-
-Commit `package.json` and `package-lock.json` together.
-Avoid `audit fix --force`, `--legacy-peer-deps`, audit exclusions, or unrelated major upgrades.
-Preserve optional native packages for supported platforms.
-Never edit resolved versions or integrity hashes by hand.
-
-Refresh the persistent development dependency volumes after updates.
-Run `docker compose -f docker-compose.dev.yml exec app npm ci --ignore-scripts=false`, then restart the app with `docker compose -f docker-compose.dev.yml restart app`.
-This replaces installed dependencies without deleting MongoDB data.
-`make dev-rebuild` also rebuilds the development image and recreates only the dependency volumes; do not use `make dev-reset` for an update.
-Rebuild the production image before deployment so old bundled native libraries are replaced too.
-
-Run the full unit and integration suites, `npm run check`, `npm run lint`, and `npm run api:lint`, then repeat both audit commands.
-Contract/type freshness is covered by the unit suite; unchanged OpenAPI does not require regenerating types.
-Browser tests require the development MongoDB and local mock webhook described in the README.
-
-Never report a restricted or ignored audit as a clean full audit.
+Run `bun audit` and inspect the affected dependency paths with `bun why <package>`.
+Use `bun add --exact --ignore-scripts <package>@<version>` for a reviewed direct update or `bun update --ignore-scripts <transitive-package>` within the parent range.
+Review the manifest and lockfile diff, including optional packages and registry integrity.
+Run `bun install --frozen-lockfile --ignore-scripts` and `make dev-rebuild` to refresh persistent development dependencies without deleting MongoDB data.
+Run `make ci FULL=1`, repeat the audit, and verify both [security scans](deployment.md#required-pr-checks-and-coverage).
+Use a development database and mocked delivery for browser tests.
 
 ## Regression evidence
 

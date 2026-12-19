@@ -18,7 +18,7 @@ Opening, reopening or updating an active PR starts checks, as does marking a dra
 Draft PR events skip all its jobs, including **CI passed**; GitHub still records a skipped workflow run.
 Converting an active PR back to draft cancels its previous in-progress run through the existing PR concurrency group and starts no jobs.
 **Security scan** runs first with read-only access and a five-minute timeout.
-It verifies the pinned Syft and Grype archive checksums, then generates a Syft JSON SBOM from the complete npm lockfile, including development and optional dependencies.
+It verifies the pinned Syft and Grype archive checksums, then generates a Syft JSON SBOM from the complete Bun lockfile, including development and optional dependencies.
 [The scanner](../scripts/ci/security-scan.js) checks every locked package name and version against the inventory in a clean directory before vulnerability matching.
 A missing or incomplete inventory, scanner error, failed database refresh check or High or Critical finding blocks all later builds, even if a fix is unavailable.
 Both jobs restore the database only for the published archive checksum.
@@ -27,19 +27,19 @@ Matching uses the refreshed database only after both steps succeed.
 The job summary shows the cache result and separate timings for database refresh, inventory and matching.
 The first two timings overlap.
 Findings appear in the job summary, and the SBOM and text report are retained for 14 days.
-For local reproduction, put the [workflow's pinned binaries](../.github/workflows/ci.yml) on your PATH and run `node scripts/ci/security-scan.js ci-output/security` with a fresh output directory under an existing `ci-output/`.
+For local reproduction, put the [workflow's pinned binaries](../.github/workflows/ci.yml) on your PATH and run `bun scripts/ci/security-scan.js ci-output/security` with a fresh output directory under an existing `ci-output/`.
 The exit code is 2 for blocking findings and 1 for scanner errors.
-Run both [npm audits](dependency-security.md#repeatable-maintenance) during dependency maintenance.
+Run the [Bun audit](dependency-security.md#repeatable-maintenance) during dependency maintenance.
 
 After a successful scan, CI calls the optional [mobile checks](../mobile/README.md#checks-in-ci) for relevant changes and runs the required matrix in parallel.
 The required **Production image** job builds the final Docker image in parallel with that matrix.
 It verifies the non-root runtime, backup tools, an in-memory Sharp image round trip and Argon2 hashing.
 The app shares only loopback with a disposable MongoDB container for login, authenticated reads, logout and rejection of the revoked token.
-Syft inventories the image and the job checks for Node, musl, MongoDB, Sharp and Argon2 before applying the same Grype threshold.
+Syft inventories the image and the job checks for Bun, musl, MongoDB, Sharp and Argon2 before applying the same Grype threshold.
 Its separate SBOM and report are kept for 14 days.
-To reproduce it, follow [production image verification](agents/dependencies-and-deployment.md#production-image-verification) and run `node scripts/ci/security-scan.js ci-output/runtime --image` with a fresh report directory.
+To reproduce it, follow [production image verification](agents/dependencies-and-deployment.md#production-image-verification) and run `bun scripts/ci/security-scan.js ci-output/runtime --image` with a fresh report directory.
 The independent scheduled and manual app releases are unchanged.
-The workflow runs `make ci`, the same entry point as a local run, once per check group on its own runner: `make ci CHECKS=checks` (formatting, Markdown line breaks, lint, Svelte/TypeScript, OpenAPI lint, CI-helper regressions, shell scripts, and all Vitest tests against the coverage floor), `rehearsal` (a real backup/restore rehearsal in a Docker container), and `integration-1` to `integration-3` (the Playwright shards).
+The workflow runs `make ci`, the same entry point as a local run, once per check group on its own runner: `make ci CHECKS=checks` (formatting, Markdown line breaks, lint, Svelte/TypeScript, OpenAPI lint, CI-helper regressions, shell scripts, and one application test run with Vitest coverage under Bun), `rehearsal` (a real backup/restore rehearsal in a Docker container), and `integration-1` to `integration-3` (the Playwright shards).
 The checks group also runs the [shipped artwork verifier](../assets/glass/README.md), which runs locally as part of `make ci FULL=1`.
 Browser tests use a disposable seeded MongoDB per shard, one Playwright worker, temporary uploads, and the existing local Discord delivery mock.
 The CI runner assigns slower files first using estimated durations in [run.js](../scripts/ci/run.js).
@@ -64,8 +64,8 @@ All UI tests must also pass.
 Keep Vitest and `@vitest/coverage-v8` versions aligned in the lockfile.
 
 The coverage floor is committed in `vite.config.ts` as `coverage.thresholds`: one percentage each for lines, branches, functions, and statements.
-`npm run test:coverage` fails if any metric falls below its floor, so CI measures only the tested revision and needs no baseline checkout.
-When coverage improves, `npm run test:coverage:update` raises the floor to the measured values; commit that change with the PR.
+`bun run test:coverage` fails if any metric falls below its floor, so CI measures only the tested revision and needs no baseline checkout.
+When coverage improves, `bun run test:coverage:update` raises the floor to the measured values; commit that change with the PR.
 Lower the floor only as a deliberate, reviewed decision.
 
 Each group's check summary and the measured coverage are on the run's summary page; coverage artifacts are kept for 30 days.
@@ -74,30 +74,34 @@ Application secrets and SSH credentials are never available to PR jobs.
 Actions are pinned to full reviewed commit SHAs; verify upstream releases before updating those pins.
 
 On GitHub, `make ci` also loads `docker-compose.ci.github.yml`, which caches the CI image's layers in the GitHub Actions cache.
-The image is rebuilt only when `Dockerfile.ci`, the lockfile, the dependency fields of `package.json`, or the base images change.
+The image is rebuilt only when `Dockerfile.ci`, the lockfile, the package manifests, `bunfig.toml`, or the base images change.
 The workflow sets up buildx and exports the job's cache token with `actions/github-script`, so the token reaches the build; it can access only this repository's Actions cache for the run.
 A PR reads the cache from `main` and writes its own, so the first run after a lockfile change rebuilds.
+The CI image installs browsers from the three locked Playwright packages in a separate layer.
+Changes to unrelated dependencies only rebuild the Bun download cache.
+Script-only edits leave both install layers cached.
 Local runs use Docker's normal build cache.
 
 `make check` runs the fast checks in a disposable container in about a minute, `make ci` adds Playwright against its own seeded MongoDB and lists the backup/restore rehearsal as skipped, and `make ci FULL=1` runs every matrix group including the rehearsal; see [Run the CI checks](../README.md#run-the-ci-checks).
 To run them one at a time instead, with a development/test Mongo URI:
 
 ```sh
-npm ci --ignore-scripts=false
-npm run test:coverage
-npm run test:ci
-npm run test:deploy:restore
-npm run check
-npm run lint
-npm run api:lint
+bun install --frozen-lockfile --ignore-scripts
+bun test ./src/
+bun run test:coverage
+bun run test:ci
+bun run test:deploy:restore
+bun check
+bun lint
+bun run api:lint
 shellcheck scripts/deploy/ssh-command.sh
-npm run test:integration
+bun run test:integration
 ```
 
 `test:deploy:restore` requires local Docker access.
 Under `make ci FULL=1` it uses the host daemon through the mounted socket and keeps its temporary files in `/tmp/enstorstarkreview-ci`, which is mounted at the same path on the Docker host so the rehearsal's bind mounts resolve.
 It creates uniquely named containers and volumes, restores a review and its image, rejects a malformed Mongo archive, and exercises actual Compose app replacement, duplicate-request skipping, backup-failure cooldown, and retained-image rollback.
-A small Node fixture container verifies orchestration while Playwright verifies application/HTTP behavior.
+A small Bun fixture container verifies orchestration while Playwright verifies application/HTTP behavior.
 The rehearsal checks that Mongo's container and both volumes/data survive app replacement and rollback.
 A separate maintenance phase applies the production logging and health-check settings, recreates Mongo on the same volume, and verifies authenticated reads, rejection of anonymous and invalid credentials, image persistence, effective log limits, and readable recent logs.
 It removes only its own Docker resources and never contacts the production site.
@@ -334,7 +338,7 @@ sudo docker compose --project-directory <APP_DIRECTORY> \
 If the rollback override does not exist, create a root-only JSON override setting `services.app.image` to the manifest's `previous_image`.
 Quietly validate Compose, then verify app/Mongo health and the public HTTP responses after recovery.
 
-Rehearse database/image recovery on disposable volumes first, as `npm run test:deploy:restore` does.
+Rehearse database/image recovery on disposable volumes first, as `bun run test:deploy:restore` does.
 For production recovery:
 
 1. Schedule a maintenance window, stop application writes, and take a fresh safety backup.

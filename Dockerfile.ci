@@ -2,14 +2,13 @@
 
 FROM docker:28.5.2-cli AS docker-cli
 
-# Per-layer install inputs, so script edits don't reinstall anything.
-FROM node:26.15.1-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e AS install-inputs
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS install-inputs
 WORKDIR /source
-COPY scripts/ci/image-inputs.js package.json package-lock.json .npmrc ./
+COPY scripts/ci/image-inputs.js package.json bun.lock bunfig.toml ./
 COPY tools/api-types/package.json ./tools/api-types/package.json
-RUN node image-inputs.js . /inputs
+RUN bun image-inputs.js
 
-FROM node:26.15.1-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
 
 # git copies the checkout, python3 runs the deployment tests, and shellcheck checks the
 # restricted SSH command.
@@ -26,13 +25,13 @@ ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
 WORKDIR /opt/ci-playwright
 COPY --from=install-inputs /inputs/playwright/ ./
-RUN npm ci \
-	&& npx playwright install --with-deps chromium firefox \
+RUN bun install --frozen-lockfile --ignore-scripts \
+	&& bun run --bun playwright install --with-deps chromium firefox \
 	&& rm -rf node_modules /var/lib/apt/lists/*
 
-# Warms the npm cache for each run's `npm ci`.
+# Warm Bun's download cache for frozen installs in disposable checkouts.
 WORKDIR /opt/ci-dependencies
 COPY --from=install-inputs /inputs/dependencies/ ./
-RUN npm ci --ignore-scripts=false && rm -rf node_modules tools/api-types/node_modules
+RUN bun install --frozen-lockfile --ignore-scripts && rm -rf node_modules tools/api-types/node_modules
 
 WORKDIR /work

@@ -67,8 +67,10 @@ export interface BarReview extends ReviewRatingValues {
 }
 
 // Serialized version with _id as string (for client-side)
-export interface SerializedBarReview
-	extends Omit<BarReview, '_id' | 'createdAt' | 'updatedAt' | 'mapPosition'> {
+export interface SerializedBarReview extends Omit<
+	BarReview,
+	'_id' | 'createdAt' | 'updatedAt' | 'mapPosition'
+> {
 	_id: string;
 	createdAt: Date | string;
 	updatedAt: Date | string;

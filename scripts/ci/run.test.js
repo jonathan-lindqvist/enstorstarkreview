@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import {
 	balancedShards,
+	checks,
 	checksFor,
 	copyDirectory,
 	deferredChecks,
@@ -390,4 +391,11 @@ test('slow specs go first and new files still run exactly once regardless of dir
 	assert.equal(shards[0][0], 'b');
 	assert.equal(shards[1][0], 'c');
 	assert.ok(shards[1].includes('d'));
+});
+
+test('CI runs the application suite once with coverage', () => {
+	assert.deepEqual(
+		checks.filter(({ name }) => /unit tests/i.test(name)).map(({ name }) => name),
+		['Unit tests and coverage']
+	);
 });

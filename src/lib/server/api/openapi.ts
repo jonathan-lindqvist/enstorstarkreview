@@ -101,8 +101,7 @@ export const toFieldErrors = (errors: ErrorObject[] | null | undefined): ApiFiel
 };
 
 export type SchemaValidationResult<T> =
-	| { ok: true; value: T }
-	| { ok: false; errors: ApiFieldError[] };
+	{ ok: true; value: T } | { ok: false; errors: ApiFieldError[] };
 
 export const validateAgainstSchema = <Name extends ApiSchemaName>(
 	name: Name,

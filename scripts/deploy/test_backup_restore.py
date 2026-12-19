@@ -44,7 +44,7 @@ class BackupRestoreTests(unittest.TestCase):
             # A small real app container exercises Compose replacement and immutable image rollback.
             # HTTP/application behavior is covered separately by the complete Playwright suite.
             (app / "Dockerfile").write_text(
-                'FROM node:22-bookworm-slim\nARG SOURCE_REVISION\nLABEL org.opencontainers.image.revision=$SOURCE_REVISION\nCMD ["sh", "-c", "echo fixture-app-ready; exec sleep infinity"]\n'
+                'FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8\nARG SOURCE_REVISION\nLABEL org.opencontainers.image.revision=$SOURCE_REVISION\nCMD ["sh", "-c", "echo fixture-app-ready; exec sleep infinity"]\n'
             )
             (app / "docker-compose.yml").write_text(json.dumps({
                 "services": {
@@ -167,7 +167,7 @@ class BackupRestoreTests(unittest.TestCase):
                 # A separate maintenance operation applies the production logging/health policy.
                 # Parse only tracked YAML fields; never resolve a production .env or its secrets.
                 production = json.loads(subprocess.check_output([
-                    "node", "--input-type=module", "-e",
+                    "bun", "-e",
                     "import {readFileSync} from 'node:fs'; import {parse} from 'yaml'; "
                     "const {services} = parse(readFileSync('docker-compose.yml', 'utf8')); "
                     "console.log(JSON.stringify({app: {logging: services.app.logging}, "

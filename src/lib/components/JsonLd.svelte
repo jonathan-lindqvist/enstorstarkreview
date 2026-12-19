@@ -4,4 +4,4 @@
 	let { value }: { value: Record<string, unknown> } = $props();
 </script>
 
-<svelte:element this={'script'} type="application/ld+json">{serializeJsonLd(value)}</svelte:element>
+<svelte:element this={"script"} type="application/ld+json">{serializeJsonLd(value)}</svelte:element>
