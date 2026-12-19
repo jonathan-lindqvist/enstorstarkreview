@@ -40,11 +40,13 @@ const runSeeder = async (...args: string[]) => {
 	const originalArgs = process.argv;
 	const originalExitCode = process.exitCode;
 	try {
-		process.argv = ['node', 'scripts/seed-bars.js', ...args];
+		process.argv = ['bun', 'scripts/seed-bars.js', ...args];
 		await import('../../../scripts/seed-bars.js');
+		return process.exitCode;
 	} finally {
 		process.argv = originalArgs;
-		process.exitCode = originalExitCode;
+		// Bun ignores an undefined assignment, leaving a failed seeder's status on the runner.
+		process.exitCode = originalExitCode ?? 0;
 	}
 };
 
@@ -152,8 +154,10 @@ describe('seed-bars script', () => {
 	});
 
 	it('does not delete existing reviews or write images if no author exists', async () => {
+		const runnerStatus = process.exitCode ?? 0;
 		mocks.findUser.mockResolvedValueOnce(null);
-		await runSeeder('10', '--fresh');
+		expect(await runSeeder('10', '--fresh')).toBe(1);
+		expect(process.exitCode ?? 0).toBe(runnerStatus);
 		expect(mocks.deleteBars).not.toHaveBeenCalled();
 		expect(mocks.insert).not.toHaveBeenCalled();
 		expect(mocks.copyImage).not.toHaveBeenCalled();
