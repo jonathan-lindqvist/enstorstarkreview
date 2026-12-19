@@ -1,3 +1,4 @@
+import type { Fetch } from '#lib/types/fetch.js';
 import type { LocatedVenue } from '#lib/types/place-suggestion.js';
 import { MAX_SHORT_TEXT } from '#lib/constants.js';
 import { isValidCoordinates } from '#lib/utils/review-distance.js';
@@ -84,7 +85,7 @@ const readFeatures = async (response: Response): Promise<unknown[]> => {
 };
 
 export const createPhotonClient =
-	(fetchImplementation: typeof fetch = (...args) => fetch(...args), searchUrl = PHOTON_URL) =>
+	(fetchImplementation: Fetch = (...args) => fetch(...args), searchUrl = PHOTON_URL) =>
 	async (query: string): Promise<LocatedVenue[]> => {
 		const url = new URL(searchUrl);
 		url.searchParams.set('q', query);

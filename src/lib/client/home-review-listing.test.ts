@@ -26,7 +26,7 @@ const setup = (fetcher = vi.fn(), initial = batch([1, 2], 2), selectedQuery = qu
 	const client = createHomeReviewListing({
 		initial,
 		query: selectedQuery,
-		fetcher: fetcher as typeof fetch,
+		fetcher,
 		onChange: (value) => (state = value)
 	});
 	return { client, fetcher, state: () => state };

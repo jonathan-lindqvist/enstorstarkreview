@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { checkNativeImports, checkPriceValueParity } from './native.js';
 import { checkRepository } from './repository.js';
 import { checkWorkflow } from './workflows.js';

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { parse } from 'yaml';
 
 const { services } = parse(readFileSync(new URL('../docker-compose.yml', import.meta.url), 'utf8'));
