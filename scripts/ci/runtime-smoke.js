@@ -9,7 +9,6 @@ import { networkInterfaces } from 'node:os';
 import { MongoClient } from 'mongodb';
 import argon2 from 'argon2';
 import sharp from 'sharp';
-import { ARGON2_OPTIONS } from './src/lib/server/login/policy.js';
 
 const require = createRequire(import.meta.url);
 assert.equal(process.getuid(), 1000);
@@ -17,6 +16,7 @@ assert.equal(existsSync('/usr/local/bin/npm'), false);
 assert.equal(existsSync('/bin/busybox'), false);
 assert.ok(readFileSync('/app/package.json').length);
 assert.ok(readFileSync('/app/scripts/create-user.js').length);
+assert.equal(existsSync('/app/src'), false);
 const entryFiles = readdirSync('/app/build/client/_app/immutable/entry');
 assert.ok(entryFiles.length > 0);
 assert.ok(readFileSync('/app/build/client/_app/immutable/entry/' + entryFiles[0]).length);
@@ -24,9 +24,8 @@ execFileSync('sh', ['-c', 'umask 077; exec tar -czf /dev/null -C /app/uploads/im
 for (const name of ['eslint', 'playwright', 'typescript', 'vite', 'vitest', 'openapi-typescript']) {
 	assert.throws(() => require.resolve(name), { code: 'MODULE_NOT_FOUND' });
 }
-assert.equal(process.versions.node.split('.')[0], '26');
-const [, nodeMinor, nodePatch] = process.versions.node.split('.').map(Number);
-assert.ok(nodeMinor > 15 || (nodeMinor === 15 && nodePatch >= 1));
+assert.equal(process.versions.bun, '1.5.0');
+assert.equal(existsSync('/usr/local/bin/node'), false);
 
 const pixel = Buffer.from([25, 50, 75]);
 const encoded = await sharp(pixel, { raw: { width: 1, height: 1, channels: 3 } })
@@ -45,11 +44,13 @@ assert.ok(
 );
 const username = 'runtime-test';
 const password = randomBytes(24).toString('hex');
-const hash = await argon2.hash(password, ARGON2_OPTIONS);
-assert.ok(await argon2.verify(hash, password));
+execFileSync(process.execPath, ['scripts/create-user.js', '--password-stdin', username], {
+	input: password + '\n'
+});
 const client = new MongoClient(process.env.MONGO_URI);
 try {
-	await client.db().collection('users').insertOne({ username, password: hash });
+	const account = await client.db().collection('users').findOne({ username });
+	assert.ok(await argon2.verify(account.password, password));
 } finally {
 	await client.close();
 }

@@ -9,15 +9,15 @@ Unit tests live beside the code they cover under `src/`; automation tests live b
 
 ```mermaid
 flowchart TD
-    Rules["src: pure helpers, workflows,<br/>server/route adapters"] -->|"adjacent tests and substituted<br/>dependencies"| Unit["Vitest: src/**/*.test.ts"]
+    Rules["src: pure helpers, workflows,<br/>server/route adapters"] -->|"adjacent tests and substituted<br/>dependencies"| Unit["Bun: src/**/*.test.ts"]
     Product["Browser flows and real HTTP<br/>API"] -->|"integration specs"| PW["Playwright: tests/"]
     PW -->|"managed build and preview"| App["SvelteKit test server"]
     PW -->|"shared review/user/image<br/>fixtures"| Fixture["fixtures/reviews.ts and<br/>browser.ts"]
     Fixture -->|"setup and cleanup"| DB[("Development/test MongoDB")]
     App -->|"database operations"| DB
     App -->|"review-request delivery"| Mock["Local<br/>discord-webhook-server.js"]
-    Scripts["CI and deployment helpers"] -->|"adjacent Node/Python tests"| Automation["npm run test:ci"]
-    Restore["Disposable Mongo/image backup<br/>rehearsal"] -->|"Docker containers"| Docker["npm run test:deploy:restore"]
+    Scripts["CI and deployment helpers"] -->|"adjacent Bun/Python tests"| Automation["bun run test:ci"]
+    Restore["Disposable Mongo/image backup<br/>rehearsal"] -->|"Docker containers"| Docker["bun run test:deploy:restore"]
     Unit -->|"coverage floor"| CI["make check / make ci"]
     PW -->|"full tier"| CI
     Automation -->|"both tiers"| CI

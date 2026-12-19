@@ -3,15 +3,7 @@ export type ShadowPolygon = ShadowPoint[][];
 export type ShadowMultiPolygon = ShadowPolygon[];
 
 export type SunShadowStatus =
-	| 'off'
-	| 'loading'
-	| 'ready'
-	| 'partial'
-	| 'zoom'
-	| 'night'
-	| 'low-sun'
-	| 'unavailable'
-	| 'limit';
+	'off' | 'loading' | 'ready' | 'partial' | 'zoom' | 'night' | 'low-sun' | 'unavailable' | 'limit';
 
 export interface SunShadowSettings {
 	enabled: boolean;

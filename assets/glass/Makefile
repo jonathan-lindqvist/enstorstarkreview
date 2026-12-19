@@ -19,7 +19,7 @@ build: image
 
 .PHONY: test
 test: image
-	$(RUN) --entrypoint node $(IMAGE) --test /work/assets/glass/glass.test.mjs /work/assets/glass/logo.test.mjs
+	$(RUN) --entrypoint bun $(IMAGE) test /work/assets/glass/glass.test.mjs /work/assets/glass/logo.test.mjs
 
 .PHONY: verify
 verify: test

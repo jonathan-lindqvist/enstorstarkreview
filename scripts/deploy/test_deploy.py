@@ -580,7 +580,7 @@ class WorkflowRetryTests(unittest.TestCase):
     def setUpClass(cls):
         repository = Path(__file__).resolve().parents[2]
         result = subprocess.run([
-            "node", "--input-type=module", "-e",
+            "bun", "-e",
             "import {readFileSync} from 'node:fs'; import {parse} from 'yaml'; "
             "process.stdout.write(parse(readFileSync('.github/workflows/deploy.yml','utf8')).jobs.deploy.steps[0].run);"
         ], cwd=repository, capture_output=True, text=True, check=True)

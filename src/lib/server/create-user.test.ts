@@ -24,12 +24,12 @@ const runCreateUser = async (...args: string[]) => {
 	const originalArgs = process.argv;
 	const originalExitCode = process.exitCode;
 	try {
-		process.argv = ['node', 'scripts/create-user.js', 'test-editor', ...args];
+		process.argv = ['bun', 'scripts/create-user.js', 'test-editor', ...args];
 		await import('../../../scripts/create-user.js');
 		return process.exitCode;
 	} finally {
 		process.argv = originalArgs;
-		process.exitCode = originalExitCode;
+		process.exitCode = originalExitCode ?? 0;
 	}
 };
 
@@ -100,7 +100,7 @@ describe('create-user script', () => {
 		const password = ' Påhittat 🍺 lösenord! ';
 		const { input, writes } = mockInput(`${password}\r`, true);
 
-		expect(await runCreateUser()).toBeUndefined();
+		expect((await runCreateUser()) ?? 0).toBe(0);
 		expect(writes.join('')).toBe('Lösenord: \n');
 		expect(input.setRawMode.mock.calls).toEqual([[true], [false]]);
 		expect(mocks.hash).toHaveBeenCalledExactlyOnceWith(password, expect.any(Object));

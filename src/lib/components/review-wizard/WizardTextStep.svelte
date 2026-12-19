@@ -254,8 +254,7 @@
 			aria-describedby="description-help{descriptionError ? ' description-error' : ''}"
 			bind:value={description}
 			onkeydown={handleKeydown}
-			required
-		></textarea>
+			required></textarea>
 		{#if isPreviewing}
 			<div class="min-h-56 rounded-2xl border border-slate-300 bg-white px-4 py-3">
 				{#if description.trim()}

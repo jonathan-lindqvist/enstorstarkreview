@@ -72,7 +72,7 @@ async function matches(source, destination) {
 
 const args = process.argv.slice(2);
 const check = args.length === 1 && args[0] === '--check';
-if (args.length && !check) throw new Error('Usage: node scripts/generate-images.js [--check]');
+if (args.length && !check) throw new Error('Usage: bun scripts/generate-images.js [--check]');
 
 const root = process.cwd();
 const output = await mkdtemp(join(tmpdir(), 'enstorstark-glass-'));

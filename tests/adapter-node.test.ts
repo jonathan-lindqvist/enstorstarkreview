@@ -14,7 +14,7 @@ test('adapter-node enforces the public web origin and accepts bodyless native lo
 	request
 }) => {
 	test.skip(Boolean(process.env.PLAYWRIGHT_TEST_BASE_URL), 'Requires the managed production build');
-	const server = spawn(process.execPath, ['build'], {
+	const server = spawn(process.execPath, ['build/index.js'], {
 		env: {
 			NODE_ENV: 'production',
 			MONGO_URI: process.env.MONGO_URI,

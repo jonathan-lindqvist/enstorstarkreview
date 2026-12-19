@@ -67,7 +67,7 @@ Detailed configuration, recovery, and retention stay in the runbook.
 | [deploy/test_deploy.py](deploy/test_deploy.py) | Deployment orchestration with substituted operations |
 | [deploy/test_backup_restore.py](deploy/test_backup_restore.py) | Disposable Docker backup/restore rehearsal |
 
-`npm run test:ci` runs script/workflow regressions.
-`npm run test:deploy:restore` runs the Docker rehearsal; `make ci FULL=1` includes both, and plain `make ci` skips the rehearsal.
+`bun run test:ci` runs script/workflow regressions.
+`bun run test:deploy:restore` runs the Docker rehearsal; `make ci FULL=1` includes both, and plain `make ci` skips the rehearsal.
 Never use production data or real notification delivery as test fixtures.
 See [automation guidance](../docs/agents/dependencies-and-deployment.md) before changing scripts.

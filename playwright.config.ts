@@ -27,11 +27,11 @@ const config: PlaywrightTestConfig = {
 		? undefined
 		: [
 				{
-					command: 'node tests/fixtures/external-services-server.js',
+					command: 'bun tests/fixtures/external-services-server.js',
 					port: webhookPort
 				},
 				{
-					command: `${prebuilt ? '' : 'npm run build && '}npm run preview -- --host 127.0.0.1 --port ${port} --strictPort${previewFlags}`,
+					command: `${prebuilt ? '' : 'bun run build && '}bun run preview --host 127.0.0.1 --port ${port} --strictPort${previewFlags}`,
 					url: `http://127.0.0.1:${port}`,
 					env: {
 						// Docker's development NODE_ENV must not change the compiled auth-cookie policy.

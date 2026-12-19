@@ -12,7 +12,7 @@ The native apps are best effort: do not update, build, or fix them for web chang
 The `/api/v1` server code is part of the web backend and must stay correct: when you add, rename, or remove a review field, or change a workflow or rule that the API exposes, update `openapi/v1.yaml`, the API mappers (`server/api/reviews.ts` for responses, `server/api/review-input.ts` for requests, `server/api/metadata.ts` for form options), and the API tests in the same change.
 An unmapped field is silently reset by API edits.
 Breaking API changes are permitted; record them in `docs/api.md`.
-`openapi/v1.yaml` is the contract: update it first, run `npm run api:types` (generated `src/lib/types/api-v1.d.ts`, never edit by hand) and `npm run api:lint`.
+`openapi/v1.yaml` is the contract: update it first, run `bun run api:types` (generated `src/lib/types/api-v1.d.ts`, never edit by hand) and `bun run api:lint`.
 `contract.test.ts` checks routes against the contract.
 API routes authenticate only with bearer tokens (never the cookie), accept only JSON, reuse the web workflows, and return `application/problem+json` with a stable `code`.
 Review PUTs require an explicit current strong `If-Match` tag: missing is 428, stale/weak-only/wildcard is 412; GET `If-None-Match` retains weak/wildcard matching.

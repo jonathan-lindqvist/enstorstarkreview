@@ -1,7 +1,8 @@
-// Runs before npm ci. Keep this entry point limited to Node built-ins.
+// Runs before bun install. Keep this entry point limited to Bun built-ins.
+import { JSONC } from 'bun';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { appendFileSync, copyFileSync, lstatSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync, lstatSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -25,50 +26,43 @@ async function timed(label, task) {
 
 const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 
-function verifyInventory(lock, sbom) {
-	const entries = Object.entries(lock.packages).filter(([path]) => path !== '');
-	const catalog = new Set(
-		sbom.artifacts
-			.filter((item) => item.type === 'npm')
-			.map((item) => item.name + '@' + item.version)
-	);
-	if (!entries.length) throw new Error('Empty npm lockfile');
-	for (const [path, entry] of entries) {
-		// npm symlinks have no version. The declared workspace itself and every
-		// nested package still have to appear in the catalog below.
-		if (entry.link) {
-			const target = entry.resolved;
-			const workspaces = lock.packages['']?.workspaces;
-			if (
-				entry.link !== true ||
-				'version' in entry ||
-				typeof target !== 'string' ||
-				!/^tools\/[a-z0-9-]+$/.test(target) ||
-				!Array.isArray(workspaces) ||
-				!workspaces.includes(target) ||
-				!lock.packages[target]?.name ||
-				!lock.packages[target].version ||
-				path !== 'node_modules/' + lock.packages[target].name
-			)
-				throw new Error('Unknown workspace link ' + JSON.stringify(path));
-			continue;
-		}
-		const name = entry.name ?? path.split('node_modules/').at(-1);
-		if (!entry.version || !catalog.has(name + '@' + entry.version)) {
-			throw new Error('Incomplete SBOM for ' + JSON.stringify(path));
-		}
-	}
+// Syft's Bun catalog omits optional and nested packages. Give it a complete
+// package-lock inventory in the disposable reports directory, without installing.
+function inventory({ packages, workspaces }) {
+	const entries = Object.entries(packages);
+	if (!entries.length) throw new Error('Empty Bun lockfile');
+	return entries.map(([path, [specifier]]) => {
+		const match = /^((?:@[\w.-]+\/)?[\w.-]+)@(.+)$/.exec(specifier);
+		if (!match) throw new Error('Unsupported package ' + path);
+		const [, name, resolution] = match;
+		const workspace = /^workspace:(tools\/[a-z0-9-]+)$/.exec(resolution);
+		const target = workspace && workspaces[workspace[1]];
+		const version = target && target.name === name ? target.version : resolution;
+		if (typeof version !== 'string' || !/^\d+\.\d+\.\d+[-+\w.]*$/.test(version))
+			throw new Error('Unsupported resolution for ' + path);
+		return { name, version };
+	});
 }
 
-// A fresh directory keeps project scanner configuration and previous reports out of the scan.
 export function scan(lockfile, output, run = runScanner) {
-	if (!lstatSync(lockfile).isFile()) throw new Error('Expected a regular package-lock.json');
+	if (!lstatSync(lockfile).isFile()) throw new Error('Expected a regular bun.lock');
+	const entries = inventory(JSONC.parse(readFileSync(lockfile, 'utf8')));
 	mkdirSync(output);
-	const lock = join(output, 'package-lock.json');
-	copyFileSync(lockfile, lock);
-	return scanSource('file:package-lock.json', output, run, (sbom) =>
-		verifyInventory(readJson(lock), sbom)
+	const packages = Object.fromEntries(
+		entries.map((entry, i) => [`node_modules/group-${i}/node_modules/${entry.name}`, entry])
 	);
+	writeFileSync(
+		join(output, 'package-lock.json'),
+		JSON.stringify({ lockfileVersion: 3, packages })
+	);
+	return scanSource('file:package-lock.json', output, run, ({ artifacts }) => {
+		const catalog = new Set(
+			artifacts.filter((item) => item.type === 'npm').map((item) => item.name + '@' + item.version)
+		);
+		for (const { name, version } of entries) {
+			if (!catalog.has(name + '@' + version)) throw new Error('Incomplete SBOM for ' + name);
+		}
+	});
 }
 
 export function scanImage(output, run = runScanner) {
@@ -77,7 +71,7 @@ export function scanImage(output, run = runScanner) {
 		const packages = new Set(
 			artifacts.filter((item) => item.version).map((item) => item.type + ':' + item.name)
 		);
-		for (const required of ['binary:node', 'apk:musl', 'npm:sharp', 'npm:mongodb', 'npm:argon2']) {
+		for (const required of ['binary:bun', 'apk:musl', 'npm:sharp', 'npm:mongodb', 'npm:argon2']) {
 			if (!packages.has(required)) throw new Error('Incomplete runtime SBOM, missing ' + required);
 		}
 	});
@@ -124,9 +118,7 @@ async function scanSource(source, output, run, verify) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const output = process.argv[2];
 	const status =
-		process.argv[3] === '--image'
-			? await scanImage(output)
-			: await scan('package-lock.json', output);
+		process.argv[3] === '--image' ? await scanImage(output) : await scan('bun.lock', output);
 	const report = readFileSync(join(output, 'grype.txt'), 'utf8');
 	if (process.env.GITHUB_STEP_SUMMARY) {
 		const escaped = report

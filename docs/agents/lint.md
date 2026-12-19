@@ -1,6 +1,7 @@
 # Repository lint rules
 
-Run `npm run lint:code` for ESLint and repository checks, or `npm run lint` to include formatting and Markdown checks.
+Run `bun run lint:code` for Bun’s linter and repository checks, or `bun lint` to include formatting and Markdown checks.
+Bun loads the project ESLint configuration, including Svelte and custom rules.
 CI uses the same code lint command.
 Diagnostics identify the file, line, rule, and owning helper or corrective change.
 
@@ -23,4 +24,4 @@ Runtime tests cover authorization, admission order, and visibility inside the qu
 When a rule needs an exception, use a single-line directive naming the rule and explain why the call is safe or intentional.
 
 Keep new rules close to an established convention and include fixtures for both violations and valid neighboring code in [scripts/lint](../../scripts/lint/).
-The tests run with `npm run test:ci`.
+The tests run with `bun run test:ci`.

@@ -1,0 +1,9 @@
+[install]
+exact = true
+
+[run]
+bun = true
+
+[test]
+preload = ["./scripts/unit-env.js"]
+pathIgnorePatterns = ["tests/**", "assets/**", "mobile/**"]

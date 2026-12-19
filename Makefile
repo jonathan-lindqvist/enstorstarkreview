@@ -68,5 +68,5 @@ check ci:
 	@mkdir -p ci-output
 	$(CI_COMPOSE) down -v --remove-orphans
 	$(CI_COMPOSE) build
-	$(CI_COMPOSE) run --rm $(CI_RUN_FLAGS) ci node /src/scripts/ci/run.js $@; \
+	$(CI_COMPOSE) run --rm $(CI_RUN_FLAGS) ci bun /src/scripts/ci/run.js $@; \
 		status=$$?; $(CI_COMPOSE) down -v --remove-orphans; exit $$status

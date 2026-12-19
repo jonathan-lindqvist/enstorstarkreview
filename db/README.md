@@ -2,8 +2,8 @@
 
 This folder contains the MongoDB image for production, local development, and CI.
 
-`make dev` in the repository root already starts this database together with the app, and needs no Node.js on the host.
-The commands below are for running only the database, with the app started separately through npm.
+`make dev` in the repository root already starts this database together with the app, and needs no Bun on the host.
+The commands below are for running only the database, with the app started separately through Bun.
 
 [Repository overview](../README.md#architecture) · [Stored data and application connection](../src/lib/db/README.md) · [Deployment runbook](../docs/deployment.md)
 
@@ -33,20 +33,20 @@ Review images are stored separately from MongoDB, so recovery needs both databas
 
 ## Run from repo root
 
-The easiest way is to run the npm scripts from the repository root:
+The easiest way is to run the Bun scripts from the repository root:
 
 ```bash
-npm run db:all
+bun run db:all
 ```
 
 Available commands:
 
-- `npm run db:build` - build MongoDB image
-- `npm run db:run` - run container with persistent volume
-- `npm run db:prepare` - ensure the local `admin` account exists with `administrator-dev` as its initial demo password
-- `npm run db:all` - run + prepare
-- `npm run db:clean` - stop container and remove image
-- `npm run db:reset` - clean + delete persistent volume
+- `bun run db:build` - build MongoDB image
+- `bun run db:run` - run container with persistent volume
+- `bun run db:prepare` - ensure the local `admin` account exists with `administrator-dev` as its initial demo password
+- `bun run db:all` - run + prepare
+- `bun run db:clean` - stop container and remove image
+- `bun run db:reset` - clean + delete persistent volume
 
 The underlying Makefile still exists in this folder and can also be called directly.
 
@@ -67,7 +67,7 @@ Example flow from repo root:
 cp .env.example .env
 # edit .env with strong secrets
 docker compose up -d --build
-docker compose exec app node scripts/create-user.js <username>
+docker compose exec app bun scripts/create-user.js <username>
 ```
 
 Production initializes the database indexes without creating any application users.

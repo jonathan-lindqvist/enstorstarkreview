@@ -126,8 +126,8 @@
 					{/each}
 				</dl>
 				<p class="field-help mt-3">
-					{summary.locatedCount} av {summary.totalCount} andra recensioner har känd position. Utkast
-					ingår. Den här recensionen räknas inte.
+					{summary.locatedCount} av {summary.totalCount} andra recensioner har känd position. Utkast ingår.
+					Den här recensionen räknas inte.
 				</p>
 				{#if summary.nearest.length}
 					<ul class="mt-3 space-y-2">

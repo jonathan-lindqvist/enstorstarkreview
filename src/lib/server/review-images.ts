@@ -17,8 +17,7 @@ export interface ReviewImageUploadResult {
 }
 
 export type ReviewImageUploadPipelineResult =
-	| { ok: true; upload: ReviewImageUploadResult | null }
-	| { ok: false; problem: ReviewFormProblem };
+	{ ok: true; upload: ReviewImageUploadResult | null } | { ok: false; problem: ReviewFormProblem };
 
 export interface ReviewImageUploadOptions {
 	required: boolean;

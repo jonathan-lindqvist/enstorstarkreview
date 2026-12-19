@@ -2,11 +2,7 @@ import db from '#lib/db/db.js';
 import { createHash } from 'node:crypto';
 
 type ReviewRequestRateLimitScope =
-	| 'ip'
-	| 'global'
-	| 'push_device_ip'
-	| 'place_search_user'
-	| 'place_search_global';
+	'ip' | 'global' | 'push_device_ip' | 'place_search_user' | 'place_search_global';
 
 interface ReviewRequestRateLimitRecord {
 	_id: string;

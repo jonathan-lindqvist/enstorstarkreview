@@ -77,7 +77,7 @@ The hook uses SvelteKit's matched route ID to keep every `/api/` endpoint bearer
 These requests skip all cookie reads, including page preferences.
 The API fallback also matches bare `/api`, which retains the web origin policy along with unmatched requests.
 Keep the public Host intact at the HTTPS proxy and verify the external origin before rollout.
-The [hook tests](../../src/hooks.server.test.ts), [enhanced form tests](../../tests/framework-upgrade.test.ts) and [built Node server test](../../tests/adapter-node.test.ts) cover these boundaries for `v5.0.0-3.5.1`, `v5.0.0-3.5.3` and `v5.0.0-7.4.1`.
+The [hook tests](../../src/hooks.server.test.ts), [enhanced form tests](../../tests/framework-upgrade.test.ts) and [built Bun server test](../../tests/adapter-node.test.ts) cover these boundaries for `v5.0.0-3.5.1`, `v5.0.0-3.5.3` and `v5.0.0-7.4.1`.
 
 ### Caddy verification
 

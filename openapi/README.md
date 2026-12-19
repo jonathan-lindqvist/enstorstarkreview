@@ -9,7 +9,7 @@ Both server validation and native client generation consume this contract.
 
 ```mermaid
 flowchart TD
-    Spec["openapi/v1.yaml"] -->|"npm run api:types"| TS["src/lib/types/api-v1.d.ts"]
+    Spec["openapi/v1.yaml"] -->|"bun run api:types"| TS["src/lib/types/api-v1.d.ts"]
     TS -->|"request/response compile-time<br/>types"| Adapters["Server API adapters and<br/>handlers"]
     Spec -->|"bundled raw YAML; Ajv schemas<br/>and byte budgets"| Runtime["server/api/openapi.ts"]
     Runtime -->|"runtime request validation"| Adapters
@@ -42,5 +42,5 @@ Each request schema's `x-max-body-bytes` bounds actual streamed input before par
 Strong `If-Match` is required for edits and deletion.
 
 When changing exposed behavior, update the contract first, then request/response/metadata mappings and regressions together.
-Run `npm run api:types` and `npm run api:lint`; follow the [API workflow](../docs/api.md#contract-and-tdd-workflow) for required application checks.
+Run `bun run api:types` and `bun run api:lint`; follow the [API workflow](../docs/api.md#contract-and-tdd-workflow) for required application checks.
 [Contract tests](../src/lib/server/api/contract.test.ts) check routes and type freshness; [integration tests](../tests/api.test.ts) check HTTP behavior and representative response schemas.

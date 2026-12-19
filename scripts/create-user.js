@@ -1,10 +1,10 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 
 /**
  * Script to create users in the database
  *
  * Usage:
- *   npm run create-user -- username
+ *   bun run create-user username
  */
 
 import { createInterface } from 'node:readline';
@@ -141,10 +141,8 @@ const main = async () => {
 	const [username] = positionalArgs;
 
 	if (positionalArgs.length !== 1) {
-		console.error(
-			'Användning: npm run create-user -- [--if-missing] [--password-stdin] <username>'
-		);
-		console.error('Exempel med dold inmatning: npm run create-user -- johan_2024');
+		console.error('Användning: bun run create-user [--if-missing] [--password-stdin] <username>');
+		console.error('Exempel med dold inmatning: bun run create-user johan_2024');
 		console.error(
 			`Lösenord: minst ${PASSWORD_MIN_LENGTH} tecken och högst ${PASSWORD_MAX_LENGTH} UTF-16-kodenheter.`
 		);

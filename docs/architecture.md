@@ -44,15 +44,15 @@ flowchart TD
 Database initialization is shared through `db/init.js`, which creates indexes without inserting application users.
 The default/production Mongo image excludes demo seeding; development and CI explicitly select the `development` target containing `db/seed-dev-users.js`.
 Existing volumes are preserved.
-`db/init.test.js`, run by `npm run test:ci`, covers index creation without user writes, existing-account preservation, development credentials, and Compose target selection.
+`db/init.test.js`, run by `bun run test:ci`, covers index creation without user writes, existing-account preservation, development credentials, and Compose target selection.
 See [database setup](../db/README.md) for explicit production account provisioning.
 
 Dependency trust boundaries and the reviewed upgrade / override decisions are documented in [dependency security](dependency-security.md).
 External map attribution must pass MapLibre's sanitizer, and session cookie serialization must reject attribute injection.
 Dependency updates require a full-tree audit and clean native installation, as well as application regression tests.
 
-CI workflow regressions live in `scripts/ci/`, with adjacent Node tests; the coverage floor is `coverage.thresholds` in `vite.config.ts`.
-The [npm security scan](deployment.md#required-pr-checks-and-coverage) gates the web matrix and optional mobile checks.
+CI workflow regressions live in `scripts/ci/`, with adjacent Bun tests; the coverage floor is `coverage.thresholds` in `vite.config.ts`.
+The [dependency security scan](deployment.md#required-pr-checks-and-coverage) gates the web matrix and optional mobile checks.
 CI runs for active PRs and main pushes; draft PRs skip all jobs and becoming ready for review triggers checks.
 The root-owned VPS deployment helper lives in `scripts/deploy/`, with Python orchestration regressions and a disposable Docker backup/restore rehearsal.
 [Deployment automation](deployment.md) owns the GitHub rules, credentials, backup consistency, retention, and rollback policy.
@@ -195,7 +195,7 @@ Discovery uses the global layout head and the FAQ's native-navigation RSS link.
 
 ### Public map and statistics
 
-Each production cache is created once per Node process with `createAsyncCache`.
+Each production cache is created once per Bun process with `createAsyncCache`.
 Concurrent reads share pending work.
 Invalidating a cache advances its generation, so older work can finish for its original caller but cannot refill the cache or clear a newer pending request.
 Failed reads can be retried.
@@ -289,7 +289,7 @@ Serving-size and kr/cl rules belong to `utils/beer-value.ts`, the shared review 
 Adjacent utility, form, history, wizard and API tests cover the rules; [tests/beer-value.test.ts](../tests/beer-value.test.ts) covers real Mongo aggregates, browser workflows, visibility, API compatibility and cache invalidation.
 
 Production container log retention and Mongo health-check cadence belong to `docker-compose.yml`.
-[db/logging.test.js](../db/logging.test.js), run by `npm run test:ci`, guards bounded compressed retention and the authenticated minute-long health-check interval.
+[db/logging.test.js](../db/logging.test.js), run by `bun run test:ci`, guards bounded compressed retention and the authenticated minute-long health-check interval.
 The disposable deployment rehearsal in `scripts/deploy/test_backup_restore.py` verifies effective settings and readable logs, plus data, credentials and images surviving a separate same-volume maintenance recreation.
 See [container logging and Mongo maintenance](deployment.md#container-logging-and-mongo-maintenance).
 
@@ -327,7 +327,7 @@ See [container logging and Mongo maintenance](deployment.md#container-logging-an
 | Browser-only building shadows, Swedish time, bounded geometry reuse, workers and disposal | `utils/sun-shadow-*`, `components/review-map/sun-shadows*`, `SunControls.svelte`; [model and limits](agents/map.md#sun-and-shade) | Adjacent helper/controller tests; [tests/sun-shadows.test.ts](../tests/sun-shadows.test.ts) |
 | Cookie injection rejection | Kit's resolved cookie dependency | [src/lib/server/cookie-security.test.ts](../src/lib/server/cookie-security.test.ts) |
 | Session token hashing and storage | [auth/](../src/lib/server/auth/) | [Session tests](../src/lib/server/auth.test.ts) and [API replay tests](../tests/api.test.ts) |
-| Web origin checks and bodyless bearer requests | `server/request-policy.ts`, `hooks.server.ts`, [origin policy](agents/security.md#web-request-origins) | [Hook tests](../src/hooks.server.test.ts), [Node server test](../tests/adapter-node.test.ts) |
+| Web origin checks and bodyless bearer requests | `server/request-policy.ts`, `hooks.server.ts`, [origin policy](agents/security.md#web-request-origins) | [Hook tests](../src/hooks.server.test.ts), [Bun server test](../tests/adapter-node.test.ts) |
 | Session deadlines, renewal, rotation, and logout | `server/auth.ts`, `server/auth/request.ts`, hooks, login and logout routes; [policy](agents/security.md#reviewer-session-policy) | [auth.test.ts](../src/lib/server/auth.test.ts), [logout route tests](../src/routes/logout/server.test.ts), [tests/session-cookies.test.ts](../tests/session-cookies.test.ts) |
 | Login verification and shared hashing policy | [src/lib/server/login/](../src/lib/server/login/) | `credentials.test.ts`, `login.test.ts`, API session route tests, login through browser review tests |
 | Origin, honeypot, rate limits, request delivery failures | [src/lib/server/review-requests/](../src/lib/server/review-requests/), `/about` action | Adjacent validation/delivery tests, [src/routes/about/page.server.test.ts](../src/routes/about/page.server.test.ts), [tests/review-request.test.ts](../tests/review-request.test.ts) |
@@ -343,11 +343,11 @@ See [container logging and Mongo maintenance](deployment.md#container-logging-an
 Follow [AGENTS.md](../AGENTS.md) and the [secure-tdd skill](../.agents/skills/secure-tdd/SKILL.md): observe a meaningful failing regression before changing runtime behavior, then cover relevant trust boundaries and failure paths.
 Record policy decisions and compatibility in the owning docs.
 
-Run `npm run test:unit -- --run`, `npm run check`, and `npm run lint` for a change.
-Run `npm run test:integration` for routes, UI, authentication, and workflows.
+Run `bun test ./src/`, `bun check`, and `bun lint` for a change.
+Run `bun run test:integration` for routes, UI, authentication, and workflows.
 Its managed web server also builds the app.
-Run `npm run build` for final production verification.
-For API changes also regenerate types and run `npm run api:lint`; the contract unit test checks freshness.
+Run `bun run build` for final production verification.
+For API changes also regenerate types and run `bun run api:lint`; the contract unit test checks freshness.
 Docker contributors run the same commands with `docker compose -f docker-compose.dev.yml exec app <command>`.
 
 Browser feature specs share a worker-scoped MongoDB fixture and run with one worker because the app has process caches and shared rate limits.

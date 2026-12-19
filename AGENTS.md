@@ -35,40 +35,41 @@ Note deliberately web-only features in the PR and `docs/api.md`.
 ## Project
 
 A collaborative bar review platform ("En stor stark").
-SvelteKit + TypeScript, MongoDB, server-side sessions, Argon2 password hashing, Tailwind CSS v4, deployed as a Node server via `adapter-node`.
+SvelteKit + TypeScript, MongoDB, server-side sessions, Argon2 password hashing, Tailwind CSS v4, deployed as a Bun server via `adapter-node`.
 There is no public sign-up — users are pre-created (see below) and can then create/edit reviews.
 **All user-facing copy and validation messages are in Swedish**; match that when touching UI or form errors.
 
 ## Commands
 
-Everyday development runs in Docker (no Node or `.env` needed); the `Makefile` wraps `docker-compose.dev.yml`, and `docker-compose.ci.yml` for `make check` and `make ci`:
+Everyday development runs in Docker (no host Bun or `.env` needed); the `Makefile` wraps `docker-compose.dev.yml`, and `docker-compose.ci.yml` for `make check` and `make ci`:
 
 - `make dev` — app + seeded MongoDB at http://localhost:5173 (hot reload; fresh-volume demo login `test` / `test-dev-password`)
 - `make dev-down` / `make dev-reset` — stop / stop and wipe the database volume
 - `make dev-rebuild` — rebuild the images and dependencies after a `package.json`, `Dockerfile.dev`, or `db/` change; `make dev` reuses existing images, and the dependency volumes otherwise retain old installs
-- `docker compose -f docker-compose.dev.yml exec app <command>` — run any npm script below in the running app container, e.g. `npm run test:unit -- --run`, `npm run create-user -- <username>`, `npm run seed-bars -- [count] [--fresh]`, or `npm run api:types && npm run api:lint`; `bash` opens a shell
+- `docker compose -f docker-compose.dev.yml exec app <command>` — run any Bun script below in the running app container, e.g. `bun test ./src/`, `bun run create-user <username>`, `bun run seed-bars [count] [--fresh]`, or `bun run api:types && bun run api:lint`; `bash` opens a shell
 - `make check` — the fast CI checks in a disposable container, in about a minute: formatting, Markdown line breaks, lint, types, OpenAPI lint, CI/deploy script tests, shellcheck, and unit tests with the coverage floor
 - `make ci` — `make check` plus Playwright against a seeded MongoDB; lists the backup/restore rehearsal as skipped; `make ci FULL=1` runs every CI matrix group.
   Run the [GitHub security scan](docs/deployment.md#required-pr-checks-and-coverage) separately.
   Both check the working tree as Git sees it, write reports to `ci-output/`, and end with a pass/fail summary per check
 
-Node-native scripts (require Node `^22.17.0 || >=24.0.0` and a `.env` with `MONGO_URI`; `engine-strict` is on):
+Local scripts require Bun 1.5.0 and a `.env` with `MONGO_URI`.
 
-- `npm run dev` / `npm run build` / `npm run preview`
-- `npm test` — integration **then** unit; `npm run test:unit` (Vitest), `npm run test:integration` (Playwright)
-- `npm run lint` — Prettier, Markdown line breaks, and `npm run lint:code` (ESLint and repository checks); `npm run format` — puts Markdown at one sentence per line, then Prettier write
-- `npm run check` — `svelte-check` (run this to typecheck)
-- `npm run db:all` — MongoDB in Docker, seeded (see `db/Makefile`); `npm run create-user -- <username>`
-- `npm run seed-bars -- [count] [--fresh]` — native development-only seeder; refuses production and requires an existing user
+- `bun run dev` / `bun run build` / `bun run preview`
+- `bun run test` — integration **then** unit; `bun run test:unit` (Bun), `bun run test:integration` (Playwright)
+- `bun lint` — Bun formatter, Markdown line breaks, and `bun run lint:code` (Bun lint with the ESLint configuration and repository checks)
+- `bun run format` — puts Markdown at one sentence per line, then runs `bun fmt`
+- `bun check` — Bun type checking and `svelte-check` (run this to typecheck)
+- `bun run db:all` — MongoDB in Docker, seeded (see `db/Makefile`); `bun run create-user <username>`
+- `bun run seed-bars [count] [--fresh]` — native development-only seeder; refuses production and requires an existing user
 
-Run one unit test: `npm run test:unit -- --run src/lib/utils/slug.test.ts` or filter with `-t "<name>"`.
-Vitest picks up `src/**/*.{test,spec}.ts`, so unit tests live **next to the code they cover**; Playwright specs live in `tests/`.
+Run one unit test: `bun test ./src/lib/utils/slug.test.ts` or filter with `-t "<name>"`.
+Bun picks up `src/**/*.{test,spec}.ts`, so unit tests live **next to the code they cover**; Playwright specs live in `tests/`.
 
 ## Verification
 
-Before considering code work complete, run the relevant unit tests, `npm run check`, and `npm run lint`.
-Run `npm run test:integration` when a route, UI, authentication flow, or review workflow changes.
-In the Docker workflow, run the npm checks in the app container with `docker compose -f docker-compose.dev.yml exec app <command>`.
+Before considering code work complete, run the relevant unit tests, `bun check`, and `bun lint`.
+Run `bun run test:integration` when a route, UI, authentication flow, or review workflow changes.
+In the Docker workflow, run the Bun checks in the app container with `docker compose -f docker-compose.dev.yml exec app <command>`.
 `make check` runs the fast CI checks at once, `make ci` adds Playwright, and `make ci FULL=1` all of them.
 For dependency, CI, or deployment changes, also follow [Dependencies, CI, and deployment](docs/agents/dependencies-and-deployment.md).
 
@@ -88,10 +89,10 @@ Client-side code and Svelte components must not access the DB directly.
 It also creates the unique `push_devices.token` index and the 60-day `push_devices` TTL index (see [Push notifications](docs/agents/notifications.md)).
 Collections are thin typed wrappers (`bars.ts`, `users.ts`, `map-geocodes.ts`).
 `db/init.js` creates only the bar and map-geocode indexes.
-The default/production Mongo image creates no application users; provision them with `docker compose exec app node scripts/create-user.js <username>` and enter the password at the hidden prompt.
+The default/production Mongo image creates no application users; provision them with `docker compose exec app bun scripts/create-user.js <username>` and enter the password at the hidden prompt.
 Development and CI explicitly use the `development` image target, which adds `db/seed-dev-users.js` for demo accounts.
 Existing volumes and accounts remain unchanged (see `db/README.md`).
-Initialization regressions live in `db/init.test.js` and run with `npm run test:ci`.
+Initialization regressions live in `db/init.test.js` and run with `bun run test:ci`.
 
 **Module boundaries and tests.**
 See [architecture and rule ownership](docs/architecture.md) for request flows and the rule-to-test index.
@@ -126,7 +127,7 @@ Read the guide for the area you are changing before you start:
 Use the [code-consistency skill](.agents/skills/code-consistency/SKILL.md) when implementing or reviewing application changes.
 Match the dominant function style in each module, use named Svelte handlers and short arrow callbacks, and limit normalization to touched code.
 
-Prettier: tabs, single quotes, no trailing commas, `printWidth` 100, LF.
+Bun formatter: tabs, single quotes, no trailing commas, `printWidth` 100, LF.
 Follow existing Svelte 5 rune and Tailwind CSS v4 patterns.
 Server logic belongs in `src/lib/server/*` (unit-tested in isolation); routes stay thin orchestration.
 
@@ -135,7 +136,7 @@ Server logic belongs in `src/lib/server/*` (unit-tested in isolation); routes st
 Docs change in most PRs, so write them to merge cleanly:
 
 - Put each sentence on its own line, and never rewrap a paragraph.
-  `npm run format` does this, and `npm run lint` and CI fail otherwise.
+  `bun run format` does this, and `bun lint` and CI fail otherwise.
 - Keep tables compact and unpadded under `<!-- prettier-ignore -->`; the formatter adds both.
 - Add a new fact as a new sentence, bullet or table row instead of extending an existing sentence or path list.
 - Document a rule once, in the guide that owns it, and link to it from elsewhere instead of repeating it in `README.md`, `AGENTS.md` and `docs/architecture.md`.

@@ -104,8 +104,8 @@
 						data-sveltekit-reload
 						class="font-semibold underline underline-offset-4">RSS-flöde</a
 					>
-					genom att lägga till länkens adress i din RSS-läsare. Du behöver inget konto. Flödet visar
-					de 50 senaste publicerade recensionerna och fylls på när vi publicerar nya.
+					genom att lägga till länkens adress i din RSS-läsare. Du behöver inget konto. Flödet visar de
+					50 senaste publicerade recensionerna och fylls på när vi publicerar nya.
 				</p>
 				<p class="mt-2 text-slate-700">
 					Din RSS-läsare styr hur ofta nya recensioner hämtas. Ändringar i en redan publicerad
@@ -146,8 +146,8 @@
 				<p class="mt-2 text-slate-700">
 					Öppna <SettingsButton />
 					för att välja ljust eller mörkt tema och ändra ditt val för analyscookies. Ändringar sparas
-					automatiskt i den här webbläsaren och kräver inget konto. Om du avböjer analyscookies görs
-					fortfarande en begränsad mätning utan analyscookies. Din position skickas aldrig.
+					automatiskt i den här webbläsaren och kräver inget konto. Om du avböjer analyscookies görs fortfarande
+					en begränsad mätning utan analyscookies. Din position skickas aldrig.
 				</p>
 			</section>
 

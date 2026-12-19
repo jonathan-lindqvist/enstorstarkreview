@@ -21,9 +21,7 @@ interface VenueOption extends Pick<PlaceSuggestion, 'name' | 'address'> {
 }
 
 export type PlaceSearchResult =
-	| { suggestions: PlaceSuggestion[] }
-	| { retryAfterSeconds: number }
-	| null;
+	{ suggestions: PlaceSuggestion[] } | { retryAfterSeconds: number } | null;
 
 const nameMatch = (name: string, query: string): number => {
 	const normalized = name.toLocaleLowerCase('sv-SE');

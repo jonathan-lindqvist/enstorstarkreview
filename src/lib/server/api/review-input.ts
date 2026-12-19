@@ -26,15 +26,13 @@ const isBase64 = (data: string, padding: number): boolean => {
 	if (!data.length || data.length % 4 !== 0) return false;
 	for (let index = 0; index < data.length - padding; index++) {
 		const code = data.charCodeAt(index);
-		if (
-			!(
-				(code >= 65 && code <= 90) ||
-				(code >= 97 && code <= 122) ||
-				(code >= 48 && code <= 57) ||
-				code === 43 ||
-				code === 47
-			)
-		)
+		if (!(
+			(code >= 65 && code <= 90) ||
+			(code >= 97 && code <= 122) ||
+			(code >= 48 && code <= 57) ||
+			code === 43 ||
+			code === 47
+		))
 			return false;
 	}
 	return true;

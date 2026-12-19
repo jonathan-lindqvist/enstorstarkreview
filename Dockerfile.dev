@@ -3,21 +3,19 @@
 # Separate file rather than a stage in Dockerfile: without BuildKit, --target still
 # runs every preceding stage.
 
-FROM node:26.15.1-bookworm-slim@sha256:7aca44a7e957ff8170d0ea1fcfdc4c5828cd31927abd829007d4e5b668ad207e
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
 
 WORKDIR /app
 
-# The node_modules volume is seeded from this image, so it has to be node-owned. Installing
-# as node avoids a recursive chown, which copies every dependency file into a new layer.
-RUN chown node:node /app
-USER node
+# The node_modules volume is seeded from this image, so it has to be bun-owned. Installing
+# as bun avoids a recursive chown, which copies every dependency file into a new layer.
+RUN chown bun:bun /app
+USER bun
 
-# Must run before the project .npmrc (ignore-scripts=true) is in place, or the native
-# modules argon2 and sharp skip their build step.
-COPY --chown=node:node package.json package-lock.json ./
-COPY --chown=node:node tools/api-types/package.json ./tools/api-types/package.json
-RUN npm config set ignore-scripts false && npm ci
+COPY --chown=bun:bun package.json bun.lock bunfig.toml ./
+COPY --chown=bun:bun tools/api-types/package.json ./tools/api-types/package.json
+RUN bun install --frozen-lockfile --ignore-scripts
 
 EXPOSE 5173
 
-CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
+CMD ["bun", "run", "dev", "--host", "0.0.0.0", "--port", "5173"]
