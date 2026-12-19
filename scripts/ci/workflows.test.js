@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { test } from 'node:test';
+import { onTestFinished, test } from 'bun:test';
 import { runInNewContext } from 'node:vm';
 import { parse } from 'yaml';
 import { checks } from './run.js';
@@ -173,9 +173,9 @@ test('the checks group verifies the shipped glass images', () => {
 	assert.equal(verify.if, "matrix.checks == 'checks'");
 });
 
-test('mobile checks cover app, contract and workflow paths and default to running if the base is unavailable', (t) => {
+test('mobile checks cover app, contract and workflow paths and default to running if the base is unavailable', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'mobile-paths-'));
-	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
 	const { security, mobile } = workflow.jobs;
 	const step = security.steps.find(({ id }) => id === 'changes');
 	assert.equal(
@@ -279,9 +279,9 @@ test('runtime verification shares only Mongo loopback and cleans up even on fail
 	}
 });
 
-test('both scans restore only the published Grype database and reject malformed cache keys', (t) => {
+test('both scans restore only the published Grype database and reject malformed cache keys', () => {
 	const dir = mkdtempSync(join(tmpdir(), 'database-key-'));
-	t.after(() => rmSync(dir, { recursive: true, force: true }));
+	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
 	const GITHUB_OUTPUT = join(dir, 'output');
 	const checksum = 'sha256:' + 'a'.repeat(64);
 	for (const job of [workflow.jobs.security, workflow.jobs.image]) {
@@ -294,6 +294,8 @@ test('both scans restore only the published Grype database and reject malformed 
 				env: { PATH: process.env.PATH, GITHUB_OUTPUT, LISTING: JSON.stringify({ checksum: value }) }
 			});
 		assert.equal(run(checksum).status, 0);
+		assert.notEqual(run([checksum]).status, 0);
+		assert.notEqual(run(checksum + '\n').status, 0);
 		assert.notEqual(run(checksum + '\nbad=true').status, 0);
 		assert.notEqual(run('invalid').status, 0);
 	}

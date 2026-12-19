@@ -9,7 +9,7 @@ import {
 interface CredentialDependencies {
 	findUser(username: string): Promise<User | null>;
 	hash(password: string, options: typeof ARGON2_OPTIONS): Promise<unknown>;
-	verify(hash: string, password: string): Promise<boolean>;
+	verify(password: string, hash: string): Promise<boolean>;
 }
 export type CredentialResult =
 	| { ok: true; user: User }
@@ -52,7 +52,7 @@ export const verifyLoginCredentials = async (
 		await deps.hash(password, ARGON2_OPTIONS);
 		return { ok: false, reason: 'unknown_username', message: 'Fel användarnamn eller lösenord' };
 	}
-	if (!(await deps.verify(user.password, password))) {
+	if (!(await deps.verify(password, user.password))) {
 		return { ok: false, reason: 'password_mismatch', message: 'Fel användarnamn eller lösenord' };
 	}
 	return { ok: true, user };

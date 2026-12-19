@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { parse } from 'yaml';
 
 const source = readFileSync(new URL('../../.github/workflows/mobile.yml', import.meta.url), 'utf8');

@@ -1,3 +1,4 @@
+import type { Fetch } from '#lib/types/fetch.js';
 import {
 	ReviewRequestConfigurationError,
 	ReviewRequestDeliveryError,
@@ -20,7 +21,7 @@ describe('review request delivery', () => {
 	});
 
 	it('builds a mention-safe Discord embed without private anti-spam data', async () => {
-		const fetchImplementation = vi.fn<typeof fetch>(async () =>
+		const fetchImplementation = vi.fn<Fetch>(async () =>
 			Promise.resolve(new Response(null, { status: 204 }))
 		);
 
@@ -41,7 +42,7 @@ describe('review request delivery', () => {
 	});
 
 	it('uses a content-free development sink when no webhook is configured', async () => {
-		const fetchImplementation = vi.fn<typeof fetch>();
+		const fetchImplementation = vi.fn<Fetch>();
 
 		const result = await deliverReviewRequest(submission, {
 			webhookUrl: '',
@@ -54,7 +55,7 @@ describe('review request delivery', () => {
 	});
 
 	it('requires a webhook in production', async () => {
-		const fetchImplementation = vi.fn<typeof fetch>();
+		const fetchImplementation = vi.fn<Fetch>();
 
 		await expect(
 			deliverReviewRequest(submission, {
@@ -67,7 +68,7 @@ describe('review request delivery', () => {
 	});
 
 	it('rejects non-success responses without retrying', async () => {
-		const fetchImplementation = vi.fn<typeof fetch>(async () =>
+		const fetchImplementation = vi.fn<Fetch>(async () =>
 			Promise.resolve(new Response(null, { status: 429 }))
 		);
 
@@ -82,9 +83,7 @@ describe('review request delivery', () => {
 
 	it('rejects a webhook redirect without delivering to the destination', async () => {
 		const webhookUrl = 'https://discord.example/webhook';
-		const fetchImplementation = vi
-			.fn<typeof fetch>()
-			.mockRejectedValue(new TypeError('Redirect refused'));
+		const fetchImplementation = vi.fn<Fetch>().mockRejectedValue(new TypeError('Redirect refused'));
 
 		await expect(
 			deliverReviewRequest(submission, { webhookUrl, fetchImplementation })
@@ -105,7 +104,7 @@ describe('review request delivery', () => {
 		);
 		const delivery = deliverReviewRequest(submission, {
 			webhookUrl: 'https://discord.example/webhook',
-			fetchImplementation: fetchImplementation as typeof fetch,
+			fetchImplementation,
 			timeoutMs: 25
 		});
 		const deliveryExpectation = expect(delivery).rejects.toBeInstanceOf(ReviewRequestDeliveryError);

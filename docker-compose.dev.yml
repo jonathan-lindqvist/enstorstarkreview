@@ -27,7 +27,7 @@ services:
     volumes:
       - .:/app
       # Shadows the bind mount so the container keeps its own Linux-built
-      # node_modules; argon2 and sharp are native.
+      # node_modules; Sharp is native.
       - dev-node-modules:/app/node_modules
       - dev-api-modules:/app/tools/api-types/node_modules
 

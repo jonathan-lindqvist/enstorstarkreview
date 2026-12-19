@@ -1,3 +1,4 @@
+import type { Fetch } from '#lib/types/fetch.js';
 import { createPrivateKey, sign, type KeyObject } from 'node:crypto';
 import type { PushDevice } from '#lib/types/push-device.js';
 import type { PushSender, PushSendReport } from './announce';
@@ -22,7 +23,7 @@ export interface FcmServiceAccount {
 
 export interface FcmSenderConfig {
 	serviceAccount: FcmServiceAccount;
-	fetch: typeof globalThis.fetch;
+	fetch: Fetch;
 	now(): Date;
 }
 

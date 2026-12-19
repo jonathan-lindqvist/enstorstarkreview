@@ -1,9 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { runInNewContext } from 'node:vm';
-import { verify } from 'argon2';
+import { password as passwords } from 'bun';
 import { ObjectId } from 'mongodb';
 import { parse } from 'yaml';
 import { PASSWORD_MIN_LENGTH } from '../src/lib/server/login/policy.js';
@@ -80,7 +80,7 @@ test('development initialization retains both demo logins', async () => {
 		const user = users.find((user) => user.username === username);
 		assert.ok(ObjectId.isValid(user._id));
 		assert.ok([...password].length >= PASSWORD_MIN_LENGTH, username);
-		assert.equal(await verify(user.password, password), true, username);
+		assert.equal(await passwords.verify(password, user.password), true, username);
 	}
 });
 

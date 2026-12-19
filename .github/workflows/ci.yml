@@ -45,8 +45,11 @@ jobs:
         run: |
           set -euo pipefail
           checksum=$(curl -fsSL --retry 2 --max-time 10 https://grype.anchore.io/databases/v6/latest.json |
-            python3 -c 'import json, sys; print(json.load(sys.stdin)["checksum"])')
-          [[ "$checksum" =~ ^sha256:[0-9a-f]{64}$ ]]
+            bun -e '
+              const { checksum } = await Bun.stdin.json();
+              if (typeof checksum !== "string" || !/^sha256:[0-9a-f]{64}$/.test(checksum)) process.exit(1);
+              console.log(checksum);
+            ')
           echo "checksum=$checksum" >> "$GITHUB_OUTPUT"
       - &archives
         id: archives

@@ -1,3 +1,4 @@
+import type { Fetch } from '#lib/types/fetch.js';
 import { HOME_REVIEW_PAGE_SIZE, homeReviewParams } from '#lib/home-reviews.js';
 import { sortHomeReviewsByDistance } from '#lib/utils/home-review-sort.js';
 import { distanceKm } from '#lib/utils/review-distance.js';
@@ -37,7 +38,7 @@ export const createHomeReviewListing = ({
 	initial: HomeReviewPage;
 	query: HomeReviewQuery;
 	onChange: (state: HomeListingState) => void;
-	fetcher?: typeof fetch;
+	fetcher?: Fetch;
 }) => {
 	let state = initialHomeListingState(initial, query);
 	let position: Coordinates | null = null;

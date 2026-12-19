@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { MongoClient } from 'mongodb';
-import argon2 from 'argon2';
+import { password as passwords } from 'bun';
 import sharp from 'sharp';
 
 const require = createRequire(import.meta.url);
@@ -21,7 +21,16 @@ const entryFiles = readdirSync('/app/build/client/_app/immutable/entry');
 assert.ok(entryFiles.length > 0);
 assert.ok(readFileSync('/app/build/client/_app/immutable/entry/' + entryFiles[0]).length);
 execFileSync('sh', ['-c', 'umask 077; exec tar -czf /dev/null -C /app/uploads/images .']);
-for (const name of ['eslint', 'playwright', 'typescript', 'vite', 'vitest', 'openapi-typescript']) {
+for (const name of [
+	'argon2',
+	'yaml',
+	'eslint',
+	'playwright',
+	'typescript',
+	'vite',
+	'vitest',
+	'openapi-typescript'
+]) {
 	assert.throws(() => require.resolve(name), { code: 'MODULE_NOT_FOUND' });
 }
 assert.equal(process.versions.bun, '1.5.0');
@@ -50,7 +59,8 @@ execFileSync(process.execPath, ['scripts/create-user.js', '--password-stdin', us
 const client = new MongoClient(process.env.MONGO_URI);
 try {
 	const account = await client.db().collection('users').findOne({ username });
-	assert.ok(await argon2.verify(account.password, password));
+	assert.match(account.password, /^\$argon2id\$v=19\$m=19456,t=2,p=1\$/);
+	assert.ok(await passwords.verify(password, account.password));
 } finally {
 	await client.close();
 }

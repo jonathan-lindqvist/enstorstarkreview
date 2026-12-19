@@ -1,13 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { expect, type APIResponse } from '@playwright/test';
 import { readFile, unlink } from 'node:fs/promises';
-import { readFileSync } from 'node:fs';
+import { openApiDocument } from './fixtures/openapi';
 import { join } from 'node:path';
 import { request as httpRequest } from 'node:http';
 import { ObjectId } from 'mongodb';
 import Ajv2020 from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { parse } from 'yaml';
 import sharp from 'sharp';
 import {
 	storedTokenKey,
@@ -34,7 +33,7 @@ import {
 const json = { 'content-type': 'application/json' };
 const validator = new Ajv2020({ strict: false });
 addFormats(validator);
-validator.addSchema(parse(readFileSync('openapi/v1.yaml', 'utf8')), 'contract');
+validator.addSchema(openApiDocument, 'contract');
 
 const expectSchema = (name: string, value: unknown) => {
 	const validate = validator.getSchema(`contract#/components/schemas/${name}`);

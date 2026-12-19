@@ -1,3 +1,4 @@
+import type { Fetch } from '#lib/types/fetch.js';
 import { NOMINATIM_MIN_REQUEST_INTERVAL_MS } from './policy';
 import {
 	createAddressFallback,
@@ -9,7 +10,7 @@ const NOMINATIM_USER_AGENT = 'EnStorStarkReview/1.0';
 
 interface NominatimDependencies {
 	searchUrl?: string;
-	fetchImplementation?: typeof fetch;
+	fetchImplementation?: Fetch;
 	now?: () => number;
 	wait?: (milliseconds: number) => Promise<void>;
 }

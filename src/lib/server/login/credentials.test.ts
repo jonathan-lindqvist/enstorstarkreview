@@ -46,7 +46,7 @@ describe('login credentials', () => {
 			deps.verify.mockResolvedValue(true);
 
 			expect(await verifyLoginCredentials('editor', password, deps)).toEqual({ ok: true, user });
-			expect(deps.verify).toHaveBeenCalledExactlyOnceWith(user.password, password);
+			expect(deps.verify).toHaveBeenCalledExactlyOnceWith(password, user.password);
 		}
 	);
 	it('rejects a password above the UTF-16 limit before lookup', async () => {
@@ -78,8 +78,38 @@ describe('login credentials', () => {
 				? { ok: true, user }
 				: { ok: false, reason: 'password_mismatch', message: 'Fel användarnamn eller lösenord' }
 		);
-		expect(deps.verify).toHaveBeenCalledWith('stored-hash', validPassword);
+		expect(deps.verify).toHaveBeenCalledWith(validPassword, 'stored-hash');
 		expect(deps.hash).not.toHaveBeenCalled();
+	});
+	it('accepts existing Argon2id hashes and rejects a changed password', async () => {
+		// Generated with the previous argon2 0.41.1 implementation for this synthetic credential.
+		const password = 'existing sample pass 🍺';
+		const stored = {
+			...user,
+			password:
+				'$argon2id$v=19$m=19456,t=2,p=1$+0DQJuX6//bohPFEjXMzIw$KE+8K/bKh/GorTGVRq8P2PGEoIa1x0ReijTV6yuT3z0'
+		};
+		const deps = {
+			findUser: async () => stored,
+			hash: Bun.password.hash,
+			verify: Bun.password.verify
+		};
+		expect(await verifyLoginCredentials('editor', password, deps)).toEqual({
+			ok: true,
+			user: stored
+		});
+		expect(await verifyLoginCredentials('editor', password + ' ', deps)).toMatchObject({
+			ok: false,
+			reason: 'password_mismatch'
+		});
+	});
+
+	it('preserves Argon2id costs, output size and independent salts for new passwords', async () => {
+		const first = await Bun.password.hash(validPassword, ARGON2_OPTIONS);
+		const second = await Bun.password.hash(validPassword, ARGON2_OPTIONS);
+		expect(first).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$[A-Za-z0-9+/]+\$[A-Za-z0-9+/]{43}$/);
+		expect(second).not.toEqual(first);
+		expect(await Bun.password.verify(validPassword, first)).toBe(true);
 	});
 	it('propagates infrastructure failures without misreporting invalid credentials', async () => {
 		const deps = dependencies();

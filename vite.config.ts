@@ -4,8 +4,6 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig } from 'vitest/config';
 import tailwindcss from '@tailwindcss/vite';
 
-const nativeExternals = ['argon2'];
-
 // The native apps and their build output (mobile/ios/.build, mobile/android/build) are large and change during every Xcode build.
 const watchIgnored = ['**/mobile/**'];
 
@@ -58,14 +56,6 @@ export default defineConfig({
 			process.env.VITE_DEV_POLLING === 'true'
 				? { usePolling: true, interval: 300, ignored: watchIgnored }
 				: { ignored: watchIgnored }
-	},
-	ssr: {
-		external: nativeExternals
-	},
-	build: {
-		rolldownOptions: {
-			external: nativeExternals
-		}
 	},
 	test: {
 		include: ['src/**/*.{test,spec}.{js,ts}'],

@@ -8,7 +8,7 @@
  */
 
 import { createInterface } from 'node:readline';
-import { hash } from 'argon2';
+import { password as passwords } from 'bun';
 import { MongoClient, ObjectId } from 'mongodb';
 import {
 	ARGON2_OPTIONS,
@@ -103,7 +103,7 @@ async function createUser(username, password, { ifMissing = false } = {}) {
 
 		// Hash password
 		console.log('🔐 Hashing password...');
-		const hashedPassword = await hash(password, ARGON2_OPTIONS);
+		const hashedPassword = await passwords.hash(password, ARGON2_OPTIONS);
 
 		// Create user
 		const result = await usersCollection.insertOne({

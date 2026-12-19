@@ -109,7 +109,7 @@ export function scanImage(output, run = runScanner) {
 		const packages = new Set(
 			artifacts.filter((item) => item.version).map((item) => item.type + ':' + item.name)
 		);
-		for (const required of ['binary:bun', 'apk:musl', 'npm:sharp', 'npm:mongodb', 'npm:argon2']) {
+		for (const required of ['binary:bun', 'apk:musl', 'npm:sharp', 'npm:mongodb']) {
 			if (!packages.has(required)) throw new Error('Incomplete runtime SBOM, missing ' + required);
 		}
 	});

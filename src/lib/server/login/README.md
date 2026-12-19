@@ -61,6 +61,8 @@ The [user creation script](../../../../scripts/create-user.js) obtains the passw
 It uses the same password-length check as web and API login and checks the [provisioning requirements](../../../../README.md#creating-users-via-script) before opening a database connection.
 [policy.js](policy.js) shares the 15-code-point password minimum, input limit, and Argon2 configuration between provisioning and web/API login.
 The minimum implements `v5.0.0-6.2.1`.
+`Bun.password` generates Argon2id hashes with 19,456 KiB of memory, two iterations, one lane and a 32-byte output (`v5.0.0-11.4.2`).
+[Credential tests](credentials.test.ts) verify compatibility with existing hashes and reject changes to the submitted password (`v5.0.0-6.2.8`).
 There is no public sign-up.
 
 The API returns a session ID as a bearer token; web login sets a session cookie.

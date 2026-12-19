@@ -35,7 +35,8 @@ After a successful scan, CI calls the optional [mobile checks](../mobile/README.
 The required **Production image** job builds the final Docker image in parallel with that matrix.
 It verifies the non-root runtime, backup tools, an in-memory Sharp image round trip and Argon2 hashing.
 The app shares only loopback with a disposable MongoDB container for login, authenticated reads, logout and rejection of the revoked token.
-Syft inventories the image and the job checks for Bun, musl, MongoDB, Sharp and Argon2 before applying the same Grype threshold.
+The smoke test checks that the runtime excludes the standalone `argon2` and `yaml` packages.
+Syft inventories the image and the job checks for Bun, musl, MongoDB and Sharp before applying the same Grype threshold.
 Its separate SBOM and report are kept for 14 days.
 To reproduce it, follow [production image verification](agents/dependencies-and-deployment.md#production-image-verification) and run `bun scripts/ci/security-scan.js ci-output/runtime --image` with a fresh report directory.
 The independent scheduled and manual app releases are unchanged.

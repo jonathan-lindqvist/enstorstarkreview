@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { test } from 'bun:test';
 import { glassLayers, renderGlass } from './glass.mjs';
 
 const fills = [0, 0.1, 1 / 3, 0.5, 2 / 3, 0.99, 1];

@@ -616,7 +616,7 @@ Browser tests run serially with shared development/test database fixtures and a 
 - **Language**: TypeScript
 - **Database**: MongoDB
 - **Authentication**: server-side sessions
-- **Password Hashing**: Argon2
+- **Password Hashing**: Argon2id via `Bun.password`
 - **Styling**: Tailwind CSS
 
 ### Rating comparison helpers

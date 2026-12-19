@@ -1,10 +1,9 @@
 import { expect, type Page, type Locator, type TestInfo } from '@playwright/test';
 import { ObjectId } from 'mongodb';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { readFileSync } from 'node:fs';
+import { openApiDocument } from './fixtures/openapi';
 import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parse } from 'yaml';
 import {
 	storedTokenKey,
 	bars,
@@ -23,7 +22,7 @@ import {
 import { login, nextWizardStep, rateEveryAspect } from './fixtures/browser';
 
 const validator = new Ajv2020({ strict: false });
-validator.addSchema(parse(readFileSync('openapi/v1.yaml', 'utf8')), 'contract');
+validator.addSchema(openApiDocument, 'contract');
 const validateStatistics = validator.getSchema('contract#/components/schemas/ReviewStatistics')!;
 const slugs: string[] = [];
 let token = '';

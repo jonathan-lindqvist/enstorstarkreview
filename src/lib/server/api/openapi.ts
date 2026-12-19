@@ -1,5 +1,4 @@
 import specSource from '../../../../openapi/v1.yaml?raw';
-import { parse } from 'yaml';
 import Ajv2020, { type ErrorObject, type ValidateFunction } from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import type { components } from '#lib/types/api-v1.js';
@@ -20,7 +19,7 @@ export type ApiRequestSchemaName = keyof Pick<
 >;
 
 /** The contract in openapi/v1.yaml, inlined at build time. */
-export const openApiDocument = parse(specSource) as Record<string, unknown>;
+export const openApiDocument = Bun.YAML.parse(specSource) as Record<string, unknown>;
 
 const SPEC_ID = 'openapi-v1';
 // `strict: false` because the document root is OpenAPI, not JSON Schema.

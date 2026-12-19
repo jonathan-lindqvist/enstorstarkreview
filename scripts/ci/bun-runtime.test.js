@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import test from 'node:test';
+import { test } from 'bun:test';
 
 const read = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8');
 
@@ -26,4 +26,9 @@ test('the browser layer uses only frozen Playwright inputs before warming the pr
 		source,
 		/COPY --from=install-inputs \/inputs\/playwright\/[\s\S]*playwright install[\s\S]*COPY --from=install-inputs \/inputs\/dependencies\//
 	);
+});
+
+test('password hashing and OpenAPI parsing need no installed runtime packages', () => {
+	const { dependencies } = JSON.parse(read('package.json'));
+	for (const name of ['argon2', 'yaml']) assert.ok(!(name in dependencies), name);
 });
