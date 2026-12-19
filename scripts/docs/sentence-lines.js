@@ -66,7 +66,7 @@ export function splitSentences(text) {
 	const sentences = [];
 	let start = 0;
 	let brackets = 0;
-	for (let index = 0; index < text.length; ) {
+	for (let index = 0; index < text.length;) {
 		const character = text[index];
 		if (character === '`') {
 			const ticks = text.slice(index).match(/^`+/)[0];
@@ -259,7 +259,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 		);
 	}
 	if (mode === '--check' && unformatted.length) {
-		console.log('Run `npm run format` to put each sentence on its own line.');
+		console.log('Run `bun run format` to put each sentence on its own line.');
 		process.exit(1);
 	}
 }

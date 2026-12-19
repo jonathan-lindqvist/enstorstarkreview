@@ -58,7 +58,7 @@ export async function runChecks(
 ) {
 	const results = [];
 	let blocked = false;
-	for (let start = 0; start < checks.length; ) {
+	for (let start = 0; start < checks.length;) {
 		let end = start + 1;
 		if (!checks[start].required) while (end < checks.length && !checks[end].required) end++;
 		const group = checks.slice(start, end);
@@ -138,7 +138,7 @@ export function formatSummary(results) {
 	return [...results.map(formatResult), '', outcome];
 }
 
-// The floor itself is enforced by `npm run test:coverage`; this only reports the measurement.
+// The floor itself is enforced by `bun run test:coverage`; this only reports the measurement.
 export function formatCoverage(report) {
 	const metrics = ['lines', 'branches', 'functions', 'statements'];
 	const total = report?.total;
@@ -250,14 +250,8 @@ const integrationShard = (shard) => ({
 			return false;
 		}
 		return run(
-			'npm',
-			[
-				'run',
-				'test:integration',
-				'--',
-				...shardFilters(shard),
-				`--output=test-results/shard-${shard}`
-			],
+			'bun',
+			['run', 'test:integration', ...shardFilters(shard), `--output=test-results/shard-${shard}`],
 			{
 				env: {
 					PLAYWRIGHT_PREBUILT: 'true',
@@ -318,14 +312,14 @@ export const checks = [
 	{
 		name: 'Install dependencies',
 		required: true,
-		run: run('npm', ['ci', '--ignore-scripts=false'])
+		run: run('bun', ['install', '--frozen-lockfile', '--ignore-scripts'])
 	},
 	// Production mode, like Playwright's own build.
 	{
 		name: 'Build app',
 		ciOnly: true,
 		required: true,
-		run: run('npm', ['run', 'build'], { env: { NODE_ENV: 'production' } })
+		run: run('bun', ['run', 'build'], { env: { NODE_ENV: 'production' } })
 	},
 	// The longest checks start first. The rehearsal only tests backups and deployment, so a plain
 	// `make ci` skips it unless FULL=1; GitHub always runs it.
@@ -334,20 +328,21 @@ export const checks = [
 		ciOnly: true,
 		fullOnly: true,
 		group: 'rehearsal',
-		run: run('npm', ['run', 'test:deploy:restore'], { env: { TMPDIR: sharedTemporary } })
+		run: run('bun', ['run', 'test:deploy:restore'], { env: { TMPDIR: sharedTemporary } })
 	},
 	...Array.from({ length: integrationShards }, (_, index) => integrationShard(index + 1)),
-	{ name: 'Formatting', run: run('npx', ['prettier', '--check', '.']) },
-	{ name: 'Markdown line breaks', run: run('npm', ['run', 'lint:markdown']) },
-	{ name: 'Linting', run: run('npm', ['run', 'lint:code']) },
-	{ name: 'Type checking', run: run('npm', ['run', 'check']) },
-	{ name: 'OpenAPI lint', run: run('npm', ['run', 'api:lint']) },
-	{ name: 'CI and deployment tests', run: run('npm', ['run', 'test:ci']) },
+	{ name: 'Formatting', run: run('bun', ['fmt', '--check']) },
+	{ name: 'Markdown line breaks', run: run('bun', ['run', 'lint:markdown']) },
+	{ name: 'Linting', run: run('bun', ['run', 'lint:code']) },
+	{ name: 'Type checking', run: run('bun', ['run', 'check']) },
+	{ name: 'OpenAPI lint', run: run('bun', ['run', 'api:lint']) },
+	{ name: 'CI and deployment tests', run: run('bun', ['run', 'test:ci']) },
 	{ name: 'Shell scripts', run: run('shellcheck', ['scripts/deploy/ssh-command.sh']) },
-	{ name: 'Unit tests and coverage', run: run('npm', ['run', 'test:coverage']) }
+	{ name: 'Bun unit tests', run: run('bun', ['test', './src/']) },
+	{ name: 'Unit tests and coverage', run: run('bun', ['run', 'test:coverage']) }
 ];
 
-// Copies file by file: Node's native cpSync leaves write-only, empty files and fails with EACCES
+// Copies file by file: native cpSync leaves write-only, empty files and fails with EACCES
 // on the Colima (virtiofs) bind mount that /out is on macOS.
 export function copyDirectory(from, to) {
 	mkdirSync(to, { recursive: true });

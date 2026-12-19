@@ -1,10 +1,10 @@
-FROM node:22.23.0-alpine3.23@sha256:35e2f96595091599e7c1fb0b61049e17d8478997b2aa13db51ad7995299fe55a
+FROM oven/bun:1.5.0-alpine@sha256:7e147893b5d516a55e86dddb9e2613c9ff255533f43d88ae870f5fc86e897645
 
 ENV TZ=UTC LC_ALL=C NODE_OPTIONS=
 WORKDIR /work
-COPY package.json package-lock.json .npmrc ./
+COPY package.json bun.lock ./
 COPY tools/api-types/package.json ./tools/api-types/package.json
-RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+RUN bun install --frozen-lockfile --ignore-scripts --production --filter enstorstarkreview
 COPY assets/glass/*.mjs ./assets/glass/
 COPY scripts/generate-images.js ./scripts/
-ENTRYPOINT ["node", "/work/scripts/generate-images.js"]
+ENTRYPOINT ["bun", "/work/scripts/generate-images.js"]

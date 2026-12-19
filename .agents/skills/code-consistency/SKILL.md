@@ -31,7 +31,7 @@ For behavior changes, also follow [secure-tdd](../secure-tdd/SKILL.md); for UI f
   Browser components must not import server modules.
 - Reuse the owning helper/component for shared rules.
   Keep routes thin, permission checks before protected reads, native fields intact and disposable browser resources cleaned up.
-- Let Prettier/ESLint enforce tabs, single quotes and formatting.
+- Let Bun fmt and Bun lint enforce tabs, single quotes and formatting.
   Do not add a style dependency or disable rules to impose a preferred function syntax.
 
 ## Bounded review

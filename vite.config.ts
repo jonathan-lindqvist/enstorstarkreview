@@ -80,8 +80,8 @@ export default defineConfig({
 				'**/__fixtures__/**'
 			],
 			reporter: ['text', 'json-summary', 'html'],
-			// The coverage floor: `npm run test:coverage` fails below it. Raise it with
-			// `npm run test:coverage:update` and commit the result; lower it only as a deliberate,
+			// The coverage floor: `bun run test:coverage` fails below it. Raise it with
+			// `bun run test:coverage:update` and commit the result; lower it only as a deliberate,
 			// reviewed decision.
 			thresholds: {
 				lines: 86.74,

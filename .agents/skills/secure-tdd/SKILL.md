@@ -52,8 +52,8 @@ Test accepted boundary-size input too, so abuse protections do not break support
 
 ## Verify and document
 
-Run relevant unit tests, then `npm run check` and `npm run lint`.
-For routes, authentication, UI, or workflows also run `npm run test:integration`; for API changes run `api:types` and `api:lint`.
+Run relevant unit tests, then `bun check` and `bun lint`.
+For routes, authentication, UI, or workflows also run `bun run test:integration`; for API changes run `api:types` and `api:lint`.
 Use Docker if host dependencies are unavailable.
 Broaden testing when shared rules change, and finish required checks without repeatedly running already settled suites.
 

@@ -102,7 +102,7 @@ test('only the read-only security scan can start before the other checks', () =>
 	assert.deepEqual(workflow.permissions, { contents: 'read' });
 	assert.equal(security.permissions, undefined);
 	assert.equal(security['timeout-minutes'], 5);
-	assert.doesNotMatch(JSON.stringify(security), /secrets\.|npm (ci|install)|docker build/);
+	assert.doesNotMatch(JSON.stringify(security), /secrets\.|bun install|docker build/);
 	assert.equal(ci.needs, 'security');
 	assert.equal(mobile.needs, 'security');
 	assert.equal(mobile.uses, './.github/workflows/mobile.yml');
@@ -138,7 +138,9 @@ test('CI passed fails on blocked security even when the matrix is skipped', () =
 		['success', 'skipped', false]
 	]) {
 		assert.equal(
-			spawnSync('bash', ['-ec', step.run], { env: { SECURITY, RESULT, IMAGE } }).status === 0,
+			spawnSync('bash', ['-ec', step.run], {
+				env: { PATH: process.env.PATH, SECURITY, RESULT, IMAGE }
+			}).status === 0,
 			ok
 		);
 	}
@@ -195,7 +197,7 @@ test('mobile checks cover app, contract and workflow paths and default to runnin
 		const GITHUB_OUTPUT = join(dir, BASE_SHA + DIFFERENT);
 		const result = spawnSync('bash', ['-ec', git + '\n' + step.run], {
 			encoding: 'utf8',
-			env: { BASE_SHA, DIFFERENT, GITHUB_OUTPUT }
+			env: { PATH: process.env.PATH, BASE_SHA, DIFFERENT, GITHUB_OUTPUT }
 		});
 		assert.equal(result.status, 0, result.stderr);
 		assert.equal(readFileSync(GITHUB_OUTPUT, 'utf8').trim(), 'mobile=' + expected);
@@ -267,7 +269,7 @@ test('runtime verification shares only Mongo loopback and cleans up even on fail
 	}`;
 	for (const SMOKE_EXIT of ['0', '1']) {
 		const result = spawnSync('bash', ['-ec', docker + '\n' + step.run], {
-			env: { SMOKE_EXIT },
+			env: { PATH: process.env.PATH, SMOKE_EXIT },
 			encoding: 'utf8'
 		});
 		assert.match(result.stderr, /run --rm -d --network none mongo:7/);
@@ -289,7 +291,7 @@ test('both scans restore only the published Grype database and reject malformed 
 		assert.equal(restore.with.key, 'grype-db-v6-${{ steps.keys.outputs.checksum }}');
 		const run = (value) =>
 			spawnSync('bash', ['-ec', 'curl() { echo "$LISTING"; }\n' + keys.run], {
-				env: { GITHUB_OUTPUT, LISTING: JSON.stringify({ checksum: value }) }
+				env: { PATH: process.env.PATH, GITHUB_OUTPUT, LISTING: JSON.stringify({ checksum: value }) }
 			});
 		assert.equal(run(checksum).status, 0);
 		assert.notEqual(run(checksum + '\nbad=true').status, 0);

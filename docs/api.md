@@ -9,11 +9,11 @@ The API backend must remain correct.
 ## Contract and TDD workflow
 
 1. Edit `openapi/v1.yaml` first for an exposed behavior change.
-2. Run `npm run api:types` and `npm run api:lint` (Docker: prefix each with `docker compose -f docker-compose.dev.yml exec app`).
+2. Run `bun run api:types` and `bun run api:lint` (Docker: prefix each with `docker compose -f docker-compose.dev.yml exec app`).
    Never edit `src/lib/types/api-v1.d.ts` by hand.
 3. Add a regression and observe it fail for the intended behavior before implementing.
 4. Implement in `server/api/` or the shared workflow; keep `+server.ts` routes responsible for authentication/admission, parsing, and responses.
-5. Run unit tests, `npm run check`, `npm run lint`, and integration tests.
+5. Run unit tests, `bun check`, `bun lint`, and integration tests.
    Update the request, response, and metadata mappers together when a review field changes.
 
 `contract.test.ts` checks route coverage and generated-type freshness.

@@ -1,5 +1,5 @@
-#!/usr/bin/env node
-// Seed the database with random demo bars: node scripts/seed-bars.js [count] [--fresh]
+#!/usr/bin/env bun
+// Seed the database with random demo bars: bun scripts/seed-bars.js [count] [--fresh]
 // Development only. Images go to REVIEW_IMAGE_DIR, else uploads/images.
 
 import { MongoClient, ObjectId } from 'mongodb';

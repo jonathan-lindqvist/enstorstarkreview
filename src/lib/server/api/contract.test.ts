@@ -84,7 +84,7 @@ describe('API contract', () => {
 	it('keeps the generated TypeScript types in sync with openapi/v1.yaml', async () => {
 		const expected = await renderApiTypes();
 		const actual = await readFile(API_TYPES_PATH, 'utf8');
-		expect(actual, 'Run `npm run api:types` after changing openapi/v1.yaml').toBe(expected);
+		expect(actual, 'Run `bun run api:types` after changing openapi/v1.yaml').toBe(expected);
 	});
 
 	it.each([

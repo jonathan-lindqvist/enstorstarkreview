@@ -12,7 +12,7 @@ The web app is the primary client; `mobile/` (iOS and Android) is best effort.
 
 ## Architecture
 
-The web app and native client enter the same SvelteKit Node server through different routes.
+The web app and native client enter the same SvelteKit Bun server through different routes.
 Web pages use server loads and form actions directly; the native client uses the JSON API.
 Both reuse the server workflows and their production adapters.
 
@@ -20,7 +20,7 @@ Both reuse the server workflows and their production adapters.
 flowchart TB
     Browser["Browser: Svelte pages"] -->|"web session cookie"| Hooks
     Native["Native iOS / Android app"] -->|"API bearer session"| Hooks
-    subgraph App["SvelteKit Node server"]
+    subgraph App["SvelteKit Bun server"]
         Hooks["hooks.server.ts: session<br/>validation and security<br/>headers"]
         Hooks -->|"web request and locals"| Web
         Hooks -->|"API request and locals"| API
@@ -92,7 +92,7 @@ Either way the site ends up on <http://localhost:5173> with a MongoDB seeded wit
 ### Everything in Docker
 
 Needs only Docker.
-No Node.js and no `.env`:
+No local Bun installation and no `.env`:
 
 ```bash
 make dev
@@ -105,7 +105,7 @@ Without `make`, the command is `docker compose -f docker-compose.dev.yml up --bu
 
 ### On your machine
 
-Needs Node.js `^22.17.0 || >=24.0.0`, plus Docker for the database.
+Needs Bun `1.5.0`, plus Docker for the database.
 The app refuses to start without `MONGO_URI`, so create a `.env` file first (it is gitignored):
 
 ```
@@ -115,19 +115,19 @@ MONGO_URI=mongodb://localhost:27017/enstorstark
 Then:
 
 ```bash
-npm install
-npm run db:all   # MongoDB in Docker, seeded with the demo users
-npm run dev
+bun install --frozen-lockfile --ignore-scripts
+bun run db:all   # MongoDB in Docker, seeded with the demo users
+bun run dev
 ```
 
 The review-request form on `/about` does not need a Discord webhook during development.
 Without one, validated requests use a local sink that sends no network request and stores no form content.
 Set `REVIEW_REQUEST_DISCORD_WEBHOOK_URL` to the development-channel webhook when you want to test real Discord delivery.
 
-`npm run dev` starts only the native Vite process; it does not start MongoDB.
-If it reports `ECONNREFUSED 127.0.0.1:27017`, run `npm run db:all` first and leave that database container running.
+`bun run dev` starts only the native Vite process; it does not start MongoDB.
+If it reports `ECONNREFUSED 127.0.0.1:27017`, run `bun run db:all` first and leave that database container running.
 
-`npm run dev -- --open` opens a browser, `npm run build` makes a production build, and [db/README.md](db/README.md) has the other database commands.
+`bun run dev --open` opens a browser, `bun run build` makes a production build, and [db/README.md](db/README.md) has the other database commands.
 
 ## Deployment with Docker
 
@@ -183,7 +183,7 @@ The production database image creates indexes on a fresh volume and no applicati
 Create the first account explicitly after starting the stack:
 
 ```bash
-docker compose exec app node scripts/create-user.js <username>
+docker compose exec app bun scripts/create-user.js <username>
 ```
 
 The script uses the app container's configured MongoDB connection.
@@ -204,7 +204,7 @@ Google Consent Mode remains active when visitors decline: the Google script stil
 Advertising consent always remains denied.
 Missing or malformed consent defaults to denied storage and an undecided choice in the UI; settings can still save if analytics is blocked.
 
-The app image prepares the upload directory during image build and runs the SvelteKit server directly as the non-root `node` user.
+The app image prepares the upload directory during image build and runs the SvelteKit server directly as the non-root `bun` user.
 
 `TRUST_PROXY` is enabled in the compose stack so the app can respect forwarded client IP headers from your external proxy.
 
@@ -223,11 +223,17 @@ Avoid `docker compose down -v` or manually deleting the `app-images` volume if y
 
 ## Testing
 
-The project includes unit tests (Vitest) and integration tests (Playwright).
+Use `bun test` for the application and script tests.
+`bun check` combines Bun type checking with Svelte diagnostics.
+`bun lint` runs Bun’s formatter check, Markdown validation, Bun’s linter with the project ESLint rules, and repository checks.
+Use `bun fmt` to format files or `bun run format` to also normalize Markdown sentences.
+`bun run build` uses SvelteKit’s Vite pipeline to generate the server and browser assets.
+The production image uses `bun build` to bundle the account creation script and its password policy.
+The project includes unit tests (Bun) and integration tests (Playwright).
 
 GitHub Actions runs every [`make ci FULL=1`](#run-the-ci-checks) check, which requires both suites, lint, typechecking, and OpenAPI validation.
-The `npm run test:coverage` command measures application TypeScript/JavaScript, including untested modules, and fails if lines, branches, functions, or statements fall below the coverage floor in `vite.config.ts`.
-After improving coverage, run `npm run test:coverage:update` to raise the floor and commit the change.
+The `bun run test:coverage` command uses Vitest under Bun to measure application TypeScript/JavaScript, including untested modules, and fails if lines, branches, functions, or statements fall below the coverage floor in `vite.config.ts`.
+After improving coverage, run `bun run test:coverage:update` to raise the floor and commit the change.
 See [CI and deployment setup](docs/deployment.md) for the coverage policy, required GitHub rules, and helper/restore tests.
 
 ### Run the CI checks
@@ -256,25 +262,19 @@ Runs from different checkouts can run at the same time, but a new run in the sam
 ### Run all tests
 
 ```bash
-npm test
-# or
-yarn test
+bun run test
 ```
 
 ### Run unit tests only
 
 ```bash
-npm run test:unit
-# or
-yarn test:unit
+bun run test:unit
 ```
 
 ### Run integration tests only
 
 ```bash
-npm run test:integration
-# or
-yarn test:integration
+bun run test:integration
 ```
 
 ### What is covered by tests
@@ -293,12 +293,12 @@ yarn test:integration
 - Public RSS publication dates, stable entry IDs, XML escaping, HTTP validators, and browser navigation that preserves the signed-in session
 - API contracts, bearer/cookie isolation, expired/revoked sessions, draft detail/history/image access, rejected writes without mutations, malformed/oversized input and quotas, large image decoding/uploads, strong edit preconditions, cache validators, and publication conflicts
 
-In Docker, run `npm run test:unit -- --run`, `npm run check`, `npm run lint`, and `npm run test:integration` inside the app container with `docker compose -f docker-compose.dev.yml exec app <command>`.
+In Docker, run `bun test ./src/`, `bun check`, `bun lint`, and `bun run test:integration` inside the app container with `docker compose -f docker-compose.dev.yml exec app <command>`.
 Install Playwright's system libraries as root and Chromium/Firefox as the container's normal app user:
 
 ```bash
-docker compose -f docker-compose.dev.yml exec --user root app npx playwright install-deps chromium firefox
-docker compose -f docker-compose.dev.yml exec app npx playwright install chromium firefox
+docker compose -f docker-compose.dev.yml exec --user root app bun run playwright install-deps chromium firefox
+docker compose -f docker-compose.dev.yml exec app bun run playwright install chromium firefox
 ```
 
 The managed preview binds to `127.0.0.1` and uses a local mock webhook.
@@ -306,19 +306,17 @@ Use only a development/test database: shared fixtures temporarily reset quotas a
 
 ### Dependency security
 
-Run the complete `npm audit` after dependency updates, including development dependencies.
-The pinned Node 26 Alpine image contains production dependencies, compiled application code and the account creation script.
-Run npm commands in the development image or on the host.
+Run the complete `bun audit` after dependency updates, including development dependencies.
+The pinned Bun 1.5.0 Alpine image contains production dependencies, compiled application code and the account creation script.
+Run Bun commands in the development image or on the host.
 In Docker:
 
 ```bash
-docker compose -f docker-compose.dev.yml exec app npm audit
-docker compose -f docker-compose.dev.yml exec app npm audit --package-lock-only
+docker compose -f docker-compose.dev.yml exec app bun audit
 ```
 
-Use npm 11.21.0 through `npx` for targeted dependency resolution; npm 10 can install the checked-in lockfile with `npm ci`.
-Refresh Docker's persistent dependency volumes afterward with native install scripts enabled, preserving MongoDB data.
-See [dependency security and design decisions](docs/dependency-security.md) for the reviewed versions, Node compatibility decisions, update commands, regression evidence, and audit results.
+Run `make dev-rebuild` after dependency changes to refresh the dependency volumes while preserving MongoDB data.
+See [dependency security and design decisions](docs/dependency-security.md) for the reviewed versions, runtime compatibility decisions, update commands, regression evidence, and audit results.
 
 Security regressions include malicious external map attribution, cookie attribute injection, session renewal/revocation, and SVG/HEIC uploads with misleading MIME types.
 The managed Playwright preview explicitly uses production mode to check production session cookies.
@@ -333,22 +331,22 @@ Provision application accounts through the script below.
 Use the provided script to create new users:
 
 ```bash
-npm run create-user -- <username>
+bun run create-user <username>
 ```
 
 When running against an authenticated MongoDB, set `MONGO_URI` with credentials before running the script:
 
 ```bash
-MONGO_URI='mongodb://<user>:<password>@mongo:27017/enstorstark?authSource=admin' npm run create-user -- <username>
+MONGO_URI='mongodb://<user>:<password>@mongo:27017/enstorstark?authSource=admin' bun run create-user <username>
 ```
 
 For example, run the following command and paste a unique password from your password manager at the hidden prompt to provision `johan_2024`.
 
 ```bash
-npm run create-user -- johan_2024
+bun run create-user johan_2024
 ```
 
-For automation, pass one password line from a secret source over redirected standard input using `npm run create-user -- --password-stdin <username>`.
+For automation, pass one password line from a secret source over redirected standard input using `bun run create-user --password-stdin <username>`.
 
 **Username Requirements:**
 
@@ -397,20 +395,20 @@ Field coverage cycles predictably while names, prices, brands and rating details
 With the Docker development stack:
 
 ```bash
-docker compose -f docker-compose.dev.yml exec app npm run seed-bars
-docker compose -f docker-compose.dev.yml exec app npm run seed-bars -- 12
-docker compose -f docker-compose.dev.yml exec app npm run seed-bars -- 12 --fresh
+docker compose -f docker-compose.dev.yml exec app bun run seed-bars
+docker compose -f docker-compose.dev.yml exec app bun run seed-bars 12
+docker compose -f docker-compose.dev.yml exec app bun run seed-bars 12 --fresh
 ```
 
 On your machine with `MONGO_URI` configured:
 
 ```bash
-npm run seed-bars
-npm run seed-bars -- 12
-npm run seed-bars -- 12 --fresh
+bun run seed-bars
+bun run seed-bars 12
+bun run seed-bars 12 --fresh
 ```
 
-`FRESH=1` is only for the Make command; `--fresh` is only for the npm/script command.
+`FRESH=1` is only for the Make command; `--fresh` is only for the Bun script command.
 Fresh mode deletes every existing bar before creating the demo bars.
 Seeding is disabled when `NODE_ENV=production` and stops without changing bars if the database contains no users.
 Existing records are left alone unless fresh mode is requested.
@@ -451,7 +449,7 @@ They remain public and editable without a migration; a missing status is interpr
 
 Anyone can follow new publications by adding the site's `/feed.xml` URL to an RSS reader.
 The Swedish FAQ at `/about` links to the feed, and each page includes an RSS autodiscovery link.
-For local development, use <http://localhost:5173/feed.xml> with `make dev` or `npm run dev`.
+For local development, use <http://localhost:5173/feed.xml> with `make dev` or `bun run dev`.
 Subscriptions and polling intervals are managed by the reader; the app does not store subscribers.
 
 The RSS 2.0 feed contains brief announcements for the 50 latest public reviews, including existing reviews when a reader first subscribes.
@@ -482,7 +480,7 @@ Count the primary author and co-authors once per bar, retaining credits for dele
 Blank/malformed credits and invalid prices contribute zero; no eligible spending returns 0 kr.
 This assumes one beer per reviewer and uses current saved prices.
 
-Statistics are calculated with a MongoDB aggregation and cached in each Node process for 24 hours.
+Statistics are calculated with a MongoDB aggregation and cached in each Bun process for 24 hours.
 The cache is cleared immediately when a published review is edited or a draft is published, so normal review changes appear without waiting for the TTL.
 
 Both review forms accept an optional **Volym (cl)**: a whole number from 1–200.
@@ -607,7 +605,7 @@ Runtime changes follow TDD: reproduce the behavior with a failing test before im
 [AGENTS.md](AGENTS.md) makes this mandatory for coding agents, including tools without skills support; the repository-local [secure-tdd skill](.agents/skills/secure-tdd/SKILL.md) supplies the workflow.
 API body limits, rate-limit ordering, image validation, version checks, and compatibility choices are documented in [docs/api.md](docs/api.md).
 
-Run `npm run test:unit -- --run`, `npm run check`, and `npm run lint`; also run `npm run test:integration` for route, UI, authentication, or workflow changes.
+Run `bun test ./src/`, `bun check`, and `bun lint`; also run `bun run test:integration` for route, UI, authentication, or workflow changes.
 Browser tests run serially with shared development/test database fixtures and a local mock Discord server.
 
 ## Technology Stack

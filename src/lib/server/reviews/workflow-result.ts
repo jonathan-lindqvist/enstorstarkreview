@@ -9,8 +9,7 @@ import type {
 export type SavedReview = { ok: true; slug: string; reviewId: ObjectId };
 
 export type ReviewWriteResult =
-	| SavedReview
-	| { ok: false; problem: ReviewFormProblem; formData?: BarReviewFormData };
+	SavedReview | { ok: false; problem: ReviewFormProblem; formData?: BarReviewFormData };
 
 export const reviewProblem = (
 	problem: ReviewFormProblem,
