@@ -29,40 +29,78 @@ const readJson = (file) => JSON.parse(readFileSync(file, 'utf8'));
 // Syft's Bun catalog omits optional and nested packages. Give it a complete
 // package-lock inventory in the disposable reports directory, without installing.
 function inventory({ packages, workspaces }) {
-	const entries = Object.entries(packages);
-	if (!entries.length) throw new Error('Empty Bun lockfile');
-	return entries.map(([path, [specifier]]) => {
-		const match = /^((?:@[\w.-]+\/)?[\w.-]+)@(.+)$/.exec(specifier);
-		if (!match) throw new Error('Unsupported package ' + path);
-		const [, name, resolution] = match;
-		const workspace = /^workspace:(tools\/[a-z0-9-]+)$/.exec(resolution);
-		const target = workspace && workspaces[workspace[1]];
-		const version = target && target.name === name ? target.version : resolution;
-		if (typeof version !== 'string' || !/^\d+\.\d+\.\d+[-+\w.]*$/.test(version))
+	if (!Object.keys(packages).length) throw new Error('Empty Bun lockfile');
+	const result = { '': workspaces[''] };
+	for (const [path, [specifier, registry, metadata, integrity]] of Object.entries(packages)) {
+		// In Bun's nested keys a scope and its package occupy a single level.
+		const parts = path.match(/@[^/]+\/[^/]+|[^/]+/g);
+		if (
+			!parts ||
+			parts.join('/') !== path ||
+			parts.some((part) => !/^(?:@[\w.-]+\/)?[\w-][\w.-]*$/.test(part))
+		)
+			throw new Error('Unsupported package path ' + path);
+		const key = 'node_modules/' + parts.join('/node_modules/');
+		const name = parts.at(-1);
+		if (!specifier.startsWith(name + '@')) throw new Error('Unsupported package ' + path);
+		const version = specifier.slice(name.length + 1);
+		const workspace = /^workspace:(tools\/[a-z0-9-]+)$/.exec(version);
+		if (workspace) {
+			const target = workspaces[workspace[1]];
+			if (target?.name !== name || !target.version)
+				throw new Error('Unsupported workspace ' + path);
+			result[key] = target;
+			continue;
+		}
+		if (registry !== '' || !/^\d+\.\d+\.\d+[-+\w.]*$/.test(version))
 			throw new Error('Unsupported resolution for ' + path);
-		return { name, version };
-	});
+		const { dependencies, optionalDependencies, peerDependencies, bundled } = metadata;
+		const entry = { name, version, dependencies, optionalDependencies, peerDependencies };
+		if (bundled) {
+			result[key] = { ...entry, inBundle: true };
+		} else {
+			if (!/^sha512-[A-Za-z0-9+/]{86}==$/.test(integrity))
+				throw new Error('Missing integrity for ' + path);
+			const file = name.split('/').at(-1) + '-' + version + '.tgz';
+			result[key] = {
+				...entry,
+				integrity,
+				resolved: 'https://registry.npmjs.org/' + name + '/-/' + file
+			};
+		}
+	}
+	return result;
 }
 
 export function scan(lockfile, output, run = runScanner) {
 	if (!lstatSync(lockfile).isFile()) throw new Error('Expected a regular bun.lock');
-	const entries = inventory(JSONC.parse(readFileSync(lockfile, 'utf8')));
+	const packages = inventory(JSONC.parse(readFileSync(lockfile, 'utf8')));
 	mkdirSync(output);
-	const packages = Object.fromEntries(
-		entries.map((entry, i) => [`node_modules/group-${i}/node_modules/${entry.name}`, entry])
-	);
 	writeFileSync(
 		join(output, 'package-lock.json'),
 		JSON.stringify({ lockfileVersion: 3, packages })
 	);
-	return scanSource('file:package-lock.json', output, run, ({ artifacts }) => {
-		const catalog = new Set(
-			artifacts.filter((item) => item.type === 'npm').map((item) => item.name + '@' + item.version)
-		);
-		for (const { name, version } of entries) {
-			if (!catalog.has(name + '@' + version)) throw new Error('Incomplete SBOM for ' + name);
+	return scanSource(
+		'file:package-lock.json',
+		output,
+		run,
+		({ artifacts, artifactRelationships }) => {
+			const catalog = new Map(
+				artifacts
+					.filter((item) => item.type === 'npm')
+					.map((item) => [item.name + '@' + item.version, item.metadata?.integrity])
+			);
+			for (const [path, entry] of Object.entries(packages)) {
+				if (!path) continue;
+				const { name, version, integrity } = entry;
+				const key = name + '@' + version;
+				if (!catalog.has(key) || (integrity && catalog.get(key) !== integrity))
+					throw new Error('Incomplete SBOM for ' + key);
+			}
+			if (!artifactRelationships?.some(({ type }) => type === 'dependency-of'))
+				throw new Error('Missing SBOM dependency relationships');
 		}
-	});
+	);
 }
 
 export function scanImage(output, run = runScanner) {

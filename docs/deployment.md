@@ -39,7 +39,7 @@ Syft inventories the image and the job checks for Bun, musl, MongoDB, Sharp and 
 Its separate SBOM and report are kept for 14 days.
 To reproduce it, follow [production image verification](agents/dependencies-and-deployment.md#production-image-verification) and run `bun scripts/ci/security-scan.js ci-output/runtime --image` with a fresh report directory.
 The independent scheduled and manual app releases are unchanged.
-The workflow runs `make ci`, the same entry point as a local run, once per check group on its own runner: `make ci CHECKS=checks` (formatting, Markdown line breaks, lint, Svelte/TypeScript, OpenAPI lint, CI-helper regressions, shell scripts, and Bun unit tests with a separate Vitest coverage check), `rehearsal` (a real backup/restore rehearsal in a Docker container), and `integration-1` to `integration-3` (the Playwright shards).
+The workflow runs `make ci`, the same entry point as a local run, once per check group on its own runner: `make ci CHECKS=checks` (formatting, Markdown line breaks, lint, Svelte/TypeScript, OpenAPI lint, CI-helper regressions, shell scripts, and one application test run with Vitest coverage under Bun), `rehearsal` (a real backup/restore rehearsal in a Docker container), and `integration-1` to `integration-3` (the Playwright shards).
 The checks group also runs the [shipped artwork verifier](../assets/glass/README.md), which runs locally as part of `make ci FULL=1`.
 Browser tests use a disposable seeded MongoDB per shard, one Playwright worker, temporary uploads, and the existing local Discord delivery mock.
 The CI runner assigns slower files first using estimated durations in [run.js](../scripts/ci/run.js).
@@ -77,6 +77,9 @@ On GitHub, `make ci` also loads `docker-compose.ci.github.yml`, which caches the
 The image is rebuilt only when `Dockerfile.ci`, the lockfile, the package manifests, `bunfig.toml`, or the base images change.
 The workflow sets up buildx and exports the job's cache token with `actions/github-script`, so the token reaches the build; it can access only this repository's Actions cache for the run.
 A PR reads the cache from `main` and writes its own, so the first run after a lockfile change rebuilds.
+The CI image installs browsers from the three locked Playwright packages in a separate layer.
+Changes to unrelated dependencies only rebuild the Bun download cache.
+Script-only edits leave both install layers cached.
 Local runs use Docker's normal build cache.
 
 `make check` runs the fast checks in a disposable container in about a minute, `make ci` adds Playwright against its own seeded MongoDB and lists the backup/restore rehearsal as skipped, and `make ci FULL=1` runs every matrix group including the rehearsal; see [Run the CI checks](../README.md#run-the-ci-checks).

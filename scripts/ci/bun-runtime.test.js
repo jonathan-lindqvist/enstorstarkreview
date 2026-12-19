@@ -19,3 +19,11 @@ test('every Bun stage pins the project runtime by version and digest', () => {
 		assert.doesNotMatch(source, /^FROM node:|\bnpm ci\b/m, file);
 	}
 });
+
+test('the browser layer uses only frozen Playwright inputs before warming the project cache', () => {
+	const source = read('Dockerfile.ci');
+	assert.match(
+		source,
+		/COPY --from=install-inputs \/inputs\/playwright\/[\s\S]*playwright install[\s\S]*COPY --from=install-inputs \/inputs\/dependencies\//
+	);
+});

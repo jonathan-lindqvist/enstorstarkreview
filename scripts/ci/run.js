@@ -338,7 +338,6 @@ export const checks = [
 	{ name: 'OpenAPI lint', run: run('bun', ['run', 'api:lint']) },
 	{ name: 'CI and deployment tests', run: run('bun', ['run', 'test:ci']) },
 	{ name: 'Shell scripts', run: run('shellcheck', ['scripts/deploy/ssh-command.sh']) },
-	{ name: 'Bun unit tests', run: run('bun', ['test', './src/']) },
 	{ name: 'Unit tests and coverage', run: run('bun', ['run', 'test:coverage']) }
 ];
 

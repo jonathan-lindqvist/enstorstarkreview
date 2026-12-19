@@ -123,6 +123,7 @@ Seeded demo users:
 These are public demo passwords, stored as Argon2 hashes in the database.
 Development Compose, CI Compose, and the native database Makefile explicitly build the `development` target.
 The native `db:all` command runs `db:prepare` to create the local `admin` account with the demo password `administrator-dev` if the account is missing.
+This command connects directly to `127.0.0.1:27017/enstorstark` regardless of the app’s `MONGO_URI` or Bun’s automatically loaded `.env`.
 Existing local volumes keep their stored credentials.
 If an older demo password falls below the login minimum, provision a new local editor to keep the volume and its reviews.
 
