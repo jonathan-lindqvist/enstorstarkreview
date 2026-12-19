@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -96,4 +97,16 @@ test('Compose selects user-free production and seeded development/CI database im
 			assert.equal(compose.services[service].build.target, target, `${filename} ${service}`);
 		}
 	}
+});
+
+test('development account creation overrides inherited MongoDB settings', () => {
+	const recipe = readFileSync(new URL('./Makefile', import.meta.url), 'utf8').match(
+		/^prepare:\n\t(.+)/m
+	)[1];
+	const result = spawnSync('bash', ['-ec', 'bun() { printf "%s" "$MONGO_URI"; }\n' + recipe], {
+		encoding: 'utf8',
+		env: { ...process.env, MONGO_URI: 'mongodb://unintended.invalid/enstorstark' }
+	});
+	assert.equal(result.status, 0);
+	assert.equal(result.stdout, 'mongodb://127.0.0.1:27017/enstorstark?directConnection=true');
 });

@@ -5,12 +5,13 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { scanImage, scan } from './security-scan.js';
 
+const integrity = 'sha512-' + 'A'.repeat(86) + '==';
 const packages = {
-	'@scope/lib': ['@scope/lib@1.0.0'],
-	'parent/native': ['native@2.0.0']
+	'@scope/lib': ['@scope/lib@1.0.0', '', { dependencies: { native: '2.0.0' } }, integrity],
+	'@scope/lib/native': ['native@2.0.0', '', { bundled: true }]
 };
 const artifacts = [
-	{ type: 'npm', name: '@scope/lib', version: '1.0.0' },
+	{ type: 'npm', name: '@scope/lib', version: '1.0.0', metadata: { integrity } },
 	{ type: 'npm', name: 'native', version: '2.0.0' }
 ];
 
@@ -20,6 +21,7 @@ function fixture(
 		locked = packages,
 		workspaces = {},
 		inventory = artifacts,
+		relationships = [{ type: 'dependency-of' }],
 		syft = 0,
 		refresh = 0,
 		grype = 0,
@@ -38,7 +40,10 @@ function fixture(
 		if (name === 'syft') {
 			assert.equal(env.SYFT_JAVASCRIPT_INCLUDE_DEV_DEPENDENCIES, 'true');
 			assert.ok(JSON.parse(readFileSync(join(cwd, 'package-lock.json'), 'utf8')).packages);
-			writeFileSync(join(cwd, 'sbom.json'), JSON.stringify({ artifacts: inventory }));
+			writeFileSync(
+				join(cwd, 'sbom.json'),
+				JSON.stringify({ artifacts: inventory, artifactRelationships: relationships })
+			);
 			return { status: syft };
 		}
 		assert.equal(name, 'grype');
@@ -64,6 +69,19 @@ function fixture(
 	};
 	return { calls, output, execute: () => scan(lock, output, run) };
 }
+
+test('Syft receives the original dependency tree, source and integrity', async (t) => {
+	const root = { name: 'app', devDependencies: { '@scope/lib': '1.0.0' } };
+	const { execute, output } = fixture(t, { workspaces: { '': root } });
+	await execute();
+	const { packages } = JSON.parse(readFileSync(join(output, 'package-lock.json'), 'utf8'));
+	assert.deepEqual(packages[''], root);
+	const parent = packages['node_modules/@scope/lib'];
+	assert.deepEqual(parent.dependencies, { native: '2.0.0' });
+	assert.equal(parent.integrity, integrity);
+	assert.equal(parent.resolved, 'https://registry.npmjs.org/@scope/lib/-/lib-1.0.0.tgz');
+	assert.equal(packages['node_modules/@scope/lib/node_modules/native'].inBundle, true);
+});
 
 test('inventory overlaps the mandatory refresh and matching waits for both', async (t) => {
 	const refresh = Promise.withResolvers();
@@ -99,6 +117,8 @@ test('complete inventories allow clean and Medium reports, and preserve blocking
 test('missing dev, optional or mismatched versions and Syft failures stop before matching', async (t) => {
 	for (const options of [
 		{ inventory: [] },
+		{ inventory: [{ ...artifacts[0], metadata: {} }, artifacts[1]] },
+		{ relationships: [] },
 		{ inventory: artifacts.slice(1) },
 		{ inventory: artifacts.slice(0, 1) },
 		{ inventory: [artifacts[0], { ...artifacts[1], version: '1.0.0' }] },
@@ -119,13 +139,13 @@ test('workspace links retain full coverage of their nested dependencies', async 
 	const locked = {
 		...packages,
 		'@app/api': ['@app/api@workspace:tools/api-types'],
-		'@app/api/typescript': ['typescript@5.9.3']
+		'@app/api/typescript': ['typescript@5.9.3', '', {}, integrity]
 	};
 	const workspaces = { 'tools/api-types': { name: '@app/api', version: '0.0.0' } };
 	const inventory = [
 		...artifacts,
 		{ type: 'npm', name: '@app/api', version: '0.0.0' },
-		{ type: 'npm', name: 'typescript', version: '5.9.3' }
+		{ type: 'npm', name: 'typescript', version: '5.9.3', metadata: { integrity } }
 	];
 	assert.equal(await fixture(t, { locked, workspaces, inventory }).execute(), 0);
 	await assert.rejects(

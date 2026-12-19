@@ -400,7 +400,9 @@ docker compose -f docker-compose.dev.yml exec app bun run seed-bars 12
 docker compose -f docker-compose.dev.yml exec app bun run seed-bars 12 --fresh
 ```
 
-On your machine with `MONGO_URI` configured:
+On your machine, use `mongodb://localhost:27017/enstorstark` or the equivalent address with `127.0.0.1`.
+Development Compose supplies `mongodb://mongo:27017/enstorstark`.
+The seeder rejects credentials, custom ports, other databases and URI options before connecting.
 
 ```bash
 bun run seed-bars

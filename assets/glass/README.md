@@ -1,7 +1,7 @@
 # Glass
 
 Run `make -C assets/glass build` from the repository root to regenerate the web and native artwork in one pass.
-The Docker image pins Node, uses the root lockfile for Sharp, and builds for Linux amd64 so regeneration and CI use the same renderer.
+The Docker image pins Bun, uses the root lockfile for Sharp, and builds for Linux amd64 so regeneration and CI use the same renderer.
 
 `make -C assets/glass verify` runs the generator tests and compares every generated file with its shipped copy.
 It generates in a temporary directory, reports missing or stale files, and leaves the checkout untouched.

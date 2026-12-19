@@ -2,6 +2,12 @@
 
 FROM docker:28.5.2-cli AS docker-cli
 
+FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS install-inputs
+WORKDIR /source
+COPY scripts/ci/image-inputs.js package.json bun.lock bunfig.toml ./
+COPY tools/api-types/package.json ./tools/api-types/package.json
+RUN bun image-inputs.js
+
 FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
 
 # git copies the checkout, python3 runs the deployment tests, and shellcheck checks the
@@ -17,11 +23,15 @@ COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins /usr/libexec/docker
 
 ENV PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
 
-WORKDIR /opt/ci-dependencies
-COPY package.json bun.lock bunfig.toml ./
-COPY tools/api-types/package.json ./tools/api-types/package.json
+WORKDIR /opt/ci-playwright
+COPY --from=install-inputs /inputs/playwright/ ./
 RUN bun install --frozen-lockfile --ignore-scripts \
-	&& bun run playwright install --with-deps chromium firefox \
-	&& rm -rf node_modules tools/api-types/node_modules /var/lib/apt/lists/*
+	&& bun run --bun playwright install --with-deps chromium firefox \
+	&& rm -rf node_modules /var/lib/apt/lists/*
+
+# Warm Bun's download cache for frozen installs in disposable checkouts.
+WORKDIR /opt/ci-dependencies
+COPY --from=install-inputs /inputs/dependencies/ ./
+RUN bun install --frozen-lockfile --ignore-scripts && rm -rf node_modules tools/api-types/node_modules
 
 WORKDIR /work

@@ -5,6 +5,9 @@
 
 FROM oven/bun:1.5.0@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8
 
+# The workflow fixtures and deployment tests in test:ci use Python.
+RUN apt-get update && apt-get install -y --no-install-recommends python3 && rm -rf /var/lib/apt/lists/*
+
 WORKDIR /app
 
 # The node_modules volume is seeded from this image, so it has to be bun-owned. Installing

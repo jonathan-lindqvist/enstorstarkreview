@@ -7,6 +7,9 @@ The frozen lockfile preserves the separate generator workspace and optional nati
 Dependency lifecycle scripts are disabled in Docker.
 Syft’s Bun catalog omitted locked packages during verification.
 The scanner therefore converts every resolved name and version in `bun.lock` into a temporary npm inventory for Syft and rejects incomplete results before Grype runs.
+The inventory retains scoped and nested packages, workspace dependencies, registry tarball URLs and integrity hashes.
+Bundled packages use their parent archive.
+The scan checks that Syft reports dependency relationships and verifies each locked registry hash.
 Bun runs the existing ESLint configuration including custom and Svelte rules.
 Vitest remains the coverage runner because CI enforces branch and statement thresholds and includes untested source files.
 The earlier Node and npm notes below describe historical decisions.

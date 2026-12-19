@@ -55,7 +55,7 @@ describe('seed-bars script', () => {
 		vi.resetModules();
 		vi.resetAllMocks();
 		vi.stubEnv('NODE_ENV', 'development');
-		vi.stubEnv('MONGO_URI', 'mongodb://127.0.0.1:1/enstorstark');
+		vi.stubEnv('MONGO_URI', 'mongodb://localhost:27017/enstorstark');
 		vi.stubEnv('REVIEW_IMAGE_DIR', '/tmp/enstorstarkreview-seed-tests');
 		mocks.findUser.mockResolvedValue({ username: 'demo-author' });
 		vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -86,6 +86,21 @@ describe('seed-bars script', () => {
 		expect(result.status).toBe(1);
 		expect(result.signal).toBeNull();
 		expect(result.stderr).toContain('Demo bar seeding is disabled when NODE_ENV=production.');
+	});
+
+	it.each([
+		'mongodb://unintended.invalid/enstorstark',
+		'mongodb://localhost:27018/enstorstark',
+		'mongodb://localhost:27017/other',
+		'mongodb://localhost:27017,remote.invalid/enstorstark',
+		'mongodb://user:secret@mongo:27017/enstorstark?authSource=admin'
+	])('rejects unsafe seed target %# before any side effects', async (uri) => {
+		vi.stubEnv('MONGO_URI', uri);
+		await expect(runSeeder('--fresh')).rejects.toThrow('Expected a local development database');
+		expect(mocks.mkdir).not.toHaveBeenCalled();
+		expect(mocks.connect).not.toHaveBeenCalled();
+		expect(mocks.deleteBars).not.toHaveBeenCalled();
+		expect(mocks.insert).not.toHaveBeenCalled();
 	});
 
 	it('seeds a guaranteed mix of complete, partially documented and legacy reviews', async () => {

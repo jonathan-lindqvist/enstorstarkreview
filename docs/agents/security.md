@@ -56,7 +56,8 @@ See [OWASP's assessment and reporting guidance](https://github.com/OWASP/ASVS/bl
 The upsert binds the normalized key preview as literal text because aggregation updates evaluate expressions.
 `server/request.ts` only trusts `x-forwarded-for` / `x-real-ip` when `TRUST_PROXY=true`.
 Login (`/login`) hashes even for unknown usernames to avoid timing leaks; credential verification lives in `server/login/credentials.ts`.
-Login and `scripts/create-user.js` share `server/login/policy.js`; the Docker runtime copies this dependency-free ESM module for the standalone script.
+Login and `scripts/create-user.js` share `server/login/policy.js`.
+The Docker build bundles the policy into the standalone account command.
 
 ## Outbound provider redirects
 
@@ -91,7 +92,7 @@ enstorstark.se {
 ```
 
 Keep the browser's `Origin` header unchanged, including when it is absent.
-The installed Node adapter defaults to HTTPS and reads the public `Host`, which must remain `enstorstark.se`.
+The installed `adapter-node` package defaults to HTTPS and reads the public `Host`, which must remain `enstorstark.se`.
 The app's `TRUST_PROXY` controls client IP lookup only.
 Keep port 3000 private and ensure only trusted proxies supply the client IP used by rate limits.
 
@@ -133,7 +134,7 @@ Successful sign-in revokes the active session presented by that browser or API c
 `Logga ut` uses a same-origin `POST /logout` to revoke the current browser session and clear its cookie.
 The API revokes the current bearer session through `DELETE /api/v1/sessions/current`.
 
-New web and native credentials contain 256 random bits from Node's cryptographic generator (`v5.0.0-7.2.3`).
+New web and native credentials contain 256 random bits from Bun’s implementation of `node:crypto` (`v5.0.0-7.2.3`).
 MongoDB stores a prefixed SHA-256 digest as the session key.
 Neither transport accepts that digest as a credential.
 The migration rejects every Lucia credential before database access, including unexpired browser cookies and native bearer tokens.
