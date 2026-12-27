@@ -289,7 +289,7 @@ describe('review image uploads', () => {
 		});
 	});
 
-	it('accepts 25 megapixels, rejects larger originals without writing, and releases capacity', async () => {
+	it('accepts 55 megapixels, rejects larger originals without writing, and releases capacity', async () => {
 		const create = async (width: number) =>
 			jpeg(
 				await sharp({
@@ -298,14 +298,14 @@ describe('review image uploads', () => {
 					.jpeg()
 					.toBuffer()
 			);
-		await expect(uploadReviewImage(await create(5001), options)).resolves.toMatchObject({
+		await expect(uploadReviewImage(await create(11_001), options)).resolves.toMatchObject({
 			ok: false,
-			problem: { status: 400, pointer: '/image', message: 'Bilden får ha högst 25 megapixlar.' }
+			problem: { status: 400, pointer: '/image', message: 'Bilden får ha högst 55 megapixlar.' }
 		});
 		expect(await readdir(directory)).toEqual([]);
-		await expect(uploadReviewImage(await create(5000), options)).resolves.toMatchObject({
+		await expect(uploadReviewImage(await create(11_000), options)).resolves.toMatchObject({
 			ok: true,
-			upload: { dimensions: { width: 5000, height: 5000 } }
+			upload: { dimensions: { width: 11_000, height: 5000 } }
 		});
 	});
 

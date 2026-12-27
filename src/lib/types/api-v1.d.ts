@@ -530,7 +530,7 @@ export interface components {
             x: number;
             y: number;
         };
-        /** @description Images above 25,000,000 pixels (width times height) return 422 validation_failed. */
+        /** @description Images above 55,000,000 pixels (width times height) return 422 validation_failed. */
         ImageUpload: {
             contentType: components["schemas"]["ImageContentType"];
             /** @description Standard base64 without a data-URL prefix. Convert HEIC to JPEG first. */
