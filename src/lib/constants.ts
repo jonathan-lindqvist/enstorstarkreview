@@ -1,6 +1,6 @@
 export const MAX_REVIEW_IMAGE_SIZE_MB = 25;
 export const MAX_REVIEW_IMAGE_SIZE_BYTES = MAX_REVIEW_IMAGE_SIZE_MB * 1024 * 1024;
-export const MAX_REVIEW_IMAGE_PIXELS = 25_000_000;
+export const MAX_REVIEW_IMAGE_PIXELS = 55_000_000;
 // The first extension is used for generated filenames.
 export const REVIEW_IMAGE_EXTENSIONS = {
 	'image/jpeg': ['jpg', 'jpeg'],

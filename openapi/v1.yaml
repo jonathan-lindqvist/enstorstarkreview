@@ -1488,7 +1488,7 @@ components:
       enum: [image/jpeg, image/png, image/webp]
 
     ImageUpload:
-      description: Images above 25,000,000 pixels (width times height) return 422 validation_failed.
+      description: Images above 55,000,000 pixels (width times height) return 422 validation_failed.
       type: object
       additionalProperties: false
       required: [contentType, data]

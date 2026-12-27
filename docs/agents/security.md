@@ -173,7 +173,7 @@ Verify deployed anonymous headers and controlled-account renewal before declarin
 
 Review uploads through the web form have a 25 MiB file limit.
 For API uploads, see the [decoded image and JSON request limits](../api.md#input-quotas-and-images).
-Both upload paths set Sharp's `limitInputPixels` to 25,000,000 pixels (width times height) for new originals and replacements (`v5.0.0-5.1.1`, `v5.0.0-5.2.1`).
+Both upload paths set Sharp's `limitInputPixels` to 55,000,000 pixels (width times height) for new originals and replacements (`v5.0.0-5.1.1`, `v5.0.0-5.2.1`).
 Existing originals remain readable.
 
 The browser and server use `validateImageFile` to check the file size, claimed MIME type and final filename extension case-insensitively (`v5.0.0-5.2.2`).
@@ -190,11 +190,12 @@ A concurrent upload receives `503` immediately, with no waiting queue or review 
 Edits keeping the current image use no slot.
 This limit applies after multipart parsing or API base64 decoding and is independent of preview work.
 
-The cap accommodates 24-megapixel photos while bounding the cost of rotation and re-encoding.
-In separate local Node 22 processes, re-encoding a 5,000 × 5,000 version of `src/lib/images/image.png` with EXIF orientation 6 peaked at about 293 MiB RSS for JPEG, 215 MiB for PNG and 311 MiB for WebP.
-A 9,600 × 6,400 JPEG reached 615 MiB.
-These samples exclude request parsing and other application traffic.
-Before increasing capacity, measure peak memory and latency on the target deployment with concurrent web and API requests, including preview generation.
+The cap accommodates 48-megapixel photos while bounding the cost of rotation and re-encoding.
+In separate local Bun 1.5.0 processes, uploading an 11,000 × 5,000 version of `src/lib/images/image.png` with EXIF orientation 6 while generating 1,920 and 2,560 pixel previews of a previous upload took 1.3 s for JPEG, 2.8 s for PNG and 5.5 s for WebP.
+Peak RSS was 668 MiB, 407 MiB and 726 MiB respectively, excluding HTTP request handling.
+In a local HTTP test, the built server peaked at 772 MiB RSS while accepting a 55 MP web JPEG in 0.96 s, generating both previews and returning 503 for a simultaneous API upload.
+These samples are not upper bounds.
+Before rollout, verify peak memory and latency on the target deployment with concurrent web and API requests, including preview generation.
 
 Storage dir resolves to `REVIEW_IMAGE_DIR`, else `/app/uploads/images` in production, else `uploads/images` in dev (gitignored).
 The encoder's rotated output supplies trusted photo dimensions; shared writes save them with the new filename and never accept client-supplied dimensions.
