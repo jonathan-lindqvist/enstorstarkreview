@@ -95,6 +95,6 @@ export const actions: Actions = {
 		);
 		if (!result.ok) return fail(result.status, { message: result.message });
 
-		throw redirect(303, '/admin/reviews?borttagen=1');
+		throw redirect(303, '/?borttagen=1');
 	}
 };

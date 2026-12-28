@@ -61,7 +61,7 @@ describe('central response cache policy', () => {
 
 	it.each([
 		['unknown route', { routeId: null }],
-		['admin HTML', { routeId: '/admin/reviews' }],
+		['admin HTML', { routeId: '/admin/reviews/create' }],
 		['private history', { routeId: '/[slug]/history' }],
 		['page data', { routeId: '/[slug]' }],
 		['a page route ending in .css', { routeId: '/[slug].css' }],

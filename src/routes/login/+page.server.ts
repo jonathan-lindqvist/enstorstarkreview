@@ -27,6 +27,6 @@ export const actions: Actions = {
 
 		setWebSessionCookie(cookies, result.session);
 
-		throw redirect(302, '/admin/reviews');
+		throw redirect(302, '/');
 	}
 };

@@ -514,7 +514,7 @@
 				<a
 					href={mode === 'edit' && bar
 						? resolve('/[slug]', { slug: encodeURIComponent(bar.slug) })
-						: resolve('/admin/reviews')}
+						: resolve('/')}
 					class="btn btn-secondary size-11 shrink-0 px-0"
 					aria-label="Avbryt"
 				>

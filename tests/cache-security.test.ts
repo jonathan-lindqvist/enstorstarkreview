@@ -194,6 +194,19 @@ test('anonymous public resources retain their caching without setting cookies', 
 	expect(await unchanged.body()).toHaveLength(0);
 });
 
+test('the removed review list returns 404 for visitors and reviewers', async ({
+	request,
+	playwright,
+	baseURL
+}) => {
+	await withWebClient(playwright, baseURL, token, async (client) => {
+		for (const visitor of [request, client]) {
+			const response = await visitor.get('/admin/reviews', { maxRedirects: 0 });
+			expect(response.status()).toBe(404);
+		}
+	});
+});
+
 test('private HTML and page data stay non-storable and inaccessible to an independent visitor', async ({
 	request,
 	playwright,
@@ -201,7 +214,6 @@ test('private HTML and page data stay non-storable and inaccessible to an indepe
 }) => {
 	const privateTitle = (await bars.findOne({ slug: apiPrivateSlug }))!.title;
 	const routes = [
-		{ path: '/admin/reviews', denied: 302, includesReview: true },
 		{ path: '/admin/reviews/create', denied: 302, includesReview: false },
 		{ path: '/admin/reviews/create/wizard', denied: 302, includesReview: false },
 		{ path: `/${apiPrivateSlug}`, denied: 404, includesReview: true },
@@ -255,7 +267,7 @@ test('a login redirect cannot cache its newly issued session cookie', async ({
 		})
 	);
 	expect(response.status()).toBe(302);
-	expect(response.headers()['location']).toBe('/admin/reviews');
+	expect(response.headers()['location']).toBe('/');
 	const sessionId = expectSessionCookie(response);
 	sessionIds.push(sessionId);
 	expectPrivate(response);

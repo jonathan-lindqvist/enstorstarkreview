@@ -113,9 +113,9 @@ test.describe.serial('publication', () => {
 		const creatorPage = await creatorContext.newPage();
 		await login(creatorPage, 'test', demoPassword);
 
-		const adminThumbnail = creatorPage.getByRole('link', { name: `Öppna ${shortTitle}` });
-		await expectSixteenByNine(adminThumbnail);
-		await expectImagePosition(adminThumbnail.locator('img'), '25% 75%');
+		await expect(
+			creatorPage.locator(`a[href="/${decoySlug}"]`).locator('[data-publication-status="draft"]')
+		).toBeVisible();
 
 		await creatorPage.goto(`/${shortSlug}/edit`);
 		const editorImageViewport = creatorPage.getByRole('button', { name: 'Bildutsnitt' });

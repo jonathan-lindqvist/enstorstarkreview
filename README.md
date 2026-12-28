@@ -418,7 +418,7 @@ Existing records are left alone unless fresh mode is requested.
 ## Creating Reviews
 
 1. Log in at `/login` with your username and password
-2. Navigate to `/admin/reviews` to access the review creation form
+2. Select **Skapa utkast** in the homepage navigation to open `/admin/reviews/create`
 3. Fill in the review details:
 
    - **Barens namn** (Bar Name)
