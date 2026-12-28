@@ -87,6 +87,8 @@ Failed attempts consume admission, unsafe state fails closed, and the workflow r
 - [src/lib/components/review-form/](../src/lib/components/review-form/) owns the individual beer, attribute, author, rating, and image controls.
 - [src/lib/components/ReviewImage.svelte](../src/lib/components/ReviewImage.svelte) renders server-provided compressed previews for home cards and detail photos.
   Native images preserve square crops and focus coordinates; the detail photo and first card load eagerly, with later cards loading lazily.
+  Site images and their enclosing links and buttons disable native dragging.
+  The detail photo opens an enlarged square in a modal dialog that loads a responsive preview rather than the original.
   Layout owners supply display sizes and trusted upload dimensions permit crop-aware source selection during server rendering.
   [src/lib/client/review-image-loading.ts](../src/lib/client/review-image-loading.ts) reports legacy decoded dimensions once or derivative failure; Svelte owns all image attributes and original fallback state.
   CSS handles viewport changes, and navigation or source changes remove the listeners.

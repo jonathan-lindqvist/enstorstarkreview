@@ -5,6 +5,7 @@
 	>
 		<p class="flex items-center gap-2 text-xs font-semibold text-slate-600">
 			<img
+				draggable="false"
 				src="/logo.svg"
 				width="640"
 				height="644"

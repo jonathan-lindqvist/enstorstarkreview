@@ -80,6 +80,7 @@
 	>
 		{#if selectedImage}
 			<img
+				draggable="false"
 				src={selectedImage}
 				alt=""
 				width="256"

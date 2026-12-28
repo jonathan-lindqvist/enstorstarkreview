@@ -179,11 +179,8 @@ test('matches photo resolution to density and cover crop without downloading ori
 				}
 				expect(originals).toEqual([]);
 				await page.goto(`/${prefix}-0`);
-				const link = page.getByRole('link', {
-					name: `Öppna originalbild för ${prefix} 0 i en ny flik`
-				});
-				await expect(link).toHaveAttribute('href', `/images/${images[0]}`);
-				await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+				const zoom = page.getByRole('button', { name: `Förstora bilden av ${prefix} 0` });
+				await expect(zoom).toHaveAttribute('aria-haspopup', 'dialog');
 				const photo = page.getByRole('img', { name: `${prefix} 0`, exact: true });
 				await expectSquare(photo);
 				if (density === 3) {
@@ -202,13 +199,47 @@ test('matches photo resolution to density and cover crop without downloading ori
 					}
 				}
 				expect(originals).toEqual([]);
-				await link.focus();
-				const popup = page.waitForEvent('popup');
-				await link.press('Enter');
-				const original = await popup;
-				await original.waitForLoadState();
-				expect(new URL(original.url()).pathname).toBe(`/images/${images[0]}`);
-				expect(originals).toHaveLength(1);
+				const photoWidth = await photo.evaluate((node) => node.getBoundingClientRect().width);
+				const lightbox = page.getByRole('dialog', { name: `${prefix} 0` });
+				await expect(lightbox).toBeHidden();
+				await zoom.focus();
+				await zoom.press('Enter');
+				await expect(lightbox).toBeVisible();
+				const enlarged = lightbox.getByRole('img', { name: `${prefix} 0`, exact: true });
+				await expect
+					.poll(() =>
+						enlarged.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)
+					)
+					.toBe(true);
+				await expectSquare(enlarged);
+				await expectImagePosition(enlarged, '50% 50%');
+				// The largest square 16px from the sides and 64px from the top and bottom, up to 960px.
+				await expect
+					.poll(() =>
+						enlarged.evaluate((node) => {
+							const { left, top, width, height } = node.getBoundingClientRect();
+							return [left, top, width, height].map(Math.round);
+						})
+					)
+					.toEqual(
+						await page.evaluate(() => {
+							const side = Math.min(innerWidth - 32, innerHeight - 128, 960);
+							return [(innerWidth - side) / 2, (innerHeight - side) / 2, side, side].map(
+								Math.round
+							);
+						})
+					);
+				expect(
+					await enlarged.evaluate((node) => node.getBoundingClientRect().width)
+				).toBeGreaterThanOrEqual(photoWidth - 1);
+				await page.keyboard.press('Escape');
+				await expect(lightbox).toBeHidden();
+				await expect(zoom).toBeFocused();
+				await zoom.click();
+				await expect(lightbox).toBeVisible();
+				await lightbox.getByRole('button', { name: 'Stäng bilden' }).click();
+				await expect(lightbox).toBeHidden();
+				expect(originals).toEqual([]);
 			} finally {
 				await context.close();
 			}
@@ -346,4 +377,21 @@ test('renders responsive photos and locally served fonts without JavaScript', as
 	} finally {
 		await context.close();
 	}
+});
+
+test('site images opt out of native dragging', async ({ page }) => {
+	for (const path of ['/', `/${legacySlug}`]) {
+		await page.goto(path);
+		await expect(page.locator('img').first()).toBeVisible();
+		await expect(page.locator('img:not([draggable="false"])')).toHaveCount(0, { timeout: 1000 });
+		await expect(page.locator('a:not([draggable="false"]):has(img)')).toHaveCount(0);
+		await expect(page.locator('button:not([draggable="false"]):has(img)')).toHaveCount(0);
+	}
+});
+
+test('home review cards suppress text selection', async ({ page }) => {
+	await page.goto('/');
+	const cardTitle = page.locator('a:has(img) h2').first();
+	await expect(cardTitle).toBeVisible();
+	await expect(cardTitle).toHaveCSS('user-select', 'none');
 });

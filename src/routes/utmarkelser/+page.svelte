@@ -113,6 +113,7 @@
 					{@render categoryHeading(award)}
 					<div class="mt-auto pt-3">
 						<a
+							draggable="false"
 							href={resolve('/[slug]', { slug: encodeURIComponent(award.winner.slug) })}
 							aria-label={award.winner.title}
 							aria-describedby={`${award.key}-description`}

@@ -542,7 +542,12 @@
 						onclick={() => open(item)}
 					>
 						{#if item === 'photo' && previewUrl}
-							<img src={previewUrl} alt="" class="size-10 shrink-0 rounded-xl object-cover" />
+							<img
+								draggable="false"
+								src={previewUrl}
+								alt=""
+								class="size-10 shrink-0 rounded-xl object-cover"
+							/>
 						{:else}
 							<span
 								class="flex size-10 shrink-0 items-center justify-center rounded-full {hasProblems(
