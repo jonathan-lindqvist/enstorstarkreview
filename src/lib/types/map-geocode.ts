@@ -8,6 +8,7 @@ export interface MapGeocode {
 	address: string;
 	status: MapGeocodeStatus;
 	strategyVersion?: number;
+	exactEmpty?: boolean;
 	latitude?: number;
 	longitude?: number;
 	retryAt?: Date;

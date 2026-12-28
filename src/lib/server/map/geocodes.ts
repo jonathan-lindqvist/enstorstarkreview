@@ -21,7 +21,10 @@ const isDuplicateKey = (error: unknown): boolean =>
 	('code' in error ? error.code === 11000 : error.message.includes('duplicate key'));
 
 export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => new Date()) => {
-	const claimGeocode = async (address: string, addressKey: string): Promise<Date | null> => {
+	const claimGeocode = async (
+		address: string,
+		addressKey: string
+	): Promise<Date | 'empty' | null> => {
 		const currentTime = now();
 		const lockUntil = new Date(currentTime.getTime() + MAP_GEOCODE_LOCK_MS);
 		const existing = await mapGeocodes.findOne({ addressKey });
@@ -30,7 +33,9 @@ export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => n
 		const hasStaleNegativeResult =
 			(existing?.status === 'not_found' || existing?.status === 'failed') &&
 			(existing.strategyVersion ?? 0) < MAP_GEOCODE_STRATEGY_VERSION;
-		if (existing?.retryAt && existing.retryAt > currentTime && !hasStaleNegativeResult) return null;
+		if (existing?.retryAt && existing.retryAt > currentTime && !hasStaleNegativeResult) {
+			return existing.status === 'not_found' && existing.exactEmpty === true ? 'empty' : null;
+		}
 
 		if (!existing) {
 			try {
@@ -86,7 +91,7 @@ export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => n
 			longitude: coordinates.longitude,
 			updatedAt: now()
 		},
-		$unset: { retryAt: '' }
+		$unset: { retryAt: '', exactEmpty: '' }
 	});
 
 	const saveResolvedGeocode = async (
@@ -104,14 +109,16 @@ export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => n
 	const saveUnresolvedGeocode = async (
 		addressKey: string,
 		claim: Date,
-		status: 'not_found' | 'failed'
-	): Promise<void> => {
+		status: 'not_found' | 'failed',
+		exactEmpty = false
+	): Promise<boolean> => {
 		const retryMs = status === 'not_found' ? MAP_GEOCODE_NOT_FOUND_RETRY_MS : MAP_GEOCODE_RETRY_MS;
-		await mapGeocodes.updateOne(
+		const result = await mapGeocodes.updateOne(
 			{ addressKey, status: 'pending', retryAt: claim },
 			{
 				$set: {
 					status,
+					exactEmpty,
 					strategyVersion: MAP_GEOCODE_STRATEGY_VERSION,
 					retryAt: new Date(now().getTime() + retryMs),
 					updatedAt: now()
@@ -119,9 +126,12 @@ export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => n
 				$unset: { latitude: '', longitude: '' }
 			}
 		);
+		return result.modifiedCount === 1;
 	};
 
 	return {
+		isResolved: async (addressKey: string) =>
+			(await mapGeocodes.findOne({ addressKey }))?.status === 'resolved',
 		claim: claimGeocode,
 		saveResolved: saveResolvedGeocode,
 		saveUnresolved: saveUnresolvedGeocode

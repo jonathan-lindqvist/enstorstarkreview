@@ -86,6 +86,8 @@ An unknown `exclude` returns 404 and a failed comparison load returns 503.
 Protected writes authenticate before reading JSON.
 `/users` exposes usernames only.
 `POST /map/geocoding` requires a token; device location is never accepted or sent to the backend.
+Publication and authenticated map retries share the [Swedish venue fallback](agents/map.md#map-data-and-geocoding) after an empty address lookup.
+The server uses the saved public title and address without additional client fields.
 The map marker list has no resolved/total counter.
 The website's [map preview and attribution positioning](agents/map.md#map-client-and-location) is web-only presentation and does not change the API contract or native clients.
 The optional [sun-and-shade overlay](agents/map.md#sun-and-shade) is also browser-only presentation; it adds no review fields, persisted coordinates, or API endpoints.

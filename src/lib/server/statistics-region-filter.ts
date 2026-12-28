@@ -7,13 +7,13 @@ import { createResolvedCoordinatesLoader, loadCoordinatesForReviews } from './ma
 import { listPublicReviews } from './reviews/queries';
 
 type RegionalScope = Exclude<StatisticsRegion, 'varlden'>;
-type RegionalReview = [id: ObjectId, location: string];
+type RegionalReview = [id: ObjectId, title: string, location: string];
 
 const loadCoordinates = createResolvedCoordinatesLoader(mapGeocodes);
 
 const loadRegionalReviews = async (): Promise<Record<RegionalScope, RegionalReview[]>> => {
 	const reviews = await listPublicReviews({
-		projection: { _id: 1, location: 1, publicationStatus: 1, mapPosition: 1 }
+		projection: { _id: 1, title: 1, location: 1, publicationStatus: 1, mapPosition: 1 }
 	});
 	const coordinates = await loadCoordinatesForReviews(reviews, loadCoordinates);
 	const regions: Record<RegionalScope, RegionalReview[]> = { goteborg: [], sverige: [] };
@@ -22,7 +22,7 @@ const loadRegionalReviews = async (): Promise<Record<RegionalScope, RegionalRevi
 	const { classifyStatisticsRegion } = await import('./statistics-geography');
 	for (const [review, position] of coordinates) {
 		const region = classifyStatisticsRegion(position);
-		const membership: RegionalReview = [review._id, review.location];
+		const membership: RegionalReview = [review._id, review.title, review.location];
 		if (region === 'goteborg') regions.goteborg.push(membership);
 		if (region !== 'varlden') regions.sverige.push(membership);
 	}
@@ -36,8 +36,8 @@ export const createRegionalStatisticsFilter = (ttlMs: number) => {
 			const reviews = (await cache.get())[region];
 			if (!reviews.length) return null;
 			// Reviews at the same address can have different verified points.
-			// Match the address as well so a concurrent edit cannot reuse an old classification.
-			return { $expr: { $in: [['$_id', '$location'], { $literal: reviews }] } };
+			// Match the title and address so a concurrent edit cannot reuse an old classification.
+			return { $expr: { $in: [['$_id', '$title', '$location'], { $literal: reviews }] } };
 		},
 		invalidate: cache.invalidate
 	};

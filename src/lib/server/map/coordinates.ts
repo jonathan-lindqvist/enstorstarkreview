@@ -4,6 +4,7 @@ import type { MapGeocode } from '#lib/types/map-geocode.js';
 import type { Coordinates } from '#lib/types/review-location.js';
 import { getReviewPublicationStatus } from '../review-publication';
 import { positionMatchesAddress } from '../reviews/map-position';
+import { createVenueFallback } from './venue';
 import { hasValidCoordinates, normalizeMapAddress } from './address';
 
 interface ResolvedGeocodeCollection {
@@ -13,8 +14,9 @@ interface ResolvedGeocodeCollection {
 /** Read saved results only; callers must supply addresses from already-authorized reviews. */
 export const createResolvedCoordinatesLoader =
 	(collection: ResolvedGeocodeCollection) =>
-	async (addresses: string[]): Promise<Map<string, Coordinates>> => {
+	async (addresses: string[], venueKeys: string[] = []): Promise<Map<string, Coordinates>> => {
 		const addressKeys = new Set(addresses.map(normalizeMapAddress).filter(Boolean));
+		for (const key of venueKeys) addressKeys.add(key);
 		const coordinates = new Map<string, Coordinates>();
 		if (!addressKeys.size) return coordinates;
 		const geocodes = await collection
@@ -42,7 +44,7 @@ export const createResolvedCoordinatesLoader =
 		return coordinates;
 	};
 
-type ReviewLocation = Pick<BarReview, 'location' | 'publicationStatus' | 'mapPosition'>;
+type ReviewLocation = Pick<BarReview, 'title' | 'location' | 'publicationStatus' | 'mapPosition'>;
 
 export const getVerifiedReviewCoordinates = (review: ReviewLocation): Coordinates | undefined => {
 	if (getReviewPublicationStatus(review) !== 'published' || typeof review.location !== 'string') {
@@ -68,9 +70,20 @@ export const loadCoordinatesForReviews = async <Review extends ReviewLocation>(
 	}
 	if (!unresolved.length) return positions;
 
-	const addresses = await loadAddressCoordinates(unresolved.map(({ location }) => location));
+	const venueKeys = new Map<Review, string>();
 	for (const review of unresolved) {
-		const position = addresses.get(normalizeMapAddress(review.location));
+		if (getReviewPublicationStatus(review) !== 'published') continue;
+		const venue = createVenueFallback(review.title, review.location);
+		if (venue) venueKeys.set(review, venue.key);
+	}
+	const addresses = await loadAddressCoordinates(
+		unresolved.map(({ location }) => location),
+		[...venueKeys.values()]
+	);
+	for (const review of unresolved) {
+		const position =
+			addresses.get(venueKeys.get(review) ?? '') ??
+			addresses.get(normalizeMapAddress(review.location));
 		if (position) positions.set(review, position);
 	}
 	return positions;

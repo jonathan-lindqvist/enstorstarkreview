@@ -1,3 +1,6 @@
+import { readProviderJson } from '../places/provider';
+import { matchVenue, verifyNearbyTown, type VenueFallback } from './venue';
+import type { Coordinates } from '#lib/types/review-location.js';
 import type { Fetch } from '#lib/types/fetch.js';
 import { NOMINATIM_MIN_REQUEST_INTERVAL_MS } from './policy';
 import {
@@ -7,6 +10,8 @@ import {
 } from './address';
 const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_USER_AGENT = 'EnStorStarkReview/1.0';
+
+export class StaleReviewError extends Error {}
 
 interface NominatimDependencies {
 	searchUrl?: string;
@@ -27,12 +32,17 @@ export const createNominatimClient = ({
 			lastNominatimRequestAt + NOMINATIM_MIN_REQUEST_INTERVAL_MS - now()
 		);
 		if (waitTime) await wait(waitTime);
-		lastNominatimRequestAt = now();
 	};
 
 	const searchNominatim = async (
 		address: string,
-		options: { limit: number; addressDetails: boolean; addressLayerOnly?: boolean }
+		options: {
+			limit: number;
+			addressDetails: boolean;
+			layer?: 'address' | 'poi';
+			swedish?: boolean;
+			isCurrent?: () => Promise<boolean>;
+		}
 	): Promise<unknown[]> => {
 		await waitForNominatimSlot();
 
@@ -42,7 +52,10 @@ export const createNominatimClient = ({
 		url.searchParams.set('limit', String(options.limit));
 		url.searchParams.set('addressdetails', options.addressDetails ? '1' : '0');
 		url.searchParams.set('accept-language', 'sv');
-		if (options.addressLayerOnly) url.searchParams.set('layer', 'address');
+		if (options.layer) url.searchParams.set('layer', options.layer);
+		if (options.swedish) url.searchParams.set('countrycodes', 'se');
+		if (options.isCurrent && !(await options.isCurrent())) throw new StaleReviewError();
+		lastNominatimRequestAt = now();
 
 		const response = await fetchImplementation(url, {
 			headers: {
@@ -54,14 +67,13 @@ export const createNominatimClient = ({
 		});
 		if (!response.ok) throw new Error(`Nominatim returned ${response.status}`);
 
-		const results: unknown = await response.json();
-		if (!Array.isArray(results)) throw new Error('Nominatim returned an invalid response');
+		const results = await readProviderJson(response);
+		if (!Array.isArray(results) || results.length > options.limit)
+			throw new Error('Nominatim returned an invalid response');
 		return results;
 	};
 
-	const findCoordinates = async (
-		address: string
-	): Promise<{ latitude: number; longitude: number } | null> => {
+	const findCoordinates = async (address: string): Promise<Coordinates | 'empty' | null> => {
 		const exactResults = await searchNominatim(address, { limit: 1, addressDetails: false });
 		for (const result of exactResults) {
 			const coordinates = coordinatesFromNominatimResult(result);
@@ -70,12 +82,12 @@ export const createNominatimClient = ({
 		if (exactResults.length > 0) return null;
 
 		const fallback = createAddressFallback(address);
-		if (!fallback) return null;
+		if (!fallback) return 'empty';
 
 		const fallbackResults = await searchNominatim(fallback.query, {
 			limit: 5,
 			addressDetails: true,
-			addressLayerOnly: true
+			layer: 'address'
 		});
 		for (const result of fallbackResults) {
 			const coordinates = coordinatesFromFallbackResult(result, fallback);
@@ -85,5 +97,16 @@ export const createNominatimClient = ({
 		return null;
 	};
 
-	return { findCoordinates };
+	const findVenue = async (fallback: VenueFallback, isCurrent: () => Promise<boolean>) => {
+		const options = { limit: 5, addressDetails: true, swedish: true, isCurrent };
+		const results = await searchNominatim(fallback.query, { ...options, layer: 'poi' });
+		const venue = matchVenue(results, fallback);
+		if (!venue) return null;
+		if (venue.matchesTown) return venue.position;
+		if (!venue.municipality) return null;
+		const towns = await searchNominatim(fallback.town, { ...options, layer: 'address' });
+		return verifyNearbyTown(towns, fallback, venue) ? venue.position : null;
+	};
+
+	return { findCoordinates, findVenue };
 };

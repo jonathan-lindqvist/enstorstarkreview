@@ -15,7 +15,7 @@ flowchart TD
     Cache -->|"miss or invalidation"| Markers["markers.ts"]
     Markers -->|"public active reviews"| Bars[("bars")]
     Markers -->|"published review points<br/>and fallback addresses"| Coordinates["coordinates.ts"]
-    Coordinates -->|"read address fallback"| Geocodes[("map_geocodes")]
+    Coordinates -->|"read venue and address keys"| Geocodes[("map_geocodes")]
     Markers -->|"serialized markers"| Cache
 ```
 
@@ -40,12 +40,18 @@ sequenceDiagram
     alt Another geocoding call is active in this process
         Service-->>Route: No marker (HTTP 204)
     else Available
-        Service->>Service: Load public reviews and deduplicate<br/>addresses
+        Service->>Service: Load unresolved public reviews and deduplicate<br/>venue or address keys
         Service->>Store: Claim eligible address with atomic pending<br/>lock
         opt Address claimed
             Service->>Lookup: Exact address search through shared<br/>throttle
-            opt Zero results and supported fallback address
+            alt Zero results and supported street type
                 Lookup->>Lookup: Throttle and search strict fallback<br/>candidates
+            else Empty address and eligible Swedish venue
+                Service->>Store: Save empty address and claim venue key
+                Service->>Lookup: Search public name and street
+                opt Locality needs verification
+                    Lookup->>Lookup: Verify nearby postal town
+                end
             end
             Lookup-->>Service: Coordinates, no match, or error
             alt Resolved
@@ -64,9 +70,11 @@ sequenceDiagram
 Resolved entries are permanent; current-strategy `not_found` retries after 30 days, `failed` after one hour.
 Older negative strategy versions can become eligible once earlier.
 
-[nominatim.ts](nominatim.ts) allows at most two searches per address attempt, at least one second apart.
+[nominatim.ts](nominatim.ts) allows at most three searches per address attempt, at least one second apart.
 A transport/API error stops the attempt; only zero exact results permit the address fallback.
 [address.ts](address.ts) validates the fallback's road, house number, locality, and supplied postcode.
+[venue.ts](venue.ts) matches Swedish venues under the [map policy](../../../../docs/agents/map.md#map-data-and-geocoding).
+A cached empty exact search can be reused for a different venue at that address.
 The web endpoint additionally requires a same-origin request.
 Neither transport accepts visitor GPS coordinates for geocoding; the browser uses its location only for local display/comparisons.
 

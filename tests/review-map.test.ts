@@ -318,6 +318,7 @@ test.describe.serial('map', () => {
 		const mapPrivacyFaq = page
 			.getByRole('heading', { name: 'Hur fungerar kartan och integriteten?' })
 			.locator('..');
+		await expect(mapPrivacyFaq).toContainText('barens namn och gata och kontrollera postorten');
 		await expect(mapPrivacyFaq).toContainText(
 			'Vi skickar inte positionen till vår server eller Nominatim och sparar den inte.'
 		);

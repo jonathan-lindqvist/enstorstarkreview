@@ -83,7 +83,7 @@ export interface paths {
         /**
          * Get map markers for published reviews with known coordinates.
          * @description Coordinates come from the published review's verified place selection or the server's
-         *     address geocode cache. A review without coordinates has no marker.
+         *     cached venue or address coordinates. A review without coordinates has no marker.
          *     Clients must never send the device location to this API.
          */
         get: operations["getMap"];
@@ -108,7 +108,8 @@ export interface paths {
          * Geocode at most one published review address that has no marker.
          * @description Reviewers call this after the map is shown. The server makes at most one address
          *     attempt per call and returns 204 when there is nothing to do or another attempt is
-         *     active.
+         *     active. After an empty address search, the server may look up a Swedish venue by
+         *     its published name and street and verify its postal town within the same attempt.
          */
         post: operations["resolveNextMapMarker"];
         delete?: never;

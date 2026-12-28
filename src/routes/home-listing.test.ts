@@ -203,6 +203,7 @@ it('provides only IDs, dates and optional saved coordinates for nearest ordering
 	expect(mocks.find.mock.calls[0][1].projection).toEqual({
 		_id: 1,
 		createdAt: 1,
+		title: 1,
 		location: 1,
 		publicationStatus: 1,
 		mapPosition: 1

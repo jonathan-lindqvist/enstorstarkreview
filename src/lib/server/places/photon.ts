@@ -1,3 +1,4 @@
+import { readProviderJson, VENUE_TAGS } from './provider';
 import type { Fetch } from '#lib/types/fetch.js';
 import type { LocatedVenue } from '#lib/types/place-suggestion.js';
 import { MAX_SHORT_TEXT } from '#lib/constants.js';
@@ -5,20 +6,7 @@ import { isValidCoordinates } from '#lib/utils/review-distance.js';
 import { sanitizePlainText } from '#lib/utils/review-text.js';
 
 const PHOTON_URL = 'https://photon.komoot.io/api/';
-const VENUE_TAGS = new Set([
-	'amenity:bar',
-	'amenity:pub',
-	'amenity:restaurant',
-	'amenity:biergarten',
-	'amenity:nightclub',
-	'amenity:cafe',
-	'amenity:fast_food',
-	'tourism:hotel',
-	'craft:brewery',
-	'microbrewery:yes'
-]);
 const PHOTON_LIMIT = 10;
-const MAX_RESPONSE_BYTES = 128 * 1024;
 
 const record = (value: unknown): Record<string, unknown> | undefined =>
 	value !== null && typeof value === 'object' ? (value as Record<string, unknown>) : undefined;
@@ -58,26 +46,7 @@ const parseVenue = (value: unknown): LocatedVenue | null => {
 };
 
 const readFeatures = async (response: Response): Promise<unknown[]> => {
-	const reader = response.body?.getReader();
-	if (!reader) throw new Error('Missing venue search response');
-	const decoder = new TextDecoder();
-	let bytesRead = 0;
-	let body = '';
-	try {
-		while (true) {
-			const { value, done } = await reader.read();
-			if (done) break;
-			bytesRead += value.byteLength;
-			if (bytesRead > MAX_RESPONSE_BYTES) {
-				void reader.cancel().catch(() => {});
-				throw new Error('Venue search response exceeded its size limit');
-			}
-			body += decoder.decode(value, { stream: true });
-		}
-	} finally {
-		reader.releaseLock();
-	}
-	const result = record(JSON.parse(body + decoder.decode()));
+	const result = record(await readProviderJson(response));
 	if (result?.type !== 'FeatureCollection' || !Array.isArray(result.features)) {
 		throw new Error('Invalid venue search response');
 	}

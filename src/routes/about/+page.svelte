@@ -156,8 +156,9 @@
 				<p class="mt-2 text-slate-700">
 					Kartan visar bara adresser från publicerade recensioner. För att visa kartan hämtar din
 					webbläsare kartdata från OpenFreeMap. När vi behöver hitta koordinater för en publicerad
-					adress skickar vår server adressen till Nominatim, en tjänst från OpenStreetMap. Anropen
-					begränsas och resultaten sparas så att samma adress inte behöver hämtas igen.
+					adress skickar vår server adressen till Nominatim, en tjänst från OpenStreetMap. Om
+					adressen inte ger någon träff kan vi även söka på barens namn och gata och kontrollera
+					postorten. Vi begränsar antalet sökningar och sparar resultaten.
 				</p>
 				<p class="mt-2 text-slate-700">
 					När en inloggad recensent söker efter en bar skickar vår server söktexten till Photon för
