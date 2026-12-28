@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createVenueFallback, matchVenue, verifyNearbyTown } from './venue';
+import { createVenueSearch, matchVenue, verifyNearbyTown } from './venue';
 import { createNominatimClient } from './nominatim';
-import { normalizeMapAddress } from './address';
+import { createVenueGeocodeKey } from './venue-key';
+import { normalizeMapAddress, parseNominatimResult } from './address';
 
 const location = 'Bergarvägen 31, 846 97 Bruksvallarna';
-const fallback = createVenueFallback('Grytan kök och bar', location)!;
+const fallback = createVenueSearch('Grytan kök och bar', location)!;
 const address = { road: 'Bergarvägen', municipality: 'Härjedalens kommun', country_code: 'se' };
 const restaurant = {
 	name: 'Grytan Kök & Bar',
@@ -22,11 +23,12 @@ const town = {
 	lat: '62.6403098',
 	lon: '12.4422158'
 };
-const candidate = matchVenue([restaurant], fallback)!;
+const parsedRestaurant = parseNominatimResult(restaurant)!;
+const candidate = matchVenue([parsedRestaurant], fallback)!;
 
 describe('Swedish venue lookup', () => {
 	it('supports Swedish country suffixes, compact postcodes, house letters and whole-word och', () => {
-		const venue = createVenueFallback(
+		const venue = createVenueSearch(
 			'Roch & Kök OCH Bar',
 			'Lilla Torget 3B, 41105 Göteborg, Sverige'
 		);
@@ -35,8 +37,9 @@ describe('Swedish venue lookup', () => {
 			postcode: '41105',
 			houseNumber: '3b'
 		});
-		expect(createVenueFallback(' GRYTAN kök & bar!', location)?.key).toBe(fallback.key);
-		expect(normalizeMapAddress(fallback.key)).not.toBe(fallback.key);
+		const key = createVenueGeocodeKey('Grytan kök och bar', location);
+		expect(createVenueGeocodeKey(' GRYTAN kök & bar!', location)).toBe(key);
+		expect(normalizeMapAddress(key)).not.toBe(key);
 	});
 
 	it.each([
@@ -46,19 +49,17 @@ describe('Swedish venue lookup', () => {
 		'Kullassepa tn 4, 10146 Tallinn',
 		'A 3, 1234 Test'
 	])('skips unsupported addresses (%s)', (value) => {
-		expect(createVenueFallback('Bar', value)).toBeNull();
+		expect(createVenueSearch('Bar', value)).toBeNull();
 	});
 
 	it('rejects blank and oversized names and addresses', () => {
 		for (const name of ['', '!?', 'x'.repeat(301)])
-			expect(createVenueFallback(name, location)).toBeNull();
-		expect(createVenueFallback('Bar', 'x'.repeat(300) + location)).toBeNull();
+			expect(createVenueSearch(name, location)).toBeNull();
+		expect(createVenueSearch('Bar', 'x'.repeat(300) + location)).toBeNull();
 	});
 
-	it('rejects mismatched or ambiguous venues and malformed details', () => {
+	it('rejects mismatched or ambiguous venues', () => {
 		const invalid = [
-			null,
-			{ ...restaurant, lat: 'NaN' },
 			{ ...restaurant, name: 'Grytan Kok & Bar' },
 			{ ...restaurant, name: 'Grytan' },
 			{ ...restaurant, type: 'bank' },
@@ -66,39 +67,43 @@ describe('Swedish venue lookup', () => {
 				{ country_code: 'no' },
 				{ road: 'Bergavägen' },
 				{ postcode: '830 50' },
-				{ house_number: '31B' },
-				{ house_number: 31 },
-				{ postcode: null }
+				{ house_number: '31B' }
 			].map((fields) => ({ ...restaurant, address: { ...address, ...fields } }))
 		];
-		for (const result of invalid) expect(matchVenue([result], fallback)).toBeNull();
-		expect(matchVenue([restaurant, { ...restaurant, lon: '12.38' }], fallback)).toBeNull();
-		expect(matchVenue([...invalid, restaurant], fallback)).toEqual(candidate);
+		const mismatches = invalid.map((value) => parseNominatimResult(value)!);
+		for (const result of mismatches) expect(matchVenue([result], fallback)).toBeNull();
+		const nearby = parseNominatimResult({ ...restaurant, lon: '12.38' })!;
+		expect(matchVenue([parsedRestaurant, nearby], fallback)).toBeNull();
+		expect(matchVenue([...mismatches, parsedRestaurant], fallback)).toEqual(candidate);
 	});
 
 	it('rejects conflicting, missing, ambiguous or distant postal towns', () => {
-		expect(verifyNearbyTown([town], fallback, candidate)).toBe(true);
+		expect(verifyNearbyTown([parseNominatimResult(town)!], fallback, candidate)).toBe(true);
 		for (const results of [
 			[],
 			[town, town],
 			[{ ...town, name: 'Funäsdalen' }],
 			[{ ...town, type: 'postcode' }],
 			[{ ...town, lat: 61 }],
-			[{ ...town, lat: 92 }],
-			...[
-				{ country_code: 'no' },
-				{ postcode: undefined },
-				{ postcode: '10000' },
-				{ municipality: 'Annan kommun' },
-				{ municipality: undefined }
-			].map((fields) => [{ ...town, address: { ...town.address, ...fields } }])
+			[{ ...town, address }],
+			[{ ...town, address: { country_code: 'se', postcode: '84697' } }],
+			...[{ country_code: 'no' }, { postcode: '10000' }, { municipality: 'Annan kommun' }].map(
+				(fields) => [{ ...town, address: { ...town.address, ...fields } }]
+			)
 		])
-			expect(verifyNearbyTown(results, fallback, candidate)).toBe(false);
+			expect(
+				verifyNearbyTown(
+					results.map((value) => parseNominatimResult(value)!),
+					fallback,
+					candidate
+				)
+			).toBe(false);
 	});
 
 	it('allows exactly ten kilometres and rejects a point one metre farther away', () => {
 		const origin = { ...candidate, position: { latitude: 0, longitude: 0 } };
-		const point = (km: number) => ({ ...town, lat: ((km / 6371) * 180) / Math.PI, lon: 0 });
+		const point = (km: number) =>
+			parseNominatimResult({ ...town, lat: ((km / 6371) * 180) / Math.PI, lon: 0 })!;
 		expect(verifyNearbyTown([point(10)], fallback, origin)).toBe(true);
 		expect(verifyNearbyTown([point(10.001)], fallback, origin)).toBe(false);
 	});
@@ -113,7 +118,10 @@ describe('Swedish venue lookup', () => {
 			])
 		);
 		const client = createNominatimClient({ fetchImplementation });
-		await expect(client.findVenue(fallback, async () => true)).resolves.toEqual(candidate.position);
+		await expect(client.findVenue(fallback, async () => true)).resolves.toEqual({
+			status: 'resolved',
+			coordinates: candidate.position
+		});
 		expect(fetchImplementation).toHaveBeenCalledTimes(1);
 	});
 
@@ -121,7 +129,7 @@ describe('Swedish venue lookup', () => {
 		const fetchImplementation = vi.fn(async () => Response.json([restaurant]));
 		const client = createNominatimClient({ fetchImplementation, wait: async () => {} });
 		const current = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-		await expect(client.findVenue(fallback, current)).rejects.toThrow();
+		await expect(client.findVenue(fallback, current)).resolves.toEqual({ status: 'stale' });
 		expect(fetchImplementation).toHaveBeenCalledTimes(1);
 	});
 
@@ -129,13 +137,23 @@ describe('Swedish venue lookup', () => {
 		for (const response of [
 			new Response('invalid'),
 			Response.json({}),
+			Response.json([null]),
+			Response.json([{ ...restaurant, name: 7 }]),
+			Response.json([{ ...restaurant, category: [] }]),
+			Response.json([{ ...restaurant, type: {} }]),
+			Response.json([{ ...restaurant, address: null }]),
+			Response.json([{ ...restaurant, address: { ...address, house_number: 31 } }]),
+			Response.json([{ ...restaurant, address: { ...address, postcode: null } }]),
+			Response.json([restaurant, { ...restaurant, lat: 92 }]),
 			Response.json(Array(6).fill(restaurant)),
 			new Response(' '.repeat(128 * 1024) + '[]'),
 			new Response(null, { status: 503 })
 		]) {
 			const fetchImplementation = vi.fn(async () => response);
 			const client = createNominatimClient({ fetchImplementation });
-			await expect(client.findVenue(fallback, async () => true)).rejects.toThrow();
+			await expect(client.findVenue(fallback, async () => true)).resolves.toEqual({
+				status: 'failed'
+			});
 			expect(fetchImplementation).toHaveBeenCalledTimes(1);
 		}
 	});

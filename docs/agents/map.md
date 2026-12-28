@@ -27,7 +27,9 @@ The endpoint requires `locals.user` and checks the request origin.
 Draft creation or draft edits must not invalidate this cache.
 
 Every address lookup first sends the exact saved address.
-Reject invalid coordinate values before using any Nominatim result.
+Validate the entire response before selecting a candidate, including the coordinates and the types of any supplied name, category, type and address fields.
+A malformed response at any stage stops the attempt and records a temporary failure on the claimed key.
+A well-formed response with no matching candidate or an ambiguous venue or town counts as `not_found`.
 Only after a zero-result response may the address fallback remove a supported standalone street-type word immediately before the final house number in the first comma segment.
 The fallback requests at most five address-layer results with address details and accepts only a strict road, house-number, locality, and supplied-postcode match.
 For other addresses in the form `Gata 1, 411 01 Göteborg`, an empty exact search permits a Swedish venue lookup.
@@ -40,8 +42,10 @@ Otherwise require a unique Swedish town matching the saved name and postcode in 
 Only the venue's coordinates may become the marker.
 
 Venue claims and results use a separate key under the existing unique index, prefixed with a control character that address normalization always removes and encoding the normalized name and address as a JSON pair.
+Keep the persisted key independent of search eligibility so that changes to Swedish address parsing cannot hide a saved pin.
 A current `not_found` address with `exactEmpty: true` permits independent venue attempts without repeating the address request.
-Recheck public visibility, title, address and the absence of a matching verified pin after waiting for each venue or town request.
+After waiting for a provider slot, recheck public visibility, title, address and the absence of a matching verified pin before every request.
+If the review has changed, stop and let the short claim expire without recording a negative result.
 Use the configured endpoint with encoded query parameters, reject redirects and limit responses to 128 KiB before parsing.
 Allow at most three requests per attempt through the shared single-flight limiter, at least one second apart.
 The [public Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) limits the entire application to one request per second.

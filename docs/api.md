@@ -87,7 +87,8 @@ Protected writes authenticate before reading JSON.
 `/users` exposes usernames only.
 `POST /map/geocoding` requires a token; device location is never accepted or sent to the backend.
 Publication and authenticated map retries share the [Swedish venue fallback](agents/map.md#map-data-and-geocoding) after an empty address lookup.
-The server uses the saved public title and address without additional client fields.
+The server rechecks the saved public title and address before each provider request without additional client fields.
+A stale review or a malformed provider response yields no new marker (HTTP 204).
 The map marker list has no resolved/total counter.
 The website's [map preview and attribution positioning](agents/map.md#map-client-and-location) is web-only presentation and does not change the API contract or native clients.
 The optional [sun-and-shade overlay](agents/map.md#sun-and-shade) is also browser-only presentation; it adds no review fields, persisted coordinates, or API endpoints.

@@ -8,6 +8,9 @@ import {
 	MAP_GEOCODE_RETRY_MS
 } from './policy';
 
+type GeocodeClaim =
+	{ status: 'claimed'; until: Date } | { status: 'cached_empty' } | { status: 'skipped' };
+
 interface GeocodeCollection {
 	findOne(filter: Filter<MapGeocode>): Promise<MapGeocode | null>;
 	insertOne(geocode: OptionalUnlessRequiredId<MapGeocode>): Promise<unknown>;
@@ -21,20 +24,19 @@ const isDuplicateKey = (error: unknown): boolean =>
 	('code' in error ? error.code === 11000 : error.message.includes('duplicate key'));
 
 export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => new Date()) => {
-	const claimGeocode = async (
-		address: string,
-		addressKey: string
-	): Promise<Date | 'empty' | null> => {
+	const claimGeocode = async (address: string, addressKey: string): Promise<GeocodeClaim> => {
 		const currentTime = now();
 		const lockUntil = new Date(currentTime.getTime() + MAP_GEOCODE_LOCK_MS);
 		const existing = await mapGeocodes.findOne({ addressKey });
 
-		if (existing?.status === 'resolved') return null;
+		if (existing?.status === 'resolved') return { status: 'skipped' };
 		const hasStaleNegativeResult =
 			(existing?.status === 'not_found' || existing?.status === 'failed') &&
 			(existing.strategyVersion ?? 0) < MAP_GEOCODE_STRATEGY_VERSION;
 		if (existing?.retryAt && existing.retryAt > currentTime && !hasStaleNegativeResult) {
-			return existing.status === 'not_found' && existing.exactEmpty === true ? 'empty' : null;
+			return existing.status === 'not_found' && existing.exactEmpty === true
+				? { status: 'cached_empty' }
+				: { status: 'skipped' };
 		}
 
 		if (!existing) {
@@ -47,10 +49,10 @@ export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => n
 					retryAt: lockUntil,
 					updatedAt: currentTime
 				});
-				return lockUntil;
+				return { status: 'claimed', until: lockUntil };
 			} catch (error) {
 				if (!isDuplicateKey(error)) throw error;
-				return null;
+				return { status: 'skipped' };
 			}
 		}
 
@@ -80,7 +82,9 @@ export const createGeocodeStore = (mapGeocodes: GeocodeCollection, now = () => n
 				}
 			}
 		);
-		return result.modifiedCount === 1 ? lockUntil : null;
+		return result.modifiedCount === 1
+			? { status: 'claimed', until: lockUntil }
+			: { status: 'skipped' };
 	};
 
 	const resolvedFields = (coordinates: Coordinates): UpdateFilter<MapGeocode> => ({

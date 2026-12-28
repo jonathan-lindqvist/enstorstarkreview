@@ -1,3 +1,6 @@
+import { MAX_SHORT_TEXT } from '#lib/constants.js';
+import { sanitizePlainText } from '#lib/utils/review-text.js';
+import type { Coordinates } from '#lib/types/review-location.js';
 import type { MapGeocode } from '#lib/types/map-geocode.js';
 import { normalizeMapAddress } from '#lib/utils/map-address.js';
 import { isValidCoordinates } from '#lib/utils/review-distance.js';
@@ -45,8 +48,7 @@ export interface NominatimResult {
 	name?: string;
 	category?: string;
 	type?: string;
-	lat?: unknown;
-	lon?: unknown;
+	position: Coordinates;
 	address?: NominatimAddress;
 }
 
@@ -116,11 +118,26 @@ export const createAddressFallback = (address: string): AddressFallback | null =
 	};
 };
 
+export const parseSwedishAddress = (location: string) => {
+	if (location.length > MAX_SHORT_TEXT) return null;
+	const address = sanitizePlainText(location);
+	const parts = address.split(',').map((part) => part.trim());
+	if (parts.length !== 2 && parts.length !== 3) return null;
+	const [street, locality, country] = parts;
+	if (country !== undefined && !/^(?:Sverige|Sweden|SE)$/i.test(country)) return null;
+	const streetMatch = /^(.+) (\d+\p{L}?)$/u.exec(street);
+	const localityMatch = /^(\d{3} ?\d{2}) (\p{L}[\p{L} .'-]*)$/u.exec(locality);
+	if (!streetMatch || !localityMatch || createAddressFallback(address)) return null;
+	const [, road, houseNumber] = streetMatch;
+	const [, postcode, town] = localityMatch;
+	return { road, houseNumber, postcode, town };
+};
+
 export const coordinatesFromNominatimResult = (
 	result: unknown
 ): { latitude: number; longitude: number } | null => {
 	if (!result || typeof result !== 'object') return null;
-	const candidate = result as NominatimResult;
+	const candidate = result as { lat?: unknown; lon?: unknown };
 	const latitude = parseCoordinate(candidate.lat);
 	const longitude = parseCoordinate(candidate.lon);
 	if (!isFiniteCoordinate(latitude, -90, 90) || !isFiniteCoordinate(longitude, -180, 180)) {
@@ -129,15 +146,28 @@ export const coordinatesFromNominatimResult = (
 	return { latitude, longitude };
 };
 
-export const coordinatesFromFallbackResult = (
-	result: unknown,
-	fallback: AddressFallback
-): { latitude: number; longitude: number } | null => {
-	const coordinates = coordinatesFromNominatimResult(result);
-	if (!coordinates) return null;
+export const parseNominatimResult = (value: unknown): NominatimResult | null => {
+	const position = coordinatesFromNominatimResult(value);
+	if (!position) return null;
+	const { name, category, type, address } = value as Record<string, unknown>;
+	if (name !== undefined && typeof name !== 'string') return null;
+	if (category !== undefined && typeof category !== 'string') return null;
+	if (type !== undefined && typeof type !== 'string') return null;
+	if (
+		address !== undefined &&
+		(!address ||
+			typeof address !== 'object' ||
+			Array.isArray(address) ||
+			Object.values(address).some((part) => typeof part !== 'string'))
+	)
+		return null;
+	return { position, name, category, type, address };
+};
 
-	const candidate = result as NominatimResult;
-	const details = candidate.address;
+export const coordinatesFromFallbackResult = (
+	{ position, address: details }: NominatimResult,
+	fallback: AddressFallback
+): Coordinates | null => {
 	if (!details || typeof details.road !== 'string' || typeof details.house_number !== 'string') {
 		return null;
 	}
@@ -168,5 +198,5 @@ export const coordinatesFromFallbackResult = (
 		return null;
 	}
 
-	return coordinates;
+	return position;
 };
