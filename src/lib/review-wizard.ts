@@ -49,9 +49,9 @@ export const wizardStepForPointer = (pointer: string): ReviewWizardStep | null =
 export interface ReviewWizardValues {
 	mode: 'create' | 'edit';
 	hasImage: boolean;
-	/** The problem of a chosen image file, from `validateImageFile`. */
+	/** A file validation error from the browser or server. */
 	imageError: string;
-	/** A new review came back from a rejected save, which never keeps the chosen file. */
+	/** A full page response to a native submission cannot restore the file input. */
 	imageLost?: boolean;
 	barName: string;
 	address: string;

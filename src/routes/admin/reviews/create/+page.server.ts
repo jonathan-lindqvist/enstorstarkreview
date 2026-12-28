@@ -81,7 +81,14 @@ export const actions: Actions = {
 			{ username: currentUsername, ip },
 			createReviewDependencies
 		);
-		if (!result.ok) return failReviewFormProblem(result.problem, result.formData);
+		if (!result.ok) {
+			const { problem, formData } = result;
+			// Only image validation failures require choosing a different photo.
+			if (problem.code === 'image_busy' || problem.code === 'storage_failed') {
+				return failReviewForm(problem.status, problem.message, '/', formData);
+			}
+			return failReviewFormProblem(problem, formData);
+		}
 		throw redirect(303, `/${encodeURIComponent(result.slug)}`);
 	}
 };

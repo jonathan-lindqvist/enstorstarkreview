@@ -98,7 +98,7 @@ Failed attempts consume admission, unsafe state fails closed, and the workflow r
   Both creation forms share [draft upload progress](agents/reviews.md#draft-upload-progress).
   [src/lib/review-wizard.ts](../src/lib/review-wizard.ts) maps problem pointers to steps and holds the per-step checks, including the length limits from [src/lib/constants.ts](../src/lib/constants.ts) that the server also enforces.
   The root pointer `/` marks a failure of the whole save and opens no step.
-  A rejected review asks for its photo again, because browsers never send a chosen file back, and leaving it warns.
+  The wizard warns before leaving unsaved work, including after a rejected save.
   The component also has an edit mode that no route uses yet.
   The parent owns submission, initial/restored values, and error focus.
   Image object URLs belong to the image picker and are revoked when replaced or destroyed.
@@ -304,7 +304,7 @@ See [container logging and Mongo maintenance](deployment.md#container-logging-an
 | API price comparison points | `server/api/statistics.ts`, `/api/v1/statistics` | `statistics.test.ts`, [tests/beer-value.test.ts](../tests/beer-value.test.ts) |
 | Text normalization and distinct slug policies | [src/lib/utils/review-text.ts](../src/lib/utils/review-text.ts), [src/lib/utils/slug.ts](../src/lib/utils/slug.ts) | Adjacent text and slug tests |
 | Validation order and restored form values | [src/lib/server/reviews/form.ts](../src/lib/server/reviews/form.ts), [src/lib/utils/review-form.ts](../src/lib/utils/review-form.ts) | Adjacent tests, [src/routes/review-actions.test.ts](../src/routes/review-actions.test.ts) |
-| Draft upload progress, retry and native submission | `client/draft-upload.ts`, `review-form/DraftUpload.svelte` | [Unit tests](../src/lib/client/draft-upload.test.ts), [browser tests](../tests/draft-upload.test.ts) |
+| Draft upload progress, retry and native submission | `client/draft-submission.svelte.ts`, `client/draft-upload.ts`, `review-form/DraftUpload.svelte` | [Submission tests](../src/lib/client/draft-submission.test.ts), [transfer tests](../src/lib/client/draft-upload.test.ts), [browser tests](../tests/draft-upload.test.ts) |
 | Review wizard steps, step checks, error-to-step mapping, text editor helpers | [src/lib/review-wizard.ts](../src/lib/review-wizard.ts), [src/lib/utils/markdown-editing.ts](../src/lib/utils/markdown-editing.ts), [src/lib/components/ReviewWizard.svelte](../src/lib/components/ReviewWizard.svelte) | Adjacent tests; [tests/review-wizard.test.ts](../tests/review-wizard.test.ts), [tests/wizard-rating-cycle.test.ts](../tests/wizard-rating-cycle.test.ts) |
 | Selected authors and existing credits | [src/lib/server/reviews/authorship.ts](../src/lib/server/reviews/authorship.ts) | Adjacent tests, [tests/review-authorship.test.ts](../tests/review-authorship.test.ts) |
 | Editable fields and history | [src/lib/server/reviews/persistence.ts](../src/lib/server/reviews/persistence.ts), [src/lib/server/reviews/history.ts](../src/lib/server/reviews/history.ts) | Adjacent tests |

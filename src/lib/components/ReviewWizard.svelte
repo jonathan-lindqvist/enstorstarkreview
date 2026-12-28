@@ -16,7 +16,8 @@
 	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import DraftUpload from './review-form/DraftUpload.svelte';
-	import type { DraftPhase } from '#lib/client/draft-upload.js';
+	import DraftError from './review-form/DraftError.svelte';
+	import { createDraftSubmission } from '#lib/client/draft-submission.svelte.js';
 	import WizardAuthorsStep from './review-wizard/WizardAuthorsStep.svelte';
 	import WizardBarStep from './review-wizard/WizardBarStep.svelte';
 	import WizardBeerStep from './review-wizard/WizardBeerStep.svelte';
@@ -97,7 +98,7 @@
 		if (pointerStep && fieldMessage) {
 			problems[fieldError.startsWith('/') ? fieldError : `/${fieldError}`] = fieldMessage;
 		}
-		// A browser never sends a chosen file back, so a rejected new review needs its photo again.
+		// Only a full page load after a native submission loses the selected file.
 		const imageLost = mode === 'create' && previous !== null;
 		if (imageLost) problems['/image'] ??= RESELECT_IMAGE_MESSAGE;
 		return {
@@ -167,9 +168,7 @@
 	let showsOverview = $state(initial.showsOverview);
 	let forward = $state(true);
 	let problems = $state<ReviewWizardProblems>(initial.problems);
-	let upload = $state<ReturnType<typeof DraftUpload>>();
-	let phase = $state<DraftPhase>('idle');
-	let isSubmitting = $state(false);
+	const { state: upload, submit } = createDraftSubmission();
 	let isPreviewingText = $state(false);
 	let saveButton = $state<HTMLButtonElement | null>(null);
 
@@ -258,7 +257,7 @@
 
 	beforeNavigate(({ cancel, type, shallow }) => {
 		if (shallow) return;
-		if (isSubmitting || phase === 'redirecting' || !hasUnsavedWork()) return;
+		if (upload.phase === 'redirecting' || !hasUnsavedWork()) return;
 		if (type === 'leave') {
 			cancel();
 			return;
@@ -287,6 +286,9 @@
 	/** Shows the problems of a step. True when the step is complete. */
 	function validate(target: ReviewWizardStep): boolean {
 		const stepProblems = wizardStepProblems(target, values());
+		if (upload.problem && wizardStepForPointer(upload.problem.pointer) === target) {
+			upload.problem = null;
+		}
 		problems = { ...withoutStep(target), ...stepProblems };
 		const [first] = Object.keys(stepProblems);
 		if (first) void focusProblem(first);
@@ -371,8 +373,8 @@
 		else if (stepIndex > 0) goTo(REVIEW_WIZARD_STEPS[stepIndex - 1]);
 	}
 
-	function handleSubmit(event: SubmitEvent) {
-		if (phase !== 'idle') {
+	async function handleSubmit(event: SubmitEvent) {
+		if (upload.phase !== 'idle') {
 			event.preventDefault();
 			return;
 		}
@@ -393,8 +395,25 @@
 			void focusProblem(problem.pointer);
 			return;
 		}
-		if (mode === 'create') void upload?.submit(event);
-		else isSubmitting = true;
+		if (mode === 'edit') {
+			upload.phase = 'redirecting';
+			return;
+		}
+
+		problems = {};
+		const failure = await submit(event);
+		if (!failure) return;
+		const target = wizardStepForPointer(failure.pointer);
+		if (!target) return;
+		if (target === 'photo') {
+			handleFileChange(undefined);
+			imageError = failure.message;
+		}
+		problems = { [failure.pointer]: failure.message };
+		if (target === 'ratings') ratingIndex = ratingIndexForPointer(failure.pointer);
+		forward = REVIEW_WIZARD_STEPS.indexOf(target) >= stepIndex;
+		step = target;
+		void focusProblem(failure.pointer);
 	}
 
 	// A step has no submit button, so Enter in a one-line field moves to the next step.
@@ -475,8 +494,13 @@
 	onsubmit={handleSubmit}
 	onkeydown={handleKeydown}
 >
+	{#if upload.problem && upload.problem.pointer !== '/image'}
+		<DraftError message={upload.problem.message} focus={upload.problem.pointer === '/'} />
+	{:else if !enhanced && fieldMessage}
+		<DraftError message={fieldMessage} focus={false} />
+	{/if}
 	{#if enhanced}
-		<div inert={phase !== 'idle'} class="mb-6 flex min-h-11 items-center gap-3">
+		<div inert={upload.phase !== 'idle'} class="mb-6 flex min-h-11 items-center gap-3">
 			{#if mode === 'edit' && !showsOverview}
 				<button
 					type="button"
@@ -585,21 +609,23 @@
 	{#each REVIEW_WIZARD_STEPS as item (item)}
 		<section
 			id="wizard-step-{item}"
-			inert={phase !== 'idle'}
+			inert={upload.phase !== 'idle'}
 			class={enhanced ? 'wizard-step' : 'glass-panel mb-6 p-6 sm:p-8'}
 			class:wizard-step--back={enhanced && !forward}
 			hidden={isHidden(item)}
 		>
 			{#if item === 'photo'}
-				<WizardPhotoStep
-					{mode}
-					{previewUrl}
-					hasNewImage={Boolean(newImage)}
-					bind:imageFocusX
-					bind:imageFocusY
-					error={problems['/image']}
-					onFileChange={handleFileChange}
-				/>
+				{#key upload.rejectedImages}
+					<WizardPhotoStep
+						{mode}
+						{previewUrl}
+						hasNewImage={Boolean(newImage)}
+						bind:imageFocusX
+						bind:imageFocusY
+						error={problems['/image']}
+						onFileChange={handleFileChange}
+					/>
+				{/key}
 			{:else if item === 'bar'}
 				<WizardBarStep
 					{mode}
@@ -672,19 +698,20 @@
 
 	<div class="mt-8" class:hidden={enhanced && mode === 'create' && step === 'photo' && !previewUrl}>
 		{#if isLastCreateStep}
-			<DraftUpload bind:this={upload} bind:phase />
+			<DraftUpload phase={upload.phase} percent={upload.percent} />
 		{/if}
 		{#if !enhanced || (mode === 'edit' && showsOverview)}
 			<button
 				bind:this={saveButton}
 				type="submit"
 				class="btn btn-primary min-h-14 w-full text-base"
-				disabled={isSubmitting}
+				disabled={upload.phase !== 'idle'}
 			>
 				<Check class="size-5" aria-hidden="true" />
-				{#if isSubmitting}Sparar…{:else if mode === 'edit'}Spara ändringar{:else}Spara utkast{/if}
+				{#if upload.phase !== 'idle'}Sparar…{:else if mode === 'edit'}Spara ändringar{:else}Spara
+					utkast{/if}
 			</button>
-		{:else if phase === 'idle'}
+		{:else if upload.phase === 'idle'}
 			<div class="flex gap-3">
 				{#if canGoBack}
 					<button
