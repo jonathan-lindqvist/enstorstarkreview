@@ -17,7 +17,9 @@
 
 	{#if form?.message}
 		<div
-			class="mt-6 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800"
+			class="mt-6 scroll-mt-24 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800"
+			id="draft-error"
+			tabindex="-1"
 			role="alert"
 		>
 			{form.message}
@@ -25,14 +27,16 @@
 	{/if}
 
 	<div class="mt-6">
-		<ReviewForm
-			mode="create"
-			fieldError={form?.pointer}
-			fieldMessage={form?.message}
-			availableUsers={data.availableUsers}
-			currentUsername={data.username}
-			previousFormData={actionDataToReviewFormData(form)}
-			nearbyComparison={data.nearbyComparison}
-		/>
+		{#key form}
+			<ReviewForm
+				mode="create"
+				fieldError={form?.pointer}
+				fieldMessage={form?.message}
+				availableUsers={data.availableUsers}
+				currentUsername={data.username}
+				previousFormData={actionDataToReviewFormData(form)}
+				nearbyComparison={data.nearbyComparison}
+			/>
+		{/key}
 	</div>
 </div>

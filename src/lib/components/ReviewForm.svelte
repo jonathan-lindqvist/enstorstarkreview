@@ -1,4 +1,6 @@
 <script lang="ts">
+	import DraftUpload from './review-form/DraftUpload.svelte';
+	import type { DraftPhase } from '#lib/client/draft-upload.js';
 	import { validateImageFile, clampImageFocus } from '#lib/utils/review-image.js';
 	import BeerBrandFields from './review-form/BeerBrandFields.svelte';
 	import VenueNameField from './review-form/VenueNameField.svelte';
@@ -133,6 +135,8 @@
 	const priceValueSuggestion = $derived(suggestPriceValue(beerPriceKr, beerVolumeCl));
 	let ratings = $state<Record<ReviewRatingKey, number>>(createReviewRatingValues());
 	let rating = $state(0);
+	let upload = $state<ReturnType<typeof DraftUpload>>();
+	let phase = $state<DraftPhase>('idle');
 	let clientImageError = $state('');
 	let lastFocusedError = $state('');
 	let imageFocusX = $state(50);
@@ -196,6 +200,10 @@
 	}
 
 	function handleSubmit(event: SubmitEvent) {
+		if (phase !== 'idle') {
+			event.preventDefault();
+			return;
+		}
 		const form = event.currentTarget as HTMLFormElement;
 		const imageInput = form.elements.namedItem('image') as HTMLInputElement | null;
 		const imageError = validateImageFile(imageInput?.files?.[0], mode === 'create');
@@ -211,7 +219,9 @@
 			(
 				imageSection?.querySelector<HTMLButtonElement>('[aria-label="Bildutsnitt"]') ?? imageSection
 			)?.focus();
+			return;
 		}
+		if (mode === 'create') void upload?.submit(event);
 	}
 
 	function autoGenerateSlug() {
@@ -234,7 +244,7 @@
 
 <form method="post" enctype="multipart/form-data" class="space-y-6" onsubmit={handleSubmit}>
 	<!-- Grundinformation -->
-	<div>
+	<div inert={phase !== 'idle'}>
 		<h2 class="mb-6 text-xl font-semibold text-slate-900">Grundinformation</h2>
 
 		<div>
@@ -298,7 +308,7 @@
 	</div>
 
 	<!-- Beskrivning -->
-	<div class="border-t border-slate-200 pt-6">
+	<div inert={phase !== 'idle'} class="border-t border-slate-200 pt-6">
 		<h2 class="mb-6 text-xl font-semibold text-slate-900">Beskrivning</h2>
 
 		<label for="description" class="field-label mb-2"> Din recension (Markdown) </label>
@@ -321,18 +331,20 @@
 		{/if}
 	</div>
 
-	<RatingFields
-		bind:ratings
-		bind:rating
-		{priceValueSuggestion}
-		{hasError}
-		{getFieldErrorMessage}
-		{nearbyComparison}
-		{address}
-		selectedPosition={venueSelection.position}
-	/>
+	<div inert={phase !== 'idle'}>
+		<RatingFields
+			bind:ratings
+			bind:rating
+			{priceValueSuggestion}
+			{hasError}
+			{getFieldErrorMessage}
+			{nearbyComparison}
+			{address}
+			selectedPosition={venueSelection.position}
+		/>
+	</div>
 	<!-- Avancerade inställningar -->
-	<div class="border-t border-slate-200 pt-6">
+	<div inert={phase !== 'idle'} class="border-t border-slate-200 pt-6">
 		<h2 class="mb-6 text-xl font-semibold text-slate-900">Avancerade inställningar</h2>
 
 		<div class="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -370,7 +382,14 @@
 		<input type="hidden" name="place-selection-id" value={venueSelection.placeSelectionId} />
 	{/if}
 
-	<button type="submit" class="btn btn-primary min-h-12 w-full">
-		{mode === 'edit' ? 'Uppdatera recension' : 'Spara utkast'}
-	</button>
+	<div class="min-h-12">
+		{#if mode === 'create'}
+			<DraftUpload bind:this={upload} bind:phase />
+		{/if}
+		{#if phase === 'idle'}
+			<button type="submit" class="btn btn-primary min-h-12 w-full">
+				{mode === 'edit' ? 'Uppdatera recension' : 'Spara utkast'}
+			</button>
+		{/if}
+	</div>
 </form>
