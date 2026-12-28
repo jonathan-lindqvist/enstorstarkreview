@@ -54,11 +54,15 @@ Preserve submitted selections after validation errors, including an empty select
 ### Draft upload progress
 
 The regular creation form and wizard submit one multipart POST to the current web action after client validation.
-With JavaScript, [DraftUpload](../../src/lib/components/review-form/DraftUpload.svelte) uses [sendDraft](../../src/lib/client/draft-upload.ts) to show the percentage of the entire request body sent when the browser reports a total.
+With JavaScript, [createDraftSubmission](../../src/lib/client/draft-submission.svelte.ts) owns the request, upload progress, action result and cleanup for both forms.
+[DraftUpload](../../src/lib/components/review-form/DraftUpload.svelte) shows the percentage of the entire request body sent when the browser reports a total.
 Once the browser finishes sending, show the saving message until SvelteKit returns the action result.
 Keep controls inactive throughout both phases to prevent duplicate saves.
-Transport failures keep the selected file and text for a manual retry because the browser cannot tell whether the server already saved the draft.
-An action rejection remounts the form with the returned fields and focuses the problem, so the reviewer must choose the photo again.
+Apply redirects through SvelteKit and handle failures in place so the current fields, crop and file stay in memory even when an expired session returns no form data.
+Focus the rejected field or the alert for a problem with the whole save.
+Only a photo validation error resets the file picker.
+The create action reports busy image processing and storage failures as whole-form problems so reviewers can retry with the same file.
+Distinguish a lost connection from an unexpected server response and leave retries to the reviewer because the save may already have succeeded.
 Edits and submissions without JavaScript still use native form navigation.
 
 ### Reserved review addresses

@@ -147,6 +147,24 @@ describe('review action contracts', () => {
 		);
 		expect(mocks.map).not.toHaveBeenCalled();
 	});
+	it.each([
+		['image_busy', 503],
+		['storage_failed', 400]
+	] as const)(
+		'reports %s as a draft failure without blaming the selected file',
+		async (code, status) => {
+			const message = 'Försök igen.';
+			mocks.upload.mockResolvedValue({
+				ok: false,
+				problem: { status, code, pointer: '/image', message }
+			});
+			expect(await createActions.default!(event())).toMatchObject({
+				status,
+				data: { pointer: '/', message, barName: 'Baren' }
+			});
+			expect(mocks.insertOne).not.toHaveBeenCalled();
+		}
+	);
 	it('retains create validation precedence and an empty author selection', async () => {
 		const data = form();
 		data.delete('authors');

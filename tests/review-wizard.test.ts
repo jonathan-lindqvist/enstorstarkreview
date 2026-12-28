@@ -4,6 +4,7 @@ import { fillNewReviewSlug, login, nextWizardStep, rateEveryAspect } from './fix
 import {
 	bars,
 	customBeerBrand,
+	retrySlug,
 	fixtureImagePath,
 	isolatedQuota,
 	legacySlug,
@@ -256,7 +257,7 @@ test.describe.serial('review wizard', () => {
 		await expect(page.locator('#image-error')).toHaveCount(0);
 	});
 
-	test('asks for the photo again and keeps the warning after a rejected save', async ({ page }) => {
+	test('keeps the photo and warning and retries after a rejected save', async ({ page }) => {
 		const title = `Wizardkrock ${runId}`;
 		await signIn(page);
 		await walkToTextStep(page, title, legacySlug);
@@ -269,18 +270,10 @@ test.describe.serial('review wizard', () => {
 		await expect(page).toHaveURL(new RegExp(`${wizardPath}$`));
 		await expect(page.locator('#slug')).toBeFocused();
 		await expect(page.locator('#slug')).toHaveValue(legacySlug);
-		await expect(page.getByRole('button', { name: 'Steg 1 av 6, Bild, har fel' })).toBeVisible();
+		await expect(page.locator('#image')).not.toHaveValue('');
+		await expect(page.locator('#description')).toHaveValue('Länken finns redan.');
 		expect(await bars.findOne({ title })).toBeNull();
 
-		// The browser never sends the chosen photo back, so saving again asks for it.
-		await page.getByRole('button', { name: 'Steg 6 av 6, Vem' }).click();
-		await page.getByRole('button', { name: 'Spara utkast' }).click();
-		await expect(
-			page.getByText('Välj bilden igen. Den följer inte med när utkastet inte kunde sparas.')
-		).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Börja med en bild' })).toBeVisible();
-
-		// The restored values are unsaved work even before they change.
 		let warning = '';
 		page.once('dialog', async (dialog) => {
 			warning = dialog.message();
@@ -289,6 +282,14 @@ test.describe.serial('review wizard', () => {
 		await page.getByRole('link', { name: 'Avbryt' }).click();
 		await expect.poll(() => warning).toBe('Vill du lämna recensionen? Ändringarna sparas inte.');
 		await expect(page).toHaveURL(new RegExp(`${wizardPath}$`));
+		await page.locator('#slug').fill(retrySlug);
+		await page.getByRole('button', { name: 'Steg 6 av 6, Vem' }).click();
+		await page.getByRole('button', { name: 'Spara utkast' }).click();
+		await page.waitForURL(`**/${retrySlug}`);
+		expect(await bars.findOne({ slug: retrySlug })).toMatchObject({
+			title,
+			description: 'Länken finns redan.'
+		});
 	});
 
 	test('checks the link and the text on their steps', async ({ page }) => {

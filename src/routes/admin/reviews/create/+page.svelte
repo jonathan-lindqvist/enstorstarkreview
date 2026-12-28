@@ -15,28 +15,15 @@
 		</p>
 	</div>
 
-	{#if form?.message}
-		<div
-			class="mt-6 scroll-mt-24 rounded-2xl border border-red-300 bg-red-50 p-4 text-sm text-red-800"
-			id="draft-error"
-			tabindex="-1"
-			role="alert"
-		>
-			{form.message}
-		</div>
-	{/if}
-
 	<div class="mt-6">
-		{#key form}
-			<ReviewForm
-				mode="create"
-				fieldError={form?.pointer}
-				fieldMessage={form?.message}
-				availableUsers={data.availableUsers}
-				currentUsername={data.username}
-				previousFormData={actionDataToReviewFormData(form)}
-				nearbyComparison={data.nearbyComparison}
-			/>
-		{/key}
+		<ReviewForm
+			mode="create"
+			fieldError={form?.pointer}
+			fieldMessage={form?.message}
+			availableUsers={data.availableUsers}
+			currentUsername={data.username}
+			previousFormData={actionDataToReviewFormData(form)}
+			nearbyComparison={data.nearbyComparison}
+		/>
 	</div>
 </div>

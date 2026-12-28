@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { API_TYPES_PATH, renderApiTypes } from '../../../../scripts/generate-api-types.js';
 import { getSchemaValidator, openApiDocument, type ApiSchemaName } from './openapi';
+import { MAX_REVIEW_IMAGE_PIXELS } from '#lib/constants.js';
 import { REVIEW_IMAGE_PRESETS } from '#lib/review-image-previews.js';
 import { BAR_AWARD_CATEGORIES } from '#lib/bar-awards.js';
 
@@ -98,7 +99,11 @@ describe('API contract', () => {
 				'utf8'
 			);
 			const validate = getSchemaValidator(schema);
-			expect(validate(JSON.parse(fixture)), JSON.stringify(validate.errors)).toBe(true);
+			const data = JSON.parse(fixture);
+			expect(validate(data), JSON.stringify(validate.errors)).toBe(true);
+			if (name === 'review-metadata') {
+				expect(data.limits.imageMaxPixels).toBe(MAX_REVIEW_IMAGE_PIXELS);
+			}
 		}
 	);
 

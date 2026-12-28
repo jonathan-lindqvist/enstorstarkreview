@@ -12,6 +12,7 @@ export const legacySlug = `playwright-legacy-${runId}`;
 export const shortSlug = `playwright-kort-${runId}`;
 export const decoySlug = `playwright-annat-utkast-${runId}`;
 export const authorshipSlug = `playwright-authors-${runId}`;
+export const retrySlug = `playwright-retry-${runId}`;
 export const wizardSlug = `playwright-wizard-${runId}`;
 export const venueWizardSlug = `playwright-venue-wizard-${runId}`;
 export const wizardTitle = `Playwright-wizard ${runId}`;
@@ -250,6 +251,7 @@ const cleanupReviews = async () => {
 	draftImage = createdReview?.image as string | undefined;
 	authorshipImage = (await bars.findOne({ slug: authorshipSlug }))?.image as string | undefined;
 	apiImage = (await bars.findOne({ slug: apiSlug }))?.image as string | undefined;
+	const retryImage = (await bars.findOne({ slug: retrySlug }))?.image as string | undefined;
 	wizardImage = (await bars.findOne({ slug: wizardSlug }))?.image as string | undefined;
 	venueWizardImage = (await bars.findOne({ slug: venueWizardSlug }))?.image as string | undefined;
 
@@ -261,6 +263,7 @@ const cleanupReviews = async () => {
 				shortSlug,
 				decoySlug,
 				authorshipSlug,
+				retrySlug,
 				wizardSlug,
 				venueWizardSlug,
 				apiSlug,
@@ -276,6 +279,7 @@ const cleanupReviews = async () => {
 				shortSlug,
 				decoySlug,
 				authorshipSlug,
+				retrySlug,
 				wizardSlug,
 				venueWizardSlug,
 				apiSlug,
@@ -309,6 +313,7 @@ const cleanupReviews = async () => {
 		draftImage,
 		authorshipImage,
 		apiImage,
+		retryImage,
 		wizardImage,
 		venueWizardImage
 	]) {

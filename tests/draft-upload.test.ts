@@ -1,4 +1,5 @@
-import { expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+import { expect, type Page } from '@playwright/test';
 import { fillNewReviewSlug, login, nextWizardStep, rateEveryAspect } from './fixtures/browser';
 import {
 	bars,
@@ -83,7 +84,7 @@ for (const wizard of [false, true]) {
 		await expect(page.getByText('Bilden är uppladdad. Sparar utkastet…')).toBeInViewport();
 		await expect(progress).toHaveCount(0);
 		await page.evaluate(() => window.dispatchEvent(new Event('lose-connection')));
-		await expect(page.getByRole('alert')).toContainText('försök igen');
+		await expect(page.getByRole('alert')).toContainText('Kontrollera anslutningen');
 		await expect(save).toBeEnabled();
 		expect(posts).toBe(0);
 		expect(
@@ -95,20 +96,76 @@ for (const wizard of [false, true]) {
 		await save.click();
 		await expect(page.getByRole('alert').filter({ hasText: 'Sluggen finns redan' })).toBeVisible();
 		await expect(page.locator('#slug')).toBeFocused();
+		await expect(page.locator('#image')).not.toHaveValue('');
+		await expect(page.locator('#description')).toHaveValue('En trevlig kväll.');
 		expect(posts).toBe(1);
 		expect(await bars.findOne({ title })).toBeNull();
 	});
 }
 
-test('focuses the server error when the session expires before saving', async ({ page }) => {
+const fillDraft = async (page: Page, name: string) => {
 	await isolatedQuota(loginRateLimits, () => login(page, publisherUsername, publisherPassword));
 	await page.goto('/admin/reviews/create');
-	const title = `Utloggad ${runId}`;
+	const title = `${name} ${runId}`;
 	await page.locator('#bar-name').fill(title);
 	await page.locator('#address').fill('Testgatan 1');
 	await page.locator('#beer-price').fill('65');
 	await page.locator('#description').fill('En trevlig kväll.');
 	await page.locator('#image').setInputFiles(fixtureImagePath);
+	return title;
+};
+
+test('blocks a rejected photo until it is replaced without clearing the regular form', async ({
+	page
+}) => {
+	const title = await fillDraft(page, 'Felaktig bild');
+	const image = page.locator('#image');
+	await image.setInputFiles({
+		name: 'photo.jpg',
+		mimeType: 'image/jpeg',
+		buffer: await readFile(fixtureImagePath)
+	});
+	const save = page.getByRole('button', { name: 'Spara utkast' });
+	const picker = page.locator('#image-picker-section');
+	await save.click();
+	await expect(picker).toBeFocused();
+	await expect(image).toHaveValue('');
+	await save.click();
+	await expect(picker).toContainText('Bildens innehåll matchar inte filtypen');
+	await expect(page.locator('#bar-name')).toHaveValue(title);
+	await image.setInputFiles(fixtureImagePath);
+	await expect(picker).not.toContainText('Bildens innehåll matchar inte filtypen');
+	expect(await bars.findOne({ title })).toBeNull();
+});
+
+test('keeps the photo through server failures and only retries on request', async ({ page }) => {
+	const title = await fillDraft(page, 'Serverfel');
+	let posts = 0;
+	await page.route('**/admin/reviews/create', async (route) => {
+		posts++;
+		await route.fulfill({
+			status: posts === 1 ? 502 : 200,
+			contentType: 'text/html',
+			body: '<h1>Internal details</h1>'
+		});
+	});
+	const save = page.getByRole('button', { name: 'Spara utkast' });
+	for (let attempt = 1; attempt <= 2; attempt++) {
+		await save.click();
+		const alert = page.getByRole('alert');
+		await expect(alert).toContainText('servern');
+		await expect(alert).not.toContainText(/anslutningen|Internal details/);
+		await expect(alert).toBeFocused();
+		await expect(save).toBeEnabled();
+		await expect(page.locator('#bar-name')).toHaveValue(title);
+		await expect(page.locator('#image')).not.toHaveValue('');
+		expect(posts).toBe(attempt);
+	}
+	expect(await bars.findOne({ title })).toBeNull();
+});
+
+test('focuses the server error when the session expires before saving', async ({ page }) => {
+	const title = await fillDraft(page, 'Utloggad');
 	await page.context().clearCookies();
 	const response = page.waitForResponse(
 		(response) => response.request().method() === 'POST' && response.url() === page.url()
@@ -118,6 +175,9 @@ test('focuses the server error when the session expires before saving', async ({
 	const alert = page.getByRole('alert').filter({ hasText: 'Du är inte inloggad' });
 	await expect(alert).toBeFocused();
 	await expect(alert).toBeInViewport();
+	await expect(page.locator('#bar-name')).toHaveValue(title);
+	await expect(page.locator('#description')).toHaveValue('En trevlig kväll.');
+	await expect(page.locator('#image')).not.toHaveValue('');
 	expect(await bars.findOne({ title })).toBeNull();
 });
 

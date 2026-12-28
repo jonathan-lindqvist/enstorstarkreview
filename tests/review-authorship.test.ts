@@ -42,7 +42,7 @@ test.describe.serial('authorship', () => {
 		expect(await bars.findOne({ slug: authorshipSlug })).toBeNull();
 
 		await originalAuthor.check();
-		await page.locator('#image').setInputFiles(fixtureImagePath);
+		await expect(page.locator('#image')).not.toHaveValue('');
 		await page.getByRole('button', { name: 'Spara utkast' }).click();
 		await page.waitForURL(`**/${authorshipSlug}`);
 		const created = await bars.findOne({ slug: authorshipSlug });

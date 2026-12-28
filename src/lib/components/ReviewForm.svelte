@@ -1,6 +1,7 @@
 <script lang="ts">
 	import DraftUpload from './review-form/DraftUpload.svelte';
-	import type { DraftPhase } from '#lib/client/draft-upload.js';
+	import DraftError from './review-form/DraftError.svelte';
+	import { createDraftSubmission } from '#lib/client/draft-submission.svelte.js';
 	import { validateImageFile, clampImageFocus } from '#lib/utils/review-image.js';
 	import BeerBrandFields from './review-form/BeerBrandFields.svelte';
 	import VenueNameField from './review-form/VenueNameField.svelte';
@@ -40,8 +41,8 @@
 	let {
 		mode,
 		bar = null,
-		fieldError = '',
-		fieldMessage = '',
+		fieldError: initialError = '',
+		fieldMessage: initialMessage = '',
 		previousFormData = null,
 		availableUsers = [],
 		currentUsername = '',
@@ -135,10 +136,11 @@
 	const priceValueSuggestion = $derived(suggestPriceValue(beerPriceKr, beerVolumeCl));
 	let ratings = $state<Record<ReviewRatingKey, number>>(createReviewRatingValues());
 	let rating = $state(0);
-	let upload = $state<ReturnType<typeof DraftUpload>>();
-	let phase = $state<DraftPhase>('idle');
+	const { state: upload, submit } = createDraftSubmission();
+	// The picker owns a rejected photo's error until the selection changes.
+	const fieldError = $derived(upload.problem?.pointer ?? initialError);
+	const fieldMessage = $derived(upload.problem?.message ?? initialMessage);
 	let clientImageError = $state('');
-	let lastFocusedError = $state('');
 	let imageFocusX = $state(50);
 	let imageFocusY = $state(50);
 
@@ -168,13 +170,13 @@
 	});
 
 	$effect(() => {
-		if (!fieldError || fieldError === lastFocusedError) return;
-		lastFocusedError = fieldError;
-		void focusErrorField(fieldError);
+		if (fieldError) void focusErrorField(fieldError);
 	});
 
 	function hasError(fieldName: string): boolean {
-		if (fieldName === 'image' && clientImageError) return true;
+		if (fieldName === 'image' && (clientImageError || upload.problem?.pointer === '/image')) {
+			return Boolean(clientImageError);
+		}
 		return fieldError === `/${fieldName}` || fieldError === fieldName;
 	}
 
@@ -199,14 +201,15 @@
 		}
 	}
 
-	function handleSubmit(event: SubmitEvent) {
-		if (phase !== 'idle') {
+	async function handleSubmit(event: SubmitEvent) {
+		if (upload.phase !== 'idle') {
 			event.preventDefault();
 			return;
 		}
 		const form = event.currentTarget as HTMLFormElement;
 		const imageInput = form.elements.namedItem('image') as HTMLInputElement | null;
-		const imageError = validateImageFile(imageInput?.files?.[0], mode === 'create');
+		const imageError =
+			clientImageError || validateImageFile(imageInput?.files?.[0], mode === 'create');
 
 		if (imageError) {
 			event.preventDefault();
@@ -221,7 +224,9 @@
 			)?.focus();
 			return;
 		}
-		if (mode === 'create') void upload?.submit(event);
+		if (mode === 'edit') return;
+		const failure = await submit(event);
+		if (failure?.pointer === '/image') clientImageError = failure.message;
 	}
 
 	function autoGenerateSlug() {
@@ -242,9 +247,12 @@
 	}
 </script>
 
+{#if mode === 'create' && fieldMessage && upload.problem?.pointer !== '/image'}
+	<DraftError message={fieldMessage} focus={fieldError === '/'} />
+{/if}
 <form method="post" enctype="multipart/form-data" class="space-y-6" onsubmit={handleSubmit}>
 	<!-- Grundinformation -->
-	<div inert={phase !== 'idle'}>
+	<div inert={upload.phase !== 'idle'}>
 		<h2 class="mb-6 text-xl font-semibold text-slate-900">Grundinformation</h2>
 
 		<div>
@@ -296,19 +304,21 @@
 		/>
 		<AttributeSelection bind:attributes />
 		<AuthorSelection {selectableAuthors} bind:authors {hasError} {getFieldErrorMessage} />
-		<ImagePicker
-			{mode}
-			existingImage={bar?.image}
-			bind:imageFocusX
-			bind:imageFocusY
-			bind:clientImageError
-			{hasError}
-			{getFieldErrorMessage}
-		/>
+		{#key upload.rejectedImages}
+			<ImagePicker
+				{mode}
+				existingImage={bar?.image}
+				bind:imageFocusX
+				bind:imageFocusY
+				bind:clientImageError
+				{hasError}
+				{getFieldErrorMessage}
+			/>
+		{/key}
 	</div>
 
 	<!-- Beskrivning -->
-	<div inert={phase !== 'idle'} class="border-t border-slate-200 pt-6">
+	<div inert={upload.phase !== 'idle'} class="border-t border-slate-200 pt-6">
 		<h2 class="mb-6 text-xl font-semibold text-slate-900">Beskrivning</h2>
 
 		<label for="description" class="field-label mb-2"> Din recension (Markdown) </label>
@@ -331,7 +341,7 @@
 		{/if}
 	</div>
 
-	<div inert={phase !== 'idle'}>
+	<div inert={upload.phase !== 'idle'}>
 		<RatingFields
 			bind:ratings
 			bind:rating
@@ -344,7 +354,7 @@
 		/>
 	</div>
 	<!-- Avancerade inställningar -->
-	<div inert={phase !== 'idle'} class="border-t border-slate-200 pt-6">
+	<div inert={upload.phase !== 'idle'} class="border-t border-slate-200 pt-6">
 		<h2 class="mb-6 text-xl font-semibold text-slate-900">Avancerade inställningar</h2>
 
 		<div class="flex flex-col gap-2 sm:flex-row sm:items-end">
@@ -384,9 +394,9 @@
 
 	<div class="min-h-12">
 		{#if mode === 'create'}
-			<DraftUpload bind:this={upload} bind:phase />
+			<DraftUpload phase={upload.phase} percent={upload.percent} />
 		{/if}
-		{#if phase === 'idle'}
+		{#if upload.phase === 'idle'}
 			<button type="submit" class="btn btn-primary min-h-12 w-full">
 				{mode === 'edit' ? 'Uppdatera recension' : 'Spara utkast'}
 			</button>
