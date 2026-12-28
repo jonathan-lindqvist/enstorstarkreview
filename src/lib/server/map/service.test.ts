@@ -1,6 +1,7 @@
 import type { Fetch } from '#lib/types/fetch.js';
 import { createReviewMapService } from './service';
 import { createMarkerLoader } from './markers';
+import { createVenueFallback } from './venue';
 import { createGeocodeStore } from './geocodes';
 import { createNominatimClient } from './nominatim';
 import { coordinatesFromNominatimResult, normalizeMapAddress } from './address';
@@ -54,7 +55,7 @@ const loadModule = async () => ({
 			insertOne: mocks.geocodesInsertOne,
 			updateOne: mocks.geocodesUpdateOne
 		}),
-		findCoordinates: createNominatimClient().findCoordinates,
+		nominatim: createNominatimClient(),
 		isCurrentPublicAddress: mocks.isCurrentPublicAddress,
 		onGeocodeResolved: mocks.onGeocodeResolved
 	}),
@@ -74,7 +75,10 @@ beforeEach(() => {
 	mocks.onGeocodeResolved.mockReset();
 	mocks.isCurrentPublicAddress.mockReset();
 	mocks.isCurrentPublicAddress.mockResolvedValue(true);
-	mocks.barsFind.mockImplementation(() => ({ toArray: mocks.barRows }));
+	mocks.barsFind.mockImplementation(() => ({
+		toArray: async () =>
+			(await mocks.barRows()).map((row: object) => ({ _id: new ObjectId(), ...row }))
+	}));
 	mocks.geocodesFind.mockImplementation(() => ({ toArray: mocks.geocodeRows }));
 	mocks.barRows.mockResolvedValue([publicReview]);
 	mocks.geocodeRows.mockResolvedValue([]);
@@ -156,7 +160,7 @@ describe('public review map data', () => {
 			},
 			{
 				projection: {
-					_id: 0,
+					_id: 1,
 					title: 1,
 					slug: 1,
 					rating: 1,
@@ -291,6 +295,184 @@ describe('gradual public geocoding', () => {
 		}
 	);
 
+	it('resolves Grytan by name and street after verifying its nearby postal town', async () => {
+		vi.useFakeTimers();
+		vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+		const review = {
+			_id: new ObjectId(),
+			title: 'Grytan kök och bar',
+			slug: 'grytan-kok-och-bar',
+			location: 'Bergarvägen 31, 846 97 Bruksvallarna',
+			rating: 0
+		};
+		mocks.barRows.mockResolvedValue([review]);
+		const municipality = 'Härjedalens kommun';
+		const responses = [
+			[],
+			[
+				{
+					name: 'Grytan Kök & Bar',
+					category: 'amenity',
+					type: 'restaurant',
+					lat: '62.7009573',
+					lon: '12.3879204',
+					address: {
+						road: 'Bergarvägen',
+						village: 'Ramundberget',
+						municipality,
+						country_code: 'se'
+					}
+				}
+			],
+			[
+				{
+					name: 'Bruksvallarna',
+					category: 'place',
+					type: 'village',
+					lat: '62.6403098',
+					lon: '12.4422158',
+					address: {
+						village: 'Bruksvallarna',
+						postcode: '846 97',
+						municipality,
+						country_code: 'se'
+					}
+				}
+			]
+		];
+		const requests: { url: URL; time: number }[] = [];
+		vi.stubGlobal('fetch', async (url: URL) => {
+			requests.push({ url, time: Date.now() });
+			return Response.json(responses.shift());
+		});
+		const { resolveOnePublicReviewMapMarker } = await loadModule();
+		const resolution = resolveOnePublicReviewMapMarker();
+		await vi.advanceTimersByTimeAsync(2100);
+		const marker = await resolution;
+		expect(marker).toMatchObject({
+			slug: review.slug,
+			latitude: 62.7009573,
+			longitude: 12.3879204
+		});
+		expect(marker).not.toHaveProperty('_id');
+		expect(requests.map(({ url }) => url.searchParams.get('q'))).toEqual([
+			review.location,
+			'Grytan kök & bar, Bergarvägen',
+			'Bruksvallarna'
+		]);
+		for (const [i, layer] of ['poi', 'address'].entries()) {
+			const { time, url } = requests[i + 1];
+			expect(time - requests[i].time).toBeGreaterThanOrEqual(1000);
+			expect(Object.fromEntries(url.searchParams)).toMatchObject({
+				layer,
+				countrycodes: 'se',
+				addressdetails: '1',
+				limit: '5'
+			});
+		}
+		expect(mocks.onGeocodeResolved).toHaveBeenCalledTimes(1);
+	});
+
+	it('skips saved pins in one read and tries another venue at the same cached empty address', async () => {
+		const location = 'Bergarvägen 31, 846 97 Bruksvallarna';
+		const first = { ...publicReview, title: 'Grytan', location };
+		const second = { ...publicReview, title: 'Puben', slug: 'puben', location };
+		mocks.barRows.mockResolvedValue([first, second]);
+		mocks.geocodeRows.mockResolvedValue([
+			{
+				addressKey: createVenueFallback(first.title, location)!.key,
+				status: 'resolved',
+				latitude: 62.7,
+				longitude: 12.38
+			}
+		]);
+		mocks.geocodesFindOne.mockImplementation(async ({ addressKey }) =>
+			addressKey === normalizeMapAddress(location)
+				? {
+						status: 'not_found',
+						exactEmpty: true,
+						strategyVersion: 3,
+						retryAt: new Date(Date.now() + 60000)
+					}
+				: null
+		);
+		const fetchMock = vi.fn(async (_url: URL) =>
+			Response.json([
+				{
+					name: 'Puben',
+					category: 'amenity',
+					type: 'pub',
+					lat: 62.71,
+					lon: 12.39,
+					address: { country_code: 'se', road: 'Bergarvägen', village: 'Bruksvallarna' }
+				}
+			])
+		);
+		vi.stubGlobal('fetch', fetchMock);
+		const { resolveOnePublicReviewMapMarker } = await loadModule();
+		await expect(resolveOnePublicReviewMapMarker()).resolves.toMatchObject({
+			slug: 'puben',
+			latitude: 62.71
+		});
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock.mock.calls[0][0].searchParams.get('q')).toBe('Puben, Bergarvägen');
+	});
+
+	it('does not send a stale title after the address miss or cache a venue for it', async () => {
+		vi.useFakeTimers();
+		const review = { ...publicReview, location: 'Bergarvägen 31, 846 97 Bruksvallarna' };
+		mocks.barRows.mockResolvedValue([review]);
+		mocks.isCurrentPublicAddress.mockResolvedValue(false);
+		const fetchMock = vi.fn(async () => Response.json([]));
+		vi.stubGlobal('fetch', fetchMock);
+		const { resolveOnePublicReviewMapMarker } = await loadModule();
+		const resolution = resolveOnePublicReviewMapMarker();
+		await vi.advanceTimersByTimeAsync(1100);
+		await expect(resolution).resolves.toBeNull();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(mocks.geocodesUpdateOne).toHaveBeenCalledTimes(1);
+		expect(mocks.onGeocodeResolved).not.toHaveBeenCalled();
+	});
+
+	it('stops after losing the address claim and never sends the venue name', async () => {
+		mocks.barRows.mockResolvedValue([
+			{ ...publicReview, location: 'Bergarvägen 31, 846 97 Bruksvallarna' }
+		]);
+		mocks.geocodesUpdateOne.mockResolvedValue({ modifiedCount: 0 });
+		const fetchMock = vi.fn(async () => Response.json([]));
+		vi.stubGlobal('fetch', fetchMock);
+		const { resolveOnePublicReviewMapMarker } = await loadModule();
+		await expect(resolveOnePublicReviewMapMarker()).resolves.toBeNull();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(mocks.geocodesInsertOne).toHaveBeenCalledTimes(1);
+		expect(mocks.onGeocodeResolved).not.toHaveBeenCalled();
+	});
+
+	it('keeps venue timeouts temporary and separate from an empty address', async () => {
+		vi.useFakeTimers();
+		const location = 'Bergarvägen 31, 846 97 Bruksvallarna';
+		mocks.barRows.mockResolvedValue([{ ...publicReview, location }]);
+		const fetchMock = vi
+			.fn()
+			.mockResolvedValueOnce(Response.json([]))
+			.mockRejectedValueOnce(new DOMException('timeout', 'TimeoutError'));
+		vi.stubGlobal('fetch', fetchMock);
+		vi.spyOn(console, 'error').mockImplementation(() => undefined);
+		const { resolveOnePublicReviewMapMarker } = await loadModule();
+		const resolution = resolveOnePublicReviewMapMarker();
+		await vi.advanceTimersByTimeAsync(1100);
+		await expect(resolution).resolves.toBeNull();
+		expect(fetchMock).toHaveBeenCalledTimes(2);
+		expect(mocks.geocodesUpdateOne).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				addressKey: createVenueFallback(publicReview.title, location)!.key
+			}),
+			expect.objectContaining({
+				$set: expect.objectContaining({ status: 'failed', exactEmpty: false })
+			})
+		);
+	});
+
 	it('accepts actual zero and decimal coordinates', () => {
 		expect(coordinatesFromNominatimResult({ lat: '0', lon: 0 })).toEqual({
 			latitude: 0,
@@ -313,6 +495,7 @@ describe('gradual public geocoding', () => {
 		};
 		await preparePublishedReviewMapMarker({
 			_id: new ObjectId(),
+			title: publicReview.title,
 			location: publicReview.location,
 			mapPosition: position
 		});
@@ -335,8 +518,16 @@ describe('gradual public geocoding', () => {
 			.mockImplementation(async () => validResponse());
 		vi.stubGlobal('fetch', fetchMock);
 		const { preparePublishedReviewMapMarker, resolveOnePublicReviewMapMarker } = await loadModule();
-		const deleted = { _id: new ObjectId(), location: 'Borttagen adress 1, Göteborg' };
-		const published = { _id: new ObjectId(), location: 'Ny adress 2, Göteborg' };
+		const deleted = {
+			_id: new ObjectId(),
+			title: publicReview.title,
+			location: 'Borttagen adress 1, Göteborg'
+		};
+		const published = {
+			_id: new ObjectId(),
+			title: publicReview.title,
+			location: 'Ny adress 2, Göteborg'
+		};
 		mocks.isCurrentPublicAddress.mockResolvedValueOnce(false);
 
 		const recovery = resolveOnePublicReviewMapMarker();
@@ -376,7 +567,7 @@ describe('gradual public geocoding', () => {
 			expect.objectContaining({
 				addressKey: 'exempelgatan 1, stockholm',
 				status: 'pending',
-				strategyVersion: 2
+				strategyVersion: 3
 			})
 		);
 		expect(mocks.geocodesUpdateOne).toHaveBeenCalledWith(
@@ -384,7 +575,7 @@ describe('gradual public geocoding', () => {
 			expect.objectContaining({
 				$set: expect.objectContaining({
 					status: 'resolved',
-					strategyVersion: 2,
+					strategyVersion: 3,
 					latitude: 59.3293,
 					longitude: 18.0686
 				})
@@ -403,7 +594,7 @@ describe('gradual public geocoding', () => {
 		mocks.geocodesFindOne.mockResolvedValueOnce({
 			addressKey: 'exempelgatan 1, stockholm',
 			status: 'not_found',
-			strategyVersion: 2,
+			strategyVersion: 3,
 			retryAt: new Date(Date.now() + 60_000)
 		});
 		const fetchMock = vi.fn();
@@ -466,7 +657,7 @@ describe('gradual public geocoding', () => {
 		);
 		expect(mocks.geocodesUpdateOne.mock.calls[0][1]).toEqual(
 			expect.objectContaining({
-				$set: expect.objectContaining({ status: 'pending', strategyVersion: 2 })
+				$set: expect.objectContaining({ status: 'pending', strategyVersion: 3 })
 			})
 		);
 	});
@@ -533,7 +724,7 @@ describe('gradual public geocoding', () => {
 				retryAt: expect.any(Date)
 			},
 			expect.objectContaining({
-				$set: expect.objectContaining({ status: 'not_found', strategyVersion: 2 })
+				$set: expect.objectContaining({ status: 'not_found', strategyVersion: 3 })
 			})
 		);
 	});
@@ -548,7 +739,7 @@ describe('gradual public geocoding', () => {
 		expect(mocks.geocodesUpdateOne).toHaveBeenLastCalledWith(
 			{ addressKey: 'exempelgatan 1, stockholm', status: 'pending', retryAt: expect.any(Date) },
 			expect.objectContaining({
-				$set: expect.objectContaining({ status: 'not_found', strategyVersion: 2 })
+				$set: expect.objectContaining({ status: 'not_found', strategyVersion: 3 })
 			})
 		);
 	});
@@ -564,7 +755,7 @@ describe('gradual public geocoding', () => {
 		expect(mocks.geocodesUpdateOne).toHaveBeenLastCalledWith(
 			{ addressKey: 'exempelgatan 1, stockholm', status: 'pending', retryAt: expect.any(Date) },
 			expect.objectContaining({
-				$set: expect.objectContaining({ status: 'failed', strategyVersion: 2 })
+				$set: expect.objectContaining({ status: 'failed', strategyVersion: 3 })
 			})
 		);
 	});
@@ -606,11 +797,7 @@ describe('gradual public geocoding', () => {
 		mocks.barRows
 			.mockResolvedValueOnce([publicReview])
 			.mockResolvedValueOnce([{ ...publicReview, slug: 'andra-baren', location: 'Andra gatan 2' }]);
-		const fetchMock = vi
-			.fn()
-			.mockResolvedValue(
-				new Response(JSON.stringify([{ lat: '59.3293', lon: '18.0686' }]), { status: 200 })
-			);
+		const fetchMock = vi.fn(async () => Response.json([{ lat: '59.3293', lon: '18.0686' }]));
 		vi.stubGlobal('fetch', fetchMock);
 		const { resolveOnePublicReviewMapMarker } = await loadModule();
 

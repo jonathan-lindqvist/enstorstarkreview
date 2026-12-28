@@ -1,4 +1,4 @@
-import type { Filter, FindOptions } from 'mongodb';
+import { ObjectId, type Filter, type FindOptions } from 'mongodb';
 import type { BarReview } from '#lib/types/bar-review.js';
 import type { MapGeocode } from '#lib/types/map-geocode.js';
 import type {
@@ -15,10 +15,10 @@ import { createResolvedCoordinatesLoader, loadCoordinatesForReviews } from './co
 interface ResolvedGeocodeCollection {
 	find(filter: Filter<MapGeocode>, options: FindOptions): { toArray(): Promise<MapGeocode[]> };
 }
-type MapReviewSource = MapReview & Pick<BarReview, 'mapPosition' | 'publicationStatus'>;
+type MapReviewSource = MapReview & Pick<BarReview, '_id' | 'mapPosition' | 'publicationStatus'>;
 
 export const toPublicReviewMapMarker = (
-	{ mapPosition: _position, publicationStatus: _status, ...review }: MapReviewSource,
+	{ _id, mapPosition: _position, publicationStatus: _status, ...review }: MapReviewSource,
 	position: Coordinates
 ): PublicReviewMapMarker => ({ ...review, ...position });
 
@@ -31,6 +31,7 @@ export const createMarkerLoader = (
 		if (!value || typeof value !== 'object') return null;
 		const review = value as Partial<MapReviewSource>;
 		if (
+			!(review._id instanceof ObjectId) ||
 			typeof review.title !== 'string' ||
 			typeof review.slug !== 'string' ||
 			typeof review.location !== 'string' ||
@@ -41,6 +42,7 @@ export const createMarkerLoader = (
 		}
 
 		const parsed: MapReviewSource = {
+			_id: review._id,
 			title: review.title,
 			slug: review.slug,
 			rating: review.rating,
@@ -61,7 +63,7 @@ export const createMarkerLoader = (
 	const loadPublicMapReviews = async (): Promise<MapReviewSource[]> => {
 		const reviews = await listPublicReviews({
 			projection: {
-				_id: 0,
+				_id: 1,
 				title: 1,
 				slug: 1,
 				rating: 1,
@@ -97,5 +99,11 @@ export const createMarkerLoader = (
 		return { markers, totalReviews: reviews.length };
 	};
 
-	return { loadReviews: loadPublicMapReviews, loadMapData: loadPublicReviewMapData };
+	const loadUnresolvedReviews = async () => {
+		const reviews = await loadPublicMapReviews();
+		const coordinates = await loadCoordinatesForReviews(reviews, loadCoordinates);
+		return reviews.filter((review) => !coordinates.has(review));
+	};
+
+	return { loadUnresolvedReviews, loadMapData: loadPublicReviewMapData };
 };

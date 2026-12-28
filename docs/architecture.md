@@ -207,7 +207,7 @@ It never calls Nominatim.
 First publication exposes a verified point already stored on the review or queues the published address in the shared map service.
 The authenticated, same-origin next-marker endpoint asks the map service for at most one address attempt.
 Concurrent geocoding calls return no marker while another attempt is active; they do not share the first call's result.
-Exact and fallback requests use the same Nominatim client and timing state.
+Exact address, street, venue and postal town requests use the same Nominatim client and timing state.
 Resolved geocodes remain permanent.
 
 ### Review requests and login
@@ -256,7 +256,7 @@ Removing a selected marker closes its preview.
 ### Distance sorting and display
 
 Home and detail page loads authorize reviews before enriching them with coordinates.
-The shared read-only coordinate loader prefers a valid public review point and queries only normalized fallback addresses with `status: 'resolved'`.
+The shared read-only coordinate loader prefers a valid public review point and queries resolved venue and address keys together.
 Marker, distance, and regional statistics reads reuse that lookup.
 Review enrichment returns coordinates separately from persisted fields and tolerates missing results and lookup failures.
 It never calls Nominatim or changes geocodes or public caches.
@@ -321,7 +321,7 @@ See [container logging and Mongo maintenance](deployment.md#container-logging-an
 | Reviewer spending, distinct credits and malformed persisted input | `server/review-statistics.ts` | Adjacent statistics tests, [tests/beer-value.test.ts](../tests/beer-value.test.ts) |
 | Cumulative statistics regions, URL defaults and regional cache refresh | `server/statistics-region-filter.ts`, `/statistik`, `/api/v1/statistics` | Adjacent geography, statistics and map tests, [tests/statistics-regions.test.ts](../tests/statistics-regions.test.ts) |
 | Statistics table sorting, Swedish ties, missing values and keyboard controls | `utils/beer-brand-sort.ts`, `/statistik` | Adjacent utility tests, [tests/review-guidance.test.ts](../tests/review-guidance.test.ts) |
-| Strict public queries and geocoding policy | [src/lib/server/map/](../src/lib/server/map/) | [src/lib/server/map/service.test.ts](../src/lib/server/map/service.test.ts) |
+| Strict public queries and geocoding policy | [src/lib/server/map/](../src/lib/server/map/) | [Service](../src/lib/server/map/service.test.ts), [venue matching](../src/lib/server/map/venue.test.ts) and [coordinate reads](../src/lib/server/map/coordinates.test.ts) |
 | Distance calculations, nearest sorting, browser location, authorized coordinate enrichment | `utils/review-distance.ts`, `utils/home-review-sort.ts`, `client/user-location.ts`, `server/map/coordinates.ts`, `server/reviews/coordinates.ts`, home/detail loaders and `ReviewDistance.svelte` | Adjacent utility, watcher, coordinate and route unit tests; [tests/review-distance.test.ts](../tests/review-distance.test.ts) |
 | Visitor preferences, location suppression, theme persistence, analytics consent | `lib/preferences.ts`, `lib/theme.ts`, root layout, `SettingsDialog.svelte`, `AnalyticsBanner.svelte`, `client/user-location.ts` | Adjacent preference, theme, watcher and layout unit tests; [tests/settings.test.ts](../tests/settings.test.ts) |
 | Marker selection, refreshed data and prices, keyboard use, location cleanup | [src/lib/components/ReviewMap.svelte](../src/lib/components/ReviewMap.svelte), `review-map/` | [tests/review-map.test.ts](../tests/review-map.test.ts), [tests/bar-attributes.test.ts](../tests/bar-attributes.test.ts), [tests/page-layout.test.ts](../tests/page-layout.test.ts) |

@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { expect, type APIResponse } from '@playwright/test';
 import { readFile, unlink } from 'node:fs/promises';
+import {
+	installGeolocationMock,
+	readGeolocationWatchCount,
+	emitGeolocationPosition
+} from './fixtures/browser';
 import { openApiDocument } from './fixtures/openapi';
 import { join } from 'node:path';
 import { request as httpRequest } from 'node:http';
@@ -303,6 +308,73 @@ test('place suggestions require bearer authentication and publish the chosen add
 				await mapGeocodes.deleteOne({ addressKey });
 			}
 		});
+	});
+});
+
+test('resolves a Swedish venue at publication and on web and API retries', async ({
+	request,
+	page,
+	baseURL
+}) => {
+	test.skip(Boolean(process.env.PLAYWRIGHT_TEST_BASE_URL), 'Requires the local geocoder mock.');
+	test.slow();
+	await withEditableReview(async (slug) => {
+		const location = `Bergarvägen ${process.pid}, 846 97 Bruksvallarna`;
+		const addressKey = location.toLowerCase();
+		const position = { latitude: 62.7009573, longitude: 12.3879204 };
+		const title = 'Grytan kök och bar';
+		const path = `/api/v1/reviews/${slug}`;
+		try {
+			await bars.updateOne({ slug }, { $set: { title, location, rating: 0 } });
+			expect((await request.post(path + '/publication', { headers: auth })).status()).toBe(200);
+			const marker = expect.objectContaining({ slug, title, location, ...position });
+			await expect
+				.poll(async () => (await (await request.get('/api/v1/map')).json()).markers, {
+					timeout: 15000
+				})
+				.toContainEqual(marker);
+			expect(await mapGeocodes.findOne({ addressKey })).toMatchObject({
+				status: 'not_found',
+				exactEmpty: true,
+				strategyVersion: 3
+			});
+			const venue = await mapGeocodes.findOne({ address: location, status: 'resolved' });
+			expect(venue).toMatchObject(position);
+			expect(venue!.addressKey).not.toBe(addressKey);
+			const review = await bars.findOne({ slug });
+			expect(review).not.toHaveProperty('mapPosition');
+			const home = await (await request.get('/recensioner/data?view=index')).json();
+			expect(home.index).toContainEqual(
+				expect.objectContaining({ id: review!._id.toString(), coordinates: position })
+			);
+			const stats = await (await request.get('/api/v1/statistics?region=sverige')).json();
+			expect(stats.priceComparison).toContainEqual(expect.objectContaining({ slug }));
+			await installGeolocationMock(page);
+			await page.goto('/' + slug);
+			await expect.poll(() => readGeolocationWatchCount(page)).toBe(1);
+			await emitGeolocationPosition(page, position.latitude, position.longitude, 1);
+			await expect(page.getByText('0,0 km', { exact: true })).toBeVisible();
+
+			// Reproduce a still-cached version 2 miss, then a different uncached venue attempt.
+			await mapGeocodes.deleteOne({ _id: venue!._id });
+			await mapGeocodes.updateOne(
+				{ addressKey },
+				{ $set: { strategyVersion: 2 }, $unset: { exactEmpty: '' } }
+			);
+			const resolved = await request.post('/api/v1/map/geocoding', { headers: auth });
+			expect(resolved.status()).toBe(200);
+			const map = await resolved.json();
+			expectSchema('ReviewMap', map);
+			expect(map.markers).toContainEqual(marker);
+			await mapGeocodes.deleteOne({ addressKey: venue!.addressKey });
+			const headers = { origin: new URL(baseURL!).origin, cookie: `auth_session=${token}` };
+			const web = await request.post('/karta/next-marker', { headers });
+			expect(web.status()).toBe(200);
+			expect((await web.json()).map.markers).toContainEqual(marker);
+			expect(await mapGeocodes.findOne({ addressKey: venue!.addressKey })).toMatchObject(position);
+		} finally {
+			await mapGeocodes.deleteMany({ address: location });
+		}
 	});
 });
 

@@ -110,7 +110,14 @@ export const loadHomeReviewIndex = async (
 	authenticated: boolean
 ): Promise<HomeReviewIndexEntry[]> => {
 	const rows = await listVisibleReviews(listingFilter(query), authenticated, {
-		projection: { _id: 1, createdAt: 1, location: 1, publicationStatus: 1, mapPosition: 1 },
+		projection: {
+			_id: 1,
+			createdAt: 1,
+			title: 1,
+			location: 1,
+			publicationStatus: 1,
+			mapPosition: 1
+		},
 		sort: REVIEW_SORT_ORDERS.latest
 	});
 	const coordinates = await loadReviewCoordinates(rows);

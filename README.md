@@ -570,7 +570,7 @@ Production must use HTTPS, and the global `Permissions-Policy` permits geolocati
 ### Address and marker caching
 
 Verified venue coordinates are stored on the review.
-Fallback geocodes are stored in MongoDB's `map_geocodes` collection under a unique, normalized address key.
+Fallback geocodes are stored in MongoDB's `map_geocodes` collection under separate keys for addresses and named venues.
 Valid geocodes are retained permanently.
 An address that Nominatim cannot find is retried after 30 days; a temporary lookup failure is retried after one hour.
 
@@ -593,7 +593,8 @@ Every address first uses the exact saved text.
 If that returns no results and the first comma-separated segment ends in a supported standalone street-type word followed by a house number, a second search removes only that street-type word.
 For example, `Kullassepa tn 4, 10146 Tallinn, Estland` falls back to `Kullassepa 4, 10146 Tallinn, Estland`.
 The fallback requests at most five address-layer results with address details and accepts a result only when road, house number, locality, and any supplied postcode match.
-Both attempts pass through the same global one-second Nominatim throttle; transport or API errors stop the fallback and are stored as temporary failures.
+For Swedish postal addresses without that street-type fallback, the server can search for the published venue name and street and check the postal town.
+See the [matching and retry rules](docs/agents/map.md#map-data-and-geocoding).
 
 Geocode cache entries carry a strategy version.
 Resolved entries are never reconsidered, while an older negative entry without the current strategy version can bypass its previous retry time once so improvements to the matching strategy take effect without a migration.

@@ -30,6 +30,7 @@ const FALLBACK_STREET_TYPES = new Set([
 ]);
 
 interface NominatimAddress {
+	country_code?: string;
 	house_number?: string;
 	road?: string;
 	postcode?: string;
@@ -40,7 +41,10 @@ interface NominatimAddress {
 	hamlet?: string;
 }
 
-interface NominatimResult {
+export interface NominatimResult {
+	name?: string;
+	category?: string;
+	type?: string;
 	lat?: unknown;
 	lon?: unknown;
 	address?: NominatimAddress;

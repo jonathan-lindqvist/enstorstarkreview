@@ -35,6 +35,40 @@ const server = createServer((request, response) => {
 	}
 	if (url.pathname === '/nominatim') {
 		const address = url.searchParams.get('q') ?? '';
+		const municipality = 'Härjedalens kommun';
+		if (address === 'Grytan kök & bar, Bergarvägen' || address === 'Bruksvallarna') {
+			const result =
+				address === 'Bruksvallarna'
+					? {
+							name: 'Bruksvallarna',
+							category: 'place',
+							type: 'village',
+							lat: '62.6403098',
+							lon: '12.4422158',
+							address: {
+								village: 'Bruksvallarna',
+								municipality,
+								country_code: 'se',
+								postcode: '846 97'
+							}
+						}
+					: {
+							name: 'Grytan Kök & Bar',
+							category: 'amenity',
+							type: 'restaurant',
+							lat: '62.7009573',
+							lon: '12.3879204',
+							address: {
+								road: 'Bergarvägen',
+								village: 'Ramundberget',
+								municipality,
+								country_code: 'se'
+							}
+						};
+			response.writeHead(200, { 'content-type': 'application/json' });
+			response.end(JSON.stringify([result]));
+			return;
+		}
 		const unavailable = address.startsWith('Markörvägen 4,');
 		response.writeHead(unavailable ? 503 : 200, { 'content-type': 'application/json' });
 		response.end(

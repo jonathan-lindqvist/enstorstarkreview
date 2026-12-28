@@ -9,11 +9,12 @@ Part of the agent guidance in [AGENTS.md](../../AGENTS.md).
 The dark style adds a building extrusion layer from zoom 14 using the same tile heights and `hide_3d` flag as Liberty.
 Flat footprints cover buildings without usable height data, and the building layer works with `Sol/skugga` off or on.
 The server-only `server/review-map.ts` composes one process-wide service from `server/map/`: address matching, Nominatim transport, geocode storage, marker loading, and coordination.
-Marker loading queries only `PUBLIC_REVIEW_FILTER` reviews, prefers a matching verified point stored on the review, and falls back to normalized addresses in `map_geocodes`.
+Marker loading queries only `PUBLIC_REVIEW_FILTER` reviews, prefers a matching verified point stored on the review, then reads a matching venue result before the shared address result in `map_geocodes`.
 Serialize only the marker fields and coordinates the client needs.
 Include a review's valid `beerPriceKr` and `isHappyHourPrice` in its marker, but omit invalid prices without dropping the marker.
 Resolved coordinates are retained permanently; current-strategy `not_found` results retry after 30 days and temporary failures after one hour.
-Geocodes use strategy version 2: older negative entries may bypass their old `retryAt` once, but resolved entries must never be reconsidered.
+Strategy version 3 lets older negative entries bypass their old `retryAt` once during gradual resolution.
+Keep active claims and resolved entries intact.
 The 24-hour in-process marker-list cache rebuilds from MongoDB on expiry—it must never trigger a bulk Nominatim refresh.
 Publishing makes a verified position visible through the review's public status change.
 For a review without a verified point, queue the newly public address for a background attempt using the same throttle and reuse or retry policy.
@@ -27,9 +28,24 @@ Draft creation or draft edits must not invalidate this cache.
 
 Every address lookup first sends the exact saved address.
 Reject invalid coordinate values before using any Nominatim result.
-Only after a zero-result response may strategy version 2 remove a supported standalone street-type word immediately before the final house number in the first comma segment.
+Only after a zero-result response may the address fallback remove a supported standalone street-type word immediately before the final house number in the first comma segment.
 The fallback requests at most five address-layer results with address details and accepts only a strict road, house-number, locality, and supplied-postcode match.
-At most two requests are made per address attempt, and both go through the same process-wide single-flight Nominatim limiter with at least one second between requests.
+For other addresses in the form `Gata 1, 411 01 Göteborg`, an empty exact search permits a Swedish venue lookup.
+The five-digit postcode may omit the space and the country suffix may be Sverige, Sweden or SE.
+Search for the published title and street in Sweden's POI layer, requesting at most five results with address details.
+Require a unique hospitality venue with a matching name and street, retaining Swedish letters and treating standalone `och` and `&` as equivalent.
+Reject conflicting house numbers or postcodes.
+A matching locality is sufficient.
+Otherwise require a unique Swedish town matching the saved name and postcode in the address layer, in the same municipality as the venue and within 10 km of it.
+Only the venue's coordinates may become the marker.
+
+Venue claims and results use a separate key under the existing unique index, prefixed with a control character that address normalization always removes and encoding the normalized name and address as a JSON pair.
+A current `not_found` address with `exactEmpty: true` permits independent venue attempts without repeating the address request.
+Recheck public visibility, title, address and the absence of a matching verified pin after waiting for each venue or town request.
+Use the configured endpoint with encoded query parameters, reject redirects and limit responses to 128 KiB before parsing.
+Allow at most three requests per attempt through the shared single-flight limiter, at least one second apart.
+The [public Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) limits the entire application to one request per second.
+Use a single geocoding process with that provider and keep provider attribution visible.
 Transport or API failures remain `failed` and must not trigger the relaxed fallback.
 A successful lookup invalidates the map cache.
 
