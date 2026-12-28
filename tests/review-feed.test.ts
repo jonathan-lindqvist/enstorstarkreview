@@ -49,7 +49,7 @@ for (const signedIn of [false, true]) {
 		page
 	}) => {
 		if (signedIn) await login(page, publisherUsername, publisherPassword);
-		await page.goto('/');
+		else await page.goto('/');
 		// Wait for working client interaction rather than clicking the SSR page before hydration.
 		await expect
 			.poll(async () => {
@@ -89,9 +89,8 @@ for (const signedIn of [false, true]) {
 		await page.goto('/about');
 		await expect(createLink).toHaveCount(signedIn ? 1 : 0);
 		if (signedIn) {
-			const admin = await page.goto('/admin/reviews');
-			expect(admin?.status()).toBe(200);
-			await expect(createLink).toBeVisible();
+			await createLink.click();
+			await expect(page).toHaveURL('/admin/reviews/create');
 		}
 	});
 }

@@ -111,9 +111,6 @@ test('deleted reviews are hidden from signed-in users and cannot be changed', as
 		404
 	);
 
-	const adminList = await request.get('/admin/reviews', { headers: cookie, maxRedirects: 0 });
-	expect(adminList.status()).toBe(200);
-	expect(await adminList.text()).not.toContain(deletedSlug);
 	const home = await request.get('/', { headers: cookie });
 	expect(await home.text()).not.toContain(deletedSlug);
 	const list = await (
@@ -156,6 +153,16 @@ test('deleted reviews are hidden from signed-in users and cannot be changed', as
 	expect(after?.updatedAt).toEqual(before?.updatedAt);
 });
 
+test('changing the homepage sort clears the deletion notice', async ({ page, baseURL }) => {
+	await page.context().addCookies([{ name: 'auth_session', value: token, url: baseURL! }]);
+	await page.goto('/?borttagen=1');
+	const notice = page.getByRole('status').filter({ hasText: 'Recensionen togs bort.' });
+	await expect(notice).toBeVisible();
+	await page.getByLabel('Sortera').selectOption('oldest');
+	await expect(page).toHaveURL('/?sort=oldest');
+	await expect(notice).toHaveCount(0);
+});
+
 test('signed-in users soft-delete a review from the detail page', async ({ request, baseURL }) => {
 	const legacy = await bars.findOne({ slug: legacySlug });
 	if (!legacy) throw new Error('Missing legacy review fixture');
@@ -176,6 +183,8 @@ test('signed-in users soft-delete a review from the detail page', async ({ reque
 
 	const anonymousPage = await (await request.get(`/${deleteMeSlug}`)).text();
 	expect(anonymousPage).not.toContain('?/delete');
+	const anonymous = await request.get('/?borttagen=1');
+	expect(await anonymous.text()).not.toContain('Recensionen togs bort.');
 	// Complete anonymous requests before this context can store a renewed session cookie.
 	expect((await deleteAction()).status()).toBe(401);
 	expect(await bars.findOne({ _id: id })).not.toHaveProperty('deletedAt');
@@ -209,8 +218,8 @@ test('signed-in users soft-delete a review from the detail page', async ({ reque
 		version: String(new Date(current.updatedAt).getTime())
 	});
 	expect(deleted.status()).toBe(303);
-	expect(deleted.headers().location).toBe('/admin/reviews?borttagen=1');
-	const notice = await request.get('/admin/reviews?borttagen=1', { headers: cookie });
+	expect(deleted.headers().location).toBe('/?borttagen=1');
+	const notice = await request.get('/?borttagen=1', { headers: cookie });
 	expect(await notice.text()).toContain('Recensionen togs bort.');
 
 	const stored = await bars.findOne({ _id: id });

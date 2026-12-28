@@ -110,7 +110,7 @@ Expect `303`, `403` and `403` in order.
 The first request redirects to the homepage without signing anyone out because no session is supplied.
 If it returns `403`, check the public hostname and scheme seen by the app.
 If a rejected request redirects, check for a proxy rule that inserts or rewrites `Origin`.
-Finally sign in and out with a controlled browser account and confirm that revisiting `/admin/reviews` redirects to `/login`.
+Finally sign in and out with a controlled browser account and confirm that revisiting `/admin/reviews/create` redirects to `/login`.
 
 ## Reviewer session policy
 

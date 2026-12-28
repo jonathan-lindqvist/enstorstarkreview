@@ -22,7 +22,7 @@ flowchart TD
 | Family | Examples |
 | --- | --- |
 | Public web | Home, review detail/history, `/karta`, `/statistik`, `/about`, `/login`, RSS, and visibility-filtered images |
-| Signed-in web | Admin review list, create/edit, publish/delete actions; `/karta/next-marker` also requires same origin |
+| Signed-in web | Create/edit pages, publish/delete actions; `/karta/next-marker` also requires same origin |
 | Public API | Visible review/detail/history/image reads, map, statistics, metadata; session creation and review requests require IP admission before JSON |
 | Signed-in API | Review creation/edit/publication, user listing, geocoding, current-session inspection/revocation |
 

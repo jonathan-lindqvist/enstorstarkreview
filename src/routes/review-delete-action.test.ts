@@ -85,7 +85,7 @@ describe('review page delete action', () => {
 	it('soft-deletes for a signed-in user, refreshes public caches and redirects', async () => {
 		await expect(actions.delete(deleteEvent('bob'))).rejects.toMatchObject({
 			status: 303,
-			location: '/admin/reviews?borttagen=1'
+			location: '/?borttagen=1'
 		});
 
 		const [filter, update] = mocks.updateOne.mock.calls[0];

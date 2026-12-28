@@ -103,9 +103,7 @@ export const getSeoMetadata = (url: URL, data: SeoPageData, status = 200) => {
 			? 'Redigera recension'
 			: url.pathname.startsWith('/admin/reviews/create')
 				? 'Skapa recension'
-				: url.pathname === '/admin/reviews'
-					? 'Hantera recensioner'
-					: 'Privat sida';
+				: 'Privat sida';
 	let title = staticPages[url.pathname]?.title ?? utilityTitle;
 	let description = staticPages[url.pathname]?.description ?? DEFAULT_DESCRIPTION;
 	let image = siteUrl('/logo-social.png');

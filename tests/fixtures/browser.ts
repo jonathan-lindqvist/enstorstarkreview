@@ -163,7 +163,7 @@ export const login = async (page: Page, username: string, password: string) => {
 	await page.getByLabel('Användarnamn').fill(username);
 	await page.getByLabel('Lösenord').fill(password);
 	await page.getByRole('button', { name: 'Logga in' }).click();
-	await page.waitForURL('**/admin/reviews');
+	await page.waitForURL('/');
 };
 
 export const setRange = async (page: Page, field: string, value: string) => {

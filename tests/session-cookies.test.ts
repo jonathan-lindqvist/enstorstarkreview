@@ -55,7 +55,7 @@ test('renews secure web cookies and clears a revoked session after API logout', 
 	);
 	if (!renewedCookie) throw new Error('Missing renewed web cookie');
 	expect(Math.abs(renewedCookie.expires * 1000 - session.expires_at.getTime())).toBeLessThan(1000);
-	await expect(page).toHaveURL(/\/admin\/reviews$/);
+	await expect(page).toHaveURL('/');
 
 	const logout = await page.request.delete('/api/v1/sessions/current', {
 		headers: { authorization: `Bearer ${cookie.value}` }
@@ -64,7 +64,7 @@ test('renews secure web cookies and clears a revoked session after API logout', 
 	expect(await logout.text()).toBe('');
 	expect(logout.headers()['set-cookie']).toBeUndefined();
 	expect(await sessions.countDocuments({ _id: storedTokenKey(cookie.value) })).toBe(0);
-	await page.goto('/admin/reviews');
+	await page.goto('/admin/reviews/create');
 	await expect(page).toHaveURL(/\/login$/);
 	expect(
 		(await page.context().cookies()).filter((item) => item.name === 'auth_session')
@@ -142,7 +142,7 @@ test('signs out from the reviewer menu and revokes only the current session', as
 	});
 	expect(oldBearer.status()).toBe(401);
 	expect(await oldBearer.json()).toMatchObject({ code: 'unauthorized' });
-	const oldCookie = await request.get('/admin/reviews', {
+	const oldCookie = await request.get('/admin/reviews/create', {
 		headers: { cookie: `auth_session=${cookie.value}` },
 		maxRedirects: 0
 	});
@@ -176,7 +176,7 @@ test('rejects sessions at the 30-day cutoff even with a later stored expiry', as
 	});
 	expect(rejected.status()).toBe(401);
 	expect(await rejected.json()).toMatchObject({ code: 'unauthorized' });
-	await page.goto('/admin/reviews');
+	await page.goto('/admin/reviews/create');
 	await expect(page).toHaveURL(/\/login$/);
 	expect((await page.context().cookies()).some(({ name }) => name === 'auth_session')).toBe(false);
 });
@@ -217,7 +217,7 @@ test('revocation survives concurrent API renewal and browser logout', async ({
 	const oldBearer = await request.get('/api/v1/sessions/current', { headers: bearer });
 	expect(oldBearer.status()).toBe(401);
 	expect(await oldBearer.json()).toMatchObject({ code: 'unauthorized' });
-	const oldCookie = await request.get('/admin/reviews', {
+	const oldCookie = await request.get('/admin/reviews/create', {
 		headers: { cookie: `auth_session=${cookie.value}` },
 		maxRedirects: 0
 	});
@@ -245,7 +245,7 @@ test('rejects unexpired Lucia cookies and API tokens without refreshing their st
 		expect(api.status()).toBe(401);
 		expect(await api.json()).toMatchObject({ code: 'unauthorized' });
 		expect(api.headers()['set-cookie']).toBeUndefined();
-		const web = await request.get('/admin/reviews', {
+		const web = await request.get('/admin/reviews/create', {
 			headers: { cookie: `auth_session=${legacy._id}` },
 			maxRedirects: 0
 		});

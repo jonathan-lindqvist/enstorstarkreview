@@ -72,7 +72,7 @@ describe('request hook boundaries', () => {
 	);
 
 	it('renews a fresh web session for an accepted origin', async () => {
-		const { event, cookies } = eventFor('/admin/reviews', { origin });
+		const { event, cookies } = eventFor('/admin/reviews/create', { origin });
 		cookies.get.mockImplementation((name) =>
 			name === 'auth_session' ? 'valid-session' : undefined
 		);
@@ -89,7 +89,7 @@ describe('request hook boundaries', () => {
 
 	it('clears revoked web credentials before resolving an accepted request', async () => {
 		mocks.validateSession.mockResolvedValue({ user: null, session: null });
-		const { event, cookies } = eventFor('/admin/reviews', { origin });
+		const { event, cookies } = eventFor('/admin/reviews/create', { origin });
 		cookies.get.mockImplementation((name) =>
 			name === 'auth_session' ? 'revoked-session' : undefined
 		);

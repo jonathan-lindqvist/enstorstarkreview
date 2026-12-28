@@ -36,6 +36,7 @@
 		{ value: 'nearest', label: 'Närmast' }
 	];
 	let { data }: PageProps = $props();
+	const currentUrl = $derived(page.shallow?.url ?? page.url);
 	let search = $state(untrack(() => data.search));
 	let sort: HomeReviewSort = $state(untrack(() => data.sort));
 	let attributes: BarAttributeKey[] = $state(untrack(() => data.attributes));
@@ -164,6 +165,15 @@
 					>Så recenserar vi</a
 				>.
 			</p>
+
+			{#if data.user && currentUrl.searchParams.get('borttagen') === '1'}
+				<p
+					role="status"
+					class="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"
+				>
+					Recensionen togs bort.
+				</p>
+			{/if}
 
 			<div class="mt-4 flex flex-wrap items-end gap-3">
 				<div class="min-w-0 flex-1 basis-full sm:basis-0">

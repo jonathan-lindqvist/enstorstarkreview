@@ -349,7 +349,7 @@ test('brand table combines regular price and value samples and sorts every colum
 				await page.goto(`/${slugs[0]}/edit`);
 				await page.locator('summary', { hasText: 'Ta bort recensionen' }).click();
 				await page.getByRole('button', { name: 'Ja, ta bort', exact: true }).click();
-				await page.waitForURL('**/admin/reviews?borttagen=1');
+				await page.waitForURL('/?borttagen=1');
 			}
 		} finally {
 			await bars.deleteMany({ slug: { $in: slugs } });
@@ -538,7 +538,7 @@ test('statistics price chart selects published bars and links to the selected re
 				await page.goto(`/${slugs[2]}/edit`);
 				await page.locator('summary', { hasText: 'Ta bort recensionen' }).click();
 				await page.getByRole('button', { name: 'Ja, ta bort', exact: true }).click();
-				await page.waitForURL('**/admin/reviews?borttagen=1');
+				await page.waitForURL('/?borttagen=1');
 			}
 		} finally {
 			await bars.deleteMany({ slug: { $in: slugs } });

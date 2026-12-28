@@ -93,13 +93,20 @@ test.describe.serial('review wizard', () => {
 		expect(await bars.findOne({ slug: wizardSlug })).toBeNull();
 
 		await signIn(page);
-		for (const path of ['/admin/reviews', '/admin/reviews/create']) {
-			await page.goto(path);
-			await expect(page.locator(`a[href*="${wizardPath}"]`)).toHaveCount(0);
-		}
+		const wizardLink = page.locator(`a[href*="${wizardPath}"]`);
+		await expect(wizardLink).toHaveCount(0);
+		await page.goto('/admin/reviews/create');
+		await expect(wizardLink).toHaveCount(0);
 		// The create page still shows the one-page form.
 		await expect(page.locator('#review-wizard')).toHaveCount(0);
 		await expect(page.getByLabel('Din recension')).toBeVisible();
+	});
+
+	test('cancelling creation returns to the homepage', async ({ page }) => {
+		await signIn(page);
+		await page.goto(wizardPath);
+		await page.getByRole('link', { name: 'Avbryt', exact: true }).click();
+		await expect(page).toHaveURL('/');
 	});
 
 	test('creates a draft step by step', async ({ page }) => {
