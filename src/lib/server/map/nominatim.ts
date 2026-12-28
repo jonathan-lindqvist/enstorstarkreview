@@ -1,17 +1,26 @@
-import { readProviderJson } from '../places/provider';
-import { matchVenue, verifyNearbyTown, type VenueFallback } from './venue';
 import type { Coordinates } from '#lib/types/review-location.js';
 import type { Fetch } from '#lib/types/fetch.js';
+import { readProviderJson } from '../places/provider';
+import { matchVenue, verifyNearbyTown, type VenueSearch } from './venue';
 import { NOMINATIM_MIN_REQUEST_INTERVAL_MS } from './policy';
 import {
 	createAddressFallback,
-	coordinatesFromNominatimResult,
-	coordinatesFromFallbackResult
+	parseNominatimResult,
+	coordinatesFromFallbackResult,
+	type NominatimResult
 } from './address';
+
 const NOMINATIM_SEARCH_URL = 'https://nominatim.openstreetmap.org/search';
 const NOMINATIM_USER_AGENT = 'EnStorStarkReview/1.0';
 
-export class StaleReviewError extends Error {}
+type IsCurrent = () => Promise<boolean>;
+type SearchFailure = { status: 'failed' } | { status: 'stale' };
+type SearchResult = { status: 'ok'; results: NominatimResult[] } | SearchFailure;
+export type LookupResult =
+	| { status: 'resolved'; coordinates: Coordinates }
+	| { status: 'exact_empty' }
+	| { status: 'unmatched' }
+	| SearchFailure;
 
 interface NominatimDependencies {
 	searchUrl?: string;
@@ -19,6 +28,7 @@ interface NominatimDependencies {
 	now?: () => number;
 	wait?: (milliseconds: number) => Promise<void>;
 }
+
 export const createNominatimClient = ({
 	searchUrl = NOMINATIM_SEARCH_URL,
 	fetchImplementation = (...args) => fetch(...args),
@@ -26,86 +36,76 @@ export const createNominatimClient = ({
 	wait = (milliseconds) => new Promise<void>((resolve) => setTimeout(resolve, milliseconds))
 }: NominatimDependencies = {}) => {
 	let lastNominatimRequestAt = 0;
-	const waitForNominatimSlot = async (): Promise<void> => {
-		const waitTime = Math.max(
-			0,
-			lastNominatimRequestAt + NOMINATIM_MIN_REQUEST_INTERVAL_MS - now()
-		);
-		if (waitTime) await wait(waitTime);
-	};
 
-	const searchNominatim = async (
-		address: string,
-		options: {
-			limit: number;
-			addressDetails: boolean;
-			layer?: 'address' | 'poi';
-			swedish?: boolean;
-			isCurrent?: () => Promise<boolean>;
-		}
-	): Promise<unknown[]> => {
-		await waitForNominatimSlot();
-
+	const search = async (
+		query: string,
+		isCurrent: IsCurrent,
+		options: { layer?: 'address' | 'poi'; swedish?: boolean } = {}
+	): Promise<SearchResult> => {
+		const limit = options.layer ? 5 : 1;
 		const url = new URL(searchUrl);
-		url.searchParams.set('q', address);
+		url.searchParams.set('q', query);
 		url.searchParams.set('format', 'jsonv2');
-		url.searchParams.set('limit', String(options.limit));
-		url.searchParams.set('addressdetails', options.addressDetails ? '1' : '0');
+		url.searchParams.set('limit', String(limit));
+		url.searchParams.set('addressdetails', options.layer ? '1' : '0');
 		url.searchParams.set('accept-language', 'sv');
 		if (options.layer) url.searchParams.set('layer', options.layer);
 		if (options.swedish) url.searchParams.set('countrycodes', 'se');
-		if (options.isCurrent && !(await options.isCurrent())) throw new StaleReviewError();
+
+		const waitTime = lastNominatimRequestAt + NOMINATIM_MIN_REQUEST_INTERVAL_MS - now();
+		if (waitTime > 0) await wait(waitTime);
+		if (!(await isCurrent())) return { status: 'stale' };
 		lastNominatimRequestAt = now();
 
-		const response = await fetchImplementation(url, {
-			headers: {
-				accept: 'application/json',
-				'user-agent': NOMINATIM_USER_AGENT
-			},
-			signal: AbortSignal.timeout(10_000),
-			redirect: 'error'
-		});
-		if (!response.ok) throw new Error(`Nominatim returned ${response.status}`);
-
-		const results = await readProviderJson(response);
-		if (!Array.isArray(results) || results.length > options.limit)
-			throw new Error('Nominatim returned an invalid response');
-		return results;
+		try {
+			const response = await fetchImplementation(url, {
+				headers: { accept: 'application/json', 'user-agent': NOMINATIM_USER_AGENT },
+				signal: AbortSignal.timeout(10_000),
+				redirect: 'error'
+			});
+			if (!response.ok) return { status: 'failed' };
+			const body = await readProviderJson(response);
+			if (!Array.isArray(body) || body.length > limit) return { status: 'failed' };
+			const results: NominatimResult[] = [];
+			for (const value of body) {
+				const result = parseNominatimResult(value);
+				if (!result) return { status: 'failed' };
+				results.push(result);
+			}
+			return { status: 'ok', results };
+		} catch {
+			return { status: 'failed' };
+		}
 	};
 
-	const findCoordinates = async (address: string): Promise<Coordinates | 'empty' | null> => {
-		const exactResults = await searchNominatim(address, { limit: 1, addressDetails: false });
-		for (const result of exactResults) {
-			const coordinates = coordinatesFromNominatimResult(result);
-			if (coordinates) return coordinates;
-		}
-		if (exactResults.length > 0) return null;
+	const findCoordinates = async (address: string, isCurrent: IsCurrent): Promise<LookupResult> => {
+		const exact = await search(address, isCurrent);
+		if (exact.status !== 'ok') return exact;
+		if (exact.results.length) return { status: 'resolved', coordinates: exact.results[0].position };
 
 		const fallback = createAddressFallback(address);
-		if (!fallback) return 'empty';
-
-		const fallbackResults = await searchNominatim(fallback.query, {
-			limit: 5,
-			addressDetails: true,
-			layer: 'address'
-		});
-		for (const result of fallbackResults) {
+		if (!fallback) return { status: 'exact_empty' };
+		const street = await search(fallback.query, isCurrent, { layer: 'address' });
+		if (street.status !== 'ok') return street;
+		for (const result of street.results) {
 			const coordinates = coordinatesFromFallbackResult(result, fallback);
-			if (coordinates) return coordinates;
+			if (coordinates) return { status: 'resolved', coordinates };
 		}
-
-		return null;
+		return { status: 'unmatched' };
 	};
 
-	const findVenue = async (fallback: VenueFallback, isCurrent: () => Promise<boolean>) => {
-		const options = { limit: 5, addressDetails: true, swedish: true, isCurrent };
-		const results = await searchNominatim(fallback.query, { ...options, layer: 'poi' });
-		const venue = matchVenue(results, fallback);
-		if (!venue) return null;
-		if (venue.matchesTown) return venue.position;
-		if (!venue.municipality) return null;
-		const towns = await searchNominatim(fallback.town, { ...options, layer: 'address' });
-		return verifyNearbyTown(towns, fallback, venue) ? venue.position : null;
+	const findVenue = async (venue: VenueSearch, isCurrent: IsCurrent): Promise<LookupResult> => {
+		const pois = await search(venue.query, isCurrent, { layer: 'poi', swedish: true });
+		if (pois.status !== 'ok') return pois;
+		const match = matchVenue(pois.results, venue);
+		if (!match) return { status: 'unmatched' };
+		if (!match.matchesTown) {
+			if (!match.municipality) return { status: 'unmatched' };
+			const towns = await search(venue.town, isCurrent, { layer: 'address', swedish: true });
+			if (towns.status !== 'ok') return towns;
+			if (!verifyNearbyTown(towns.results, venue, match)) return { status: 'unmatched' };
+		}
+		return { status: 'resolved', coordinates: match.position };
 	};
 
 	return { findCoordinates, findVenue };

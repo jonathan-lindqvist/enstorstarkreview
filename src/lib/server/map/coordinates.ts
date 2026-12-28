@@ -4,7 +4,7 @@ import type { MapGeocode } from '#lib/types/map-geocode.js';
 import type { Coordinates } from '#lib/types/review-location.js';
 import { getReviewPublicationStatus } from '../review-publication';
 import { positionMatchesAddress } from '../reviews/map-position';
-import { createVenueFallback } from './venue';
+import { createVenueGeocodeKey } from './venue-key';
 import { hasValidCoordinates, normalizeMapAddress } from './address';
 
 interface ResolvedGeocodeCollection {
@@ -73,8 +73,8 @@ export const loadCoordinatesForReviews = async <Review extends ReviewLocation>(
 	const venueKeys = new Map<Review, string>();
 	for (const review of unresolved) {
 		if (getReviewPublicationStatus(review) !== 'published') continue;
-		const venue = createVenueFallback(review.title, review.location);
-		if (venue) venueKeys.set(review, venue.key);
+		const key = createVenueGeocodeKey(review.title, review.location);
+		if (key) venueKeys.set(review, key);
 	}
 	const addresses = await loadAddressCoordinates(
 		unresolved.map(({ location }) => location),

@@ -1,6 +1,6 @@
-import { createVenueFallback } from './venue';
 import { describe, expect, it, vi } from 'vitest';
 import { createResolvedCoordinatesLoader, loadCoordinatesForReviews } from './coordinates';
+import { createVenueGeocodeKey } from './venue-key';
 
 describe('read-only saved coordinates', () => {
 	it('uses only matching public review points and requests the address cache for the others', async () => {
@@ -18,11 +18,25 @@ describe('read-only saved coordinates', () => {
 		const unknown = { ...published, publicationStatus: null } as unknown as typeof published;
 		const lookup = vi.fn(async () => new Map([['gatan 1', shared]]));
 		const positions = await loadCoordinatesForReviews([published, draft, stale, unknown], lookup);
-		expect(lookup).toHaveBeenCalledExactlyOnceWith([location, stale.location, location], []);
+		expect(lookup).toHaveBeenCalledExactlyOnceWith(
+			[location, stale.location, location],
+			[createVenueGeocodeKey(stale.title, stale.location)]
+		);
 		expect(positions.get(published)).toEqual({ latitude: 57.7, longitude: 11.95 });
 		expect(positions.get(draft)).toEqual(shared);
 		expect(positions.get(unknown)).toEqual(shared);
 		expect(positions.has(stale)).toBe(false);
+	});
+
+	it('reads persisted venue keys even when the address is ineligible for a new search', async () => {
+		const review = { title: 'Grytan Kök & Bar', location: 'Bergarvägen 31, Bruksvallarna' };
+		const addressKey = '\u0000venue:["grytan kök och bar","bergarvägen 31, bruksvallarna"]';
+		const point = { latitude: 62.7009573, longitude: 12.3879204 };
+		const load = createResolvedCoordinatesLoader({
+			find: () => ({ toArray: async () => [{ addressKey, status: 'resolved', ...point }] })
+		});
+		const positions = await loadCoordinatesForReviews([review], load);
+		expect(positions.get(review)).toEqual(point);
 	});
 
 	it('prefers a matching venue over a shared address without sharing it after a rename or move', async () => {
@@ -31,7 +45,7 @@ describe('read-only saved coordinates', () => {
 		const other = { ...review, title: 'Andra baren' };
 		const moved = { ...review, location: location.replace('31', '32') };
 		const addressKey = location.toLowerCase();
-		const venueKey = createVenueFallback(review.title, location)!.key;
+		const venueKey = createVenueGeocodeKey(review.title, location);
 		const shared = { latitude: 62.7018, longitude: 12.3873 };
 		const venue = { latitude: 62.7009573, longitude: 12.3879204 };
 		const verified = { ...review, mapPosition: { addressKey, latitude: 57, longitude: 12 } };
