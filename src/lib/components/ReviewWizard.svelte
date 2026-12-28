@@ -15,6 +15,8 @@
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import DraftUpload from './review-form/DraftUpload.svelte';
+	import type { DraftPhase } from '#lib/client/draft-upload.js';
 	import WizardAuthorsStep from './review-wizard/WizardAuthorsStep.svelte';
 	import WizardBarStep from './review-wizard/WizardBarStep.svelte';
 	import WizardBeerStep from './review-wizard/WizardBeerStep.svelte';
@@ -165,6 +167,8 @@
 	let showsOverview = $state(initial.showsOverview);
 	let forward = $state(true);
 	let problems = $state<ReviewWizardProblems>(initial.problems);
+	let upload = $state<ReturnType<typeof DraftUpload>>();
+	let phase = $state<DraftPhase>('idle');
 	let isSubmitting = $state(false);
 	let isPreviewingText = $state(false);
 	let saveButton = $state<HTMLButtonElement | null>(null);
@@ -254,7 +258,7 @@
 
 	beforeNavigate(({ cancel, type, shallow }) => {
 		if (shallow) return;
-		if (isSubmitting || !hasUnsavedWork()) return;
+		if (isSubmitting || phase === 'redirecting' || !hasUnsavedWork()) return;
 		if (type === 'leave') {
 			cancel();
 			return;
@@ -368,6 +372,10 @@
 	}
 
 	function handleSubmit(event: SubmitEvent) {
+		if (phase !== 'idle') {
+			event.preventDefault();
+			return;
+		}
 		if (!enhanced) return;
 		// Enter in a text field submits the form; on a step that only moves on.
 		if (event.submitter !== saveButton) {
@@ -385,7 +393,8 @@
 			void focusProblem(problem.pointer);
 			return;
 		}
-		isSubmitting = true;
+		if (mode === 'create') void upload?.submit(event);
+		else isSubmitting = true;
 	}
 
 	// A step has no submit button, so Enter in a one-line field moves to the next step.
@@ -467,7 +476,7 @@
 	onkeydown={handleKeydown}
 >
 	{#if enhanced}
-		<div class="mb-6 flex min-h-11 items-center gap-3">
+		<div inert={phase !== 'idle'} class="mb-6 flex min-h-11 items-center gap-3">
 			{#if mode === 'edit' && !showsOverview}
 				<button
 					type="button"
@@ -576,6 +585,7 @@
 	{#each REVIEW_WIZARD_STEPS as item (item)}
 		<section
 			id="wizard-step-{item}"
+			inert={phase !== 'idle'}
 			class={enhanced ? 'wizard-step' : 'glass-panel mb-6 p-6 sm:p-8'}
 			class:wizard-step--back={enhanced && !forward}
 			hidden={isHidden(item)}
@@ -661,6 +671,9 @@
 	{/if}
 
 	<div class="mt-8" class:hidden={enhanced && mode === 'create' && step === 'photo' && !previewUrl}>
+		{#if isLastCreateStep}
+			<DraftUpload bind:this={upload} bind:phase />
+		{/if}
 		{#if !enhanced || (mode === 'edit' && showsOverview)}
 			<button
 				bind:this={saveButton}
@@ -671,7 +684,7 @@
 				<Check class="size-5" aria-hidden="true" />
 				{#if isSubmitting}Sparar…{:else if mode === 'edit'}Spara ändringar{:else}Spara utkast{/if}
 			</button>
-		{:else}
+		{:else if phase === 'idle'}
 			<div class="flex gap-3">
 				{#if canGoBack}
 					<button
@@ -688,10 +701,9 @@
 						bind:this={saveButton}
 						type="submit"
 						class="btn btn-primary min-h-14 flex-1 text-base"
-						disabled={isSubmitting}
 					>
 						<Lock class="size-4" aria-hidden="true" />
-						{isSubmitting ? 'Sparar…' : 'Spara utkast'}
+						Spara utkast
 					</button>
 				{:else}
 					<button type="button" class="btn btn-primary min-h-14 flex-1 text-base" onclick={next}>

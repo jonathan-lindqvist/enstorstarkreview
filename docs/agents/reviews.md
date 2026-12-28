@@ -51,6 +51,16 @@ A selected editor becomes the primary `author`; otherwise retain a selected exis
 Store the remaining selections in `coAuthors`.
 Preserve submitted selections after validation errors, including an empty selection.
 
+### Draft upload progress
+
+The regular creation form and wizard submit one multipart POST to the current web action after client validation.
+With JavaScript, [DraftUpload](../../src/lib/components/review-form/DraftUpload.svelte) uses [sendDraft](../../src/lib/client/draft-upload.ts) to show the percentage of the entire request body sent when the browser reports a total.
+Once the browser finishes sending, show the saving message until SvelteKit returns the action result.
+Keep controls inactive throughout both phases to prevent duplicate saves.
+Transport failures keep the selected file and text for a manual retry because the browser cannot tell whether the server already saved the draft.
+An action rejection remounts the form with the returned fields and focuses the problem, so the reviewer must choose the photo again.
+Edits and submissions without JavaScript still use native form navigation.
+
 ### Reserved review addresses
 
 The shared web and API validator rejects slugs whose exact top-level URL is already a site route.
