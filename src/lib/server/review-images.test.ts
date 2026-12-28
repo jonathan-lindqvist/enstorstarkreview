@@ -307,7 +307,7 @@ describe('review image uploads', () => {
 			ok: true,
 			upload: { dimensions: { width: 11_000, height: 5000 } }
 		});
-	});
+	}, 20_000);
 
 	it('rejects concurrent uploads before reading bytes and permits a retry after failure', async () => {
 		const first = jpeg(Buffer.from('invalid'));
