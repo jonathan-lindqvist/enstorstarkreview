@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 	coordinates: vi.fn(),
 	audit: vi.fn()
 }));
+vi.mock('$app/env', () => ({ dev: false }));
 vi.mock('#lib/db/bars.js', () => ({ bars: mocks }));
 vi.mock('#lib/server/reviews/production.js', () => ({
 	publishReviewDependencies: {},

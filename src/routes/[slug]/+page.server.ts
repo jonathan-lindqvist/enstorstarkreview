@@ -5,6 +5,7 @@ import { parseRouteSlug } from '#lib/server/reviews/route-slug.js';
 import { findVisibleReviewBySlug } from '#lib/server/reviews/queries.js';
 import { publishReview } from '#lib/server/reviews/publish.js';
 import { deleteReview } from '#lib/server/reviews/delete.js';
+import { setDeletionNotice } from '#lib/server/reviews/deletion-notice.js';
 import {
 	deleteReviewDependencies,
 	publishReviewDependencies
@@ -95,6 +96,7 @@ export const actions: Actions = {
 		);
 		if (!result.ok) return fail(result.status, { message: result.message });
 
-		throw redirect(303, '/?borttagen=1');
+		setDeletionNotice(event.cookies);
+		throw redirect(303, '/');
 	}
 };

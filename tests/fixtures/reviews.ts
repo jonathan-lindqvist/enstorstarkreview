@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { test as base } from '@playwright/test';
 import { ARGON2_OPTIONS } from '../../src/lib/server/login/policy.js';
+import { REVIEW_IMAGE_PRESETS } from '../../src/lib/review-image-previews';
 import { MongoClient, ObjectId, type Collection, type Db, type Document } from 'mongodb';
 import { copyFile, mkdir, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -11,6 +12,7 @@ export const draftSlug = `playwright-utkast-${runId}`;
 export const legacySlug = `playwright-legacy-${runId}`;
 export const shortSlug = `playwright-kort-${runId}`;
 export const decoySlug = `playwright-annat-utkast-${runId}`;
+const decoyImage = `${new ObjectId().toHexString()}.png`;
 export const authorshipSlug = `playwright-authors-${runId}`;
 export const retrySlug = `playwright-retry-${runId}`;
 export const wizardSlug = `playwright-wizard-${runId}`;
@@ -128,6 +130,7 @@ const setupReviews = async () => {
 
 	await mkdir(reviewImageDirectory, { recursive: true });
 	await copyFile(fixtureImagePath, join(reviewImageDirectory, legacyImage));
+	await copyFile(fixtureImagePath, join(reviewImageDirectory, decoyImage));
 	await copyFile(fixtureImagePath, join(reviewImageDirectory, apiPrivateImage));
 
 	const now = new Date();
@@ -200,7 +203,7 @@ const setupReviews = async () => {
 			soundLevel: 3,
 			barhopPotential: 3,
 			rating: 2,
-			image: `${new ObjectId().toHexString()}.png`,
+			image: decoyImage,
 			location: 'Testgatan 2',
 			slug: decoySlug,
 			beerPriceKr: 60,
@@ -309,6 +312,7 @@ const cleanupReviews = async () => {
 
 	for (const filename of [
 		legacyImage,
+		decoyImage,
 		apiPrivateImage,
 		draftImage,
 		authorshipImage,
@@ -319,9 +323,9 @@ const cleanupReviews = async () => {
 	]) {
 		if (!filename) continue;
 		await unlink(join(reviewImageDirectory, filename)).catch(() => undefined);
-		for (const preview of ['card-v1', 'detail-v1']) {
+		for (const [preview, preset] of Object.entries(REVIEW_IMAGE_PRESETS)) {
 			await unlink(
-				join(reviewImageDirectory, 'previews', 'v1', `${filename}.${preview}.webp`)
+				join(reviewImageDirectory, 'previews', preset.cacheVersion, `${filename}.${preview}.webp`)
 			).catch(() => undefined);
 		}
 	}

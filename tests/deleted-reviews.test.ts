@@ -153,15 +153,42 @@ test('deleted reviews are hidden from signed-in users and cannot be changed', as
 	expect(after?.updatedAt).toEqual(before?.updatedAt);
 });
 
-test('changing the homepage sort clears the deletion notice', async ({ page, baseURL }) => {
-	await page.context().addCookies([{ name: 'auth_session', value: token, url: baseURL! }]);
-	await page.goto('/?borttagen=1');
-	const notice = page.getByRole('status').filter({ hasText: 'Recensionen togs bort.' });
-	await expect(notice).toBeVisible();
-	await page.getByLabel('Sortera').selectOption('oldest');
-	await expect(page).toHaveURL('/?sort=oldest');
-	await expect(notice).toHaveCount(0);
-});
+for (const javaScriptEnabled of [true, false]) {
+	test.describe(`deletion notice with JavaScript ${javaScriptEnabled ? 'on' : 'off'}`, () => {
+		test.use({ javaScriptEnabled });
+
+		test('shows once after deletion and cannot be replayed by URL', async ({ page, baseURL }) => {
+			const slug = `notice-${javaScriptEnabled}-${runId}`;
+			const legacy = await bars.findOne({ slug: legacySlug });
+			if (!legacy) throw new Error('Missing legacy review fixture');
+			await bars.insertOne({ ...legacy, _id: new ObjectId(), slug });
+			try {
+				await page.context().addCookies([
+					{ name: 'auth_session', value: token, url: baseURL! },
+					{ name: 'analytics_consent', value: 'denied', url: baseURL! }
+				]);
+				const notice = page.getByRole('status').filter({ hasText: 'Recensionen togs bort.' });
+				await page.goto(`/${slug}/edit`);
+				await page.locator('summary', { hasText: 'Ta bort recensionen' }).click();
+				await page.getByRole('button', { name: 'Ja, ta bort', exact: true }).click();
+				await page.waitForURL('/');
+				await expect(notice).toBeVisible();
+				if (javaScriptEnabled) {
+					await page.getByLabel('Sortera').selectOption('oldest');
+					await expect(page).toHaveURL('/?sort=oldest');
+					await expect(notice).toHaveCount(0);
+				}
+				await page.reload();
+				await expect(notice).toHaveCount(0);
+				await page.goto('/?borttagen=1');
+				await expect(notice).toHaveCount(0);
+			} finally {
+				await bars.deleteOne({ slug });
+				await auditLogs.deleteMany({ targetSlug: slug });
+			}
+		});
+	});
+}
 
 test('signed-in users soft-delete a review from the detail page', async ({ request, baseURL }) => {
 	const legacy = await bars.findOne({ slug: legacySlug });
@@ -218,9 +245,8 @@ test('signed-in users soft-delete a review from the detail page', async ({ reque
 		version: String(new Date(current.updatedAt).getTime())
 	});
 	expect(deleted.status()).toBe(303);
-	expect(deleted.headers().location).toBe('/?borttagen=1');
-	const notice = await request.get('/?borttagen=1', { headers: cookie });
-	expect(await notice.text()).toContain('Recensionen togs bort.');
+	expect(deleted.headers().location).toBe('/');
+	expect(deleted.headers()['cache-control']).toBe('private, no-store');
 
 	const stored = await bars.findOne({ _id: id });
 	expect(stored?.deletedAt).toBeInstanceOf(Date);
