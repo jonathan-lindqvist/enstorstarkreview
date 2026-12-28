@@ -4,6 +4,7 @@ import { createReviewRatingValues } from '#lib/review-metadata.js';
 import type { BarReview } from '#lib/types/bar-review.js';
 
 const mocks = vi.hoisted(() => ({
+	setCookie: vi.fn(),
 	notify: vi.fn(),
 	findOne: vi.fn(),
 	updateOne: vi.fn(),
@@ -11,6 +12,7 @@ const mocks = vi.hoisted(() => ({
 	statistics: vi.fn(),
 	map: vi.fn()
 }));
+vi.mock('$app/env', () => ({ dev: false }));
 vi.mock('#lib/db/bars.js', () => ({
 	bars: { findOne: mocks.findOne, updateOne: mocks.updateOne }
 }));
@@ -58,6 +60,7 @@ const deleteEvent = (
 	for (const [key, value] of Object.entries(form)) body.set(key, value);
 	return {
 		params: { slug },
+		cookies: { set: mocks.setCookie },
 		locals: { user: username ? { username } : null },
 		request: new Request(`http://localhost/${slug}?/delete`, { method: 'POST', body })
 	} as unknown as Parameters<typeof actions.delete>[0];
@@ -79,13 +82,21 @@ describe('review page delete action', () => {
 		expect(result).toMatchObject({ status: 401, data: { message: 'Du är inte inloggad' } });
 		expect(mocks.findOne).not.toHaveBeenCalled();
 		expect(mocks.updateOne).not.toHaveBeenCalled();
+		expect(mocks.setCookie).not.toHaveBeenCalled();
 		expect(auditOutcomes()).toEqual([['review_delete', 'denied', 'unauthenticated_delete']]);
 	});
 
 	it('soft-deletes for a signed-in user, refreshes public caches and redirects', async () => {
 		await expect(actions.delete(deleteEvent('bob'))).rejects.toMatchObject({
 			status: 303,
-			location: '/?borttagen=1'
+			location: '/'
+		});
+		expect(mocks.setCookie).toHaveBeenCalledWith('__Host-review_deleted', '1', {
+			path: '/',
+			httpOnly: true,
+			secure: true,
+			sameSite: 'strict',
+			maxAge: 60
 		});
 
 		const [filter, update] = mocks.updateOne.mock.calls[0];
@@ -127,6 +138,7 @@ describe('review page delete action', () => {
 		expect(mocks.updateOne).not.toHaveBeenCalled();
 		expect(mocks.statistics).not.toHaveBeenCalled();
 		expect(mocks.map).not.toHaveBeenCalled();
+		expect(mocks.setCookie).not.toHaveBeenCalled();
 	});
 
 	it('rejects a malformed version before reading the review', async () => {

@@ -266,7 +266,7 @@ test('a login redirect cannot cache its newly issued session cookie', async ({
 			maxRedirects: 0
 		})
 	);
-	expect(response.status()).toBe(302);
+	expect(response.status()).toBe(303);
 	expect(response.headers()['location']).toBe('/');
 	const sessionId = expectSessionCookie(response);
 	sessionIds.push(sessionId);

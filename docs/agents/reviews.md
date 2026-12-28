@@ -116,6 +116,10 @@ The unique slug index also reserves slugs from deleted reviews.
 Create and edit check that reservation with a bounded count before uploading an image.
 Like publication, deletion is a named detail-page POST action (and `DELETE /api/v1/reviews/{slug}`, which also requires `If-Match`) that any authenticated user may run on any review; its only UI is a confirmation at the bottom of the edit page, deliberately kept off the detail page so it cannot be tapped by accident: `server/review-deletion.ts` sets `deletedAt` and `deletedBy` only on the version it read, appends a `Status` → `Borttagen` change-log entry, and never removes the document or image.
 The edit page's delete form sends the version it showed, so a review edited in the meantime is not deleted (409); `reviews/version.ts` parses it.
+Successful web deletion sets a 60-second HttpOnly cookie containing only a confirmation flag.
+In production the cookie uses the `__Host-` prefix, Secure, SameSite=Strict and path `/` (`v5.0.0-3.3.1` through `v5.0.0-3.3.4`).
+The next homepage GET clears the flag and shows the notice only to a signed-in reviewer.
+HEAD requests and prefetches identified by `Sec-Purpose` leave it untouched.
 Deletion is not a takedown: the image route returns 404 afterwards, but published images were served `public, max-age=31536000, immutable`, so browsers and shared caches can keep serving copies for up to a year.
 Removing content from those caches would need a purge or a shorter image cache policy.
 `reviews/delete.ts` audits `review_delete` events and invalidates the public caches.

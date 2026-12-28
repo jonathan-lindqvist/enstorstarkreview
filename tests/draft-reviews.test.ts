@@ -113,9 +113,12 @@ test.describe.serial('publication', () => {
 		const creatorPage = await creatorContext.newPage();
 		await login(creatorPage, 'test', demoPassword);
 
-		await expect(
-			creatorPage.locator(`a[href="/${decoySlug}"]`).locator('[data-publication-status="draft"]')
-		).toBeVisible();
+		const draftCard = creatorPage.locator(`a[href="/${decoySlug}"]`);
+		await expect(draftCard.locator('[data-publication-status="draft"]')).toBeVisible();
+		const draftPhoto = draftCard.getByRole('img', { name: /^Annat utkast/ });
+		await expect
+			.poll(() => draftPhoto.evaluate((image: HTMLImageElement) => image.naturalWidth))
+			.toBeGreaterThan(0);
 
 		await creatorPage.goto(`/${shortSlug}/edit`);
 		const editorImageViewport = creatorPage.getByRole('button', { name: 'Bildutsnitt' });

@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { ObjectId } from 'mongodb';
 
 const mocks = vi.hoisted(() => ({ find: vi.fn(), coordinates: vi.fn(), awards: vi.fn() }));
+vi.mock('$app/env', () => ({ dev: false }));
 vi.mock('#lib/db/bars.js', () => ({ bars: { find: mocks.find } }));
 vi.mock('#lib/server/reviews/coordinates.js', () => ({ loadReviewCoordinates: mocks.coordinates }));
 vi.mock('#lib/server/bar-awards.js', () => ({ loadBarAwardLabels: mocks.awards }));
@@ -21,9 +22,11 @@ const rows = Array.from({ length: 25 }, (_, index) => ({
 	createdAt: new Date(),
 	changeLog: [{ updatedBy: 'private-history' }]
 }));
-const event = (query = '') =>
+const event = (query = '', options?: RequestInit) =>
 	({
 		url: new URL(`https://example.test/${query}`),
+		request: new Request(`https://example.test/${query}`, options),
+		cookies: { get: vi.fn(), delete: vi.fn() },
 		locals: { user: null },
 		setHeaders: vi.fn()
 	}) as unknown as Parameters<typeof load>[0];
@@ -41,6 +44,37 @@ it('renders only the first 24 cards and exposes the next crawlable batch', async
 	expect(result?.nextPage).toBe(2);
 	expect(result?.bars[0]).not.toHaveProperty('changeLog');
 	expect(mocks.coordinates).toHaveBeenCalledWith(rows.slice(0, 24));
+});
+
+it('consumes the deletion notice once, only for a signed-in reviewer', async () => {
+	for (const [user, value, expected] of [
+		[null, '1', false],
+		[{ username: 'editor' }, 'invalid', false],
+		[{ username: 'editor' }, '1', true]
+	] as const) {
+		const input = event();
+		input.locals.user = user as App.AuthUser | null;
+		vi.mocked(input.cookies.get).mockReturnValueOnce(value);
+		expect((await load(input))?.reviewDeleted).toBe(expected);
+		expect(input.cookies.delete).toHaveBeenCalledWith('__Host-review_deleted', {
+			path: '/',
+			httpOnly: true,
+			secure: true,
+			sameSite: 'strict'
+		});
+		expect((await load(input))?.reviewDeleted).toBe(false);
+		expect(input.cookies.delete).toHaveBeenCalledTimes(1);
+	}
+});
+
+it('leaves the deletion notice for navigation after a HEAD request or prefetch', async () => {
+	for (const options of [{ method: 'HEAD' }, { headers: { 'sec-purpose': 'prefetch' } }]) {
+		const input = event('', options);
+		input.locals.user = { username: 'editor' } as App.AuthUser;
+		vi.mocked(input.cookies.get).mockReturnValue('1');
+		expect((await load(input))?.reviewDeleted).toBe(false);
+		expect(input.cookies.delete).not.toHaveBeenCalled();
+	}
 });
 
 it('provides a public award label lookup alongside the review listing', async () => {

@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
 	write: vi.fn(),
 	geocode: vi.fn()
 }));
+vi.mock('$app/env', () => ({ dev: false }));
 vi.mock('#lib/db/bars.js', () => ({ bars: mocks }));
 vi.mock('#lib/db/map-geocodes.js', () => ({
 	mapGeocodes: { find: mocks.geocodesFind, updateOne: mocks.write }
@@ -41,6 +42,8 @@ const review = (status?: 'draft' | 'published'): BarReview => ({
 });
 const event = (authenticated: boolean) => ({
 	url: new URL('http://localhost/?sort=nearest'),
+	request: new Request('http://localhost/?sort=nearest'),
+	cookies: { get: vi.fn() },
 	locals: { user: authenticated ? { username: 'test' } : null },
 	params: { slug: 'baren' },
 	setHeaders: vi.fn()

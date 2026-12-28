@@ -45,7 +45,8 @@ The migration from Lucia invalidates all pre-migration bearer tokens and web coo
 Clients receiving `401 unauthorized` for the current session must sign in again.
 Use HTTPS and do not put tokens into URLs or logs.
 `DELETE /sessions/current` revokes the current token.
-The redirects to the homepage after sign-in and review deletion are web-only.
+Successful web sign-in and review deletion return HTTP 303 to `/`.
+The [one-time deletion notice](agents/reviews.md#publication-and-visibility) is web-only.
 The reviewer's **Logga ut** menu button uses the web-only cookie logout route.
 
 Anonymous clients see exactly published reviews and legacy reviews with missing status.
