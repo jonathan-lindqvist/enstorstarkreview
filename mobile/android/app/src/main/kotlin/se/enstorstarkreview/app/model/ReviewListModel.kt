@@ -92,6 +92,7 @@ class ReviewListModel(private val api: ApiClient) {
 
         val sortOptions = listOf(
             SortOption(ReviewSort.latest, "Senaste"),
+            SortOption(ReviewSort.updated, "Senast uppdaterad"),
             SortOption(ReviewSort.oldest, "Äldsta"),
             SortOption(ReviewSort.score, "Högst betyg"),
         )
