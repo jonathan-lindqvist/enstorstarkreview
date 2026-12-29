@@ -130,6 +130,99 @@ import Testing
         #expect(transport.sent("listBarAwards").count == 3)
         #expect(transport.sent("listReviews").count == 2)
     }
+
+    // MARK: Choosing winners
+
+    /// The write sends the version that the reviewer saw, then reads the new one.
+    @Test func choosingSendsTheReviewAndTheVersion() async throws {
+        let model = await model()
+        transport.respond(to: "setBarAwardWinner", with: FakeResponse(status: .noContent))
+        #expect(await model.choose(Self.majornas, for: "bast-lage"))
+        let sent = try #require(transport.sent("setBarAwardWinner").first)
+        #expect(sent.request.method == .put)
+        #expect(sent.request.path == "/bar-awards/bast-lage")
+        #expect(sent.request.headerFields[.contentType] == "application/json")
+        #expect(sent.json?["reviewId"] as? String == Self.majornas)
+        #expect(sent.json?["version"] as? Int == 0)
+        #expect(sent.json?.count == 2)
+        #expect(transport.sent("listBarAwards").count == 2)
+        #expect(model.errors.isEmpty)
+        #expect(model.savingKey == nil)
+    }
+
+    /// The contract requires `reviewId`; an omitted field would be rejected instead of clearing.
+    @Test func removingSendsAnExplicitNull() async throws {
+        let model = await model()
+        transport.respond(to: "setBarAwardWinner", with: FakeResponse(status: .noContent))
+        #expect(await model.choose(nil, for: "bast-sunkhak"))
+        let sent = try #require(transport.sent("setBarAwardWinner").first?.json)
+        #expect(sent["reviewId"] is NSNull)
+        #expect(sent["version"] as? Int == 1)
+    }
+
+    /// 409: someone else was first. Nothing is overwritten, and the next try uses the new version.
+    @Test func aConflictRefreshesTheCategory() async throws {
+        let model = await model()
+        transport.respond(to: "setBarAwardWinner", with: .problem(status: .conflict, code: "concurrent_update"))
+        var list = Fixture.object("bar-awards")
+        var categories = try #require(list["categories"] as? [[String: Any]])
+        categories[2]["version"] = 7
+        list["categories"] = categories
+        transport.respond(to: "listBarAwards", with: .json(Fixture.json(list)))
+        #expect(await model.choose(Self.majornas, for: "bast-lage") == false)
+        #expect(transport.sent("setBarAwardWinner").count == 1)
+        #expect(model.errors == ["bast-lage": "Utmärkelsen ändrades medan du valde. Kontrollera valet och försök igen."])
+        transport.respond(to: "setBarAwardWinner", with: FakeResponse(status: .noContent))
+        #expect(await model.choose(Self.majornas, for: "bast-lage"))
+        #expect(transport.sent("setBarAwardWinner").last?.json?["version"] as? Int == 7)
+        #expect(model.errors.isEmpty)
+    }
+
+    /// The review was deleted or is private: the server's message shows on that category only.
+    @Test func anotherFailureShowsTheServersMessage() async {
+        let model = await model()
+        transport.respond(to: "setBarAwardWinner", with: .problem(status: .notFound, code: "not_found", detail: "Den publicerade recensionen finns inte längre."))
+        #expect(await model.choose(Self.majornas, for: "bast-lage") == false)
+        #expect(model.errors == ["bast-lage": "Den publicerade recensionen finns inte längre."])
+        #expect(model.savingKey == nil)
+    }
+
+    /// The write carries the token, and a 401 ends the session like everywhere else.
+    @Test func anExpiredSessionIsCleared() async {
+        let api = APIClient.fake(transport)
+        api.token = "tok"
+        transport.respond(to: "listBarAwards", with: .json(Fixture.data("bar-awards")))
+        let model = BarAwardsModel(api: api)
+        await model.list.load()
+        transport.respond(to: "setBarAwardWinner", with: .problem(status: .unauthorized, code: "unauthorized", detail: "Du behöver logga in."))
+        #expect(await model.choose(nil, for: "bast-sunkhak") == false)
+        #expect(transport.sent("setBarAwardWinner").first?.request.headerFields[.authorization] == "Bearer tok")
+        #expect(api.token == nil)
+        #expect(model.errors["bast-sunkhak"] == "Du behöver logga in.")
+    }
+
+    @Test func anUnknownCategoryIsNotSent() async {
+        let model = await model()
+        #expect(await model.choose(Self.majornas, for: "finns-inte") == false)
+        #expect(transport.sent("setBarAwardWinner").isEmpty)
+    }
+
+    /// Like the web's picker: name or address, any case, literal text, newest first.
+    @Test func candidatesMatchNameOrAddress() async {
+        transport.respond(to: "listReviews", with: .json(Fixture.json(["reviews": [
+            review(id: "a", slug: "a", title: "Ölhallen", location: "Vasagatan 1, Göteborg"),
+            review(id: "b", slug: "b", title: "Hagas Krog", location: "Haga Nygata 2, Göteborg"),
+            review(id: "c", slug: "c", status: "draft", title: "Hemlig ölhall", location: "Vasagatan 3")
+        ]])))
+        let model = await model()
+        await model.reviews.load()
+        #expect(model.candidates("").map(\.id) == ["a", "b"])
+        #expect(model.candidates("  ölhall ").map(\.id) == ["a"])
+        #expect(model.candidates("haga  nygata").map(\.id) == ["b"])
+        #expect(model.candidates("GÖTEBORG").map(\.id) == ["a", "b"])
+        #expect(model.candidates("hemlig").isEmpty)
+        #expect(model.candidates("a.*").isEmpty)
+    }
 }
 
 extension JSONDecoder {

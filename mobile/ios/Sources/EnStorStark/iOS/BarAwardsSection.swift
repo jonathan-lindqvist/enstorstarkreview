@@ -5,6 +5,8 @@ import EnStorStarkModel
 struct BarAwardsSection: View {
     @Environment(AppModel.self) var app
     @State var showsOpen = false
+    /// The category whose picker is open.
+    @State var picking: BarAward?
 
     var body: some View {
         let model = app.awards
@@ -26,6 +28,16 @@ struct BarAwardsSection: View {
             await model.list.loadIfNeeded()
             await model.reviews.loadIfNeeded()
         }
+        .sheet(item: $picking) { BarAwardPicker(key: $0.key) }
+    }
+
+    /// Nil for readers, who only see the awards.
+    func pick(_ award: BarAward) -> (() -> Void)? {
+        guard app.session.isSignedIn else { return nil }
+        return {
+            app.awards.clearError(for: award.key)
+            picking = award
+        }
     }
 
     func winners(_ awards: [BarAward]) -> some View {
@@ -33,7 +45,7 @@ struct BarAwardsSection: View {
             HStack(alignment: .top, spacing: 12) {
                 ForEach(awards) { award in
                     if let winner = award.winner {
-                        BarAwardCard(award: award, winner: winner, review: app.awards.review(of: winner))
+                        BarAwardCard(award: award, winner: winner, review: app.awards.review(of: winner), change: pick(award))
                     }
                 }
             }
@@ -47,7 +59,7 @@ struct BarAwardsSection: View {
         DisclosureGroup(isExpanded: $showsOpen.animation(.snappy)) {
             VStack(alignment: .leading, spacing: 14) {
                 ForEach(awards) { award in
-                    BarAwardHeading(award: award)
+                    OpenBarAwardRow(award: award, choose: pick(award))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,6 +96,9 @@ struct BarAwardCard: View {
     let winner: BarAward.Winner
     /// For the photo; a placeholder shows without it.
     let review: Review?
+    /// Opens the picker. Nil without a session.
+    var change: (() -> Void)?
+    @Environment(AppModel.self) var app
     static let width: CGFloat = 250
 
     var body: some View {
@@ -105,12 +120,71 @@ struct BarAwardCard: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("\(award.label): \(winner.title)"))
             .accessibilityAddTraits(.isLink)
-            BarAwardHeading(award: award).padding(14)
+            .overlay(alignment: .topTrailing) { menu.padding(10) }
+            VStack(alignment: .leading, spacing: 8) {
+                BarAwardHeading(award: award)
+                if let error = app.awards.errors[award.key] {
+                    Text(error).font(Theme.body(13, .medium)).foregroundStyle(Theme.bad)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(14)
         }
         .frame(width: Self.width, alignment: .topLeading)
         .frame(maxHeight: .infinity, alignment: .top)
         .cardBackground(22)
         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+    }
+}
+
+extension BarAwardCard {
+    @ViewBuilder var menu: some View {
+        if let change {
+            Menu {
+                Button("Byt bar", systemImage: "arrow.left.arrow.right", action: change)
+                Button("Ta bort utmärkelsen", systemImage: "trash", role: .destructive) {
+                    Task { _ = await app.awards.choose(nil, for: award.key) }
+                }
+            } label: {
+                Group {
+                    if app.awards.savingKey == award.key {
+                        ProgressView().tint(.white)
+                    } else {
+                        Image(systemName: "ellipsis").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    }
+                }
+                .frame(width: 38, height: 38)
+                .glassEffect(.regular.interactive(), in: .circle)
+            }
+            .disabled(app.awards.savingKey != nil)
+            .accessibilityLabel(Text("Ändra \(award.label)"))
+        }
+    }
+}
+
+/// An open category; a signed-in reviewer can tap it to choose a bar.
+struct OpenBarAwardRow: View {
+    let award: BarAward
+    let choose: (() -> Void)?
+
+    var body: some View {
+        if let choose {
+            Button(action: choose) {
+                HStack(spacing: 12) {
+                    BarAwardHeading(award: award).frame(maxWidth: .infinity, alignment: .leading)
+                    Image(systemName: "plus").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.amber)
+                        .frame(width: 40, height: 40)
+                        .background(Circle().strokeBorder(Theme.amber.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                }
+                .multilineTextAlignment(.leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Välj bar för \(award.label)"))
+            .accessibilityHint(Text(award.description ?? ""))
+        } else {
+            BarAwardHeading(award: award)
+        }
     }
 }
 

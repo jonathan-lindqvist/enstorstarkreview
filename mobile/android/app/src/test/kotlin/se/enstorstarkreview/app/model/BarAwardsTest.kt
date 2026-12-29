@@ -6,11 +6,15 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import se.enstorstarkreview.api.models.BarAwardKey
@@ -126,5 +130,94 @@ class BarAwardsTest {
         model.reload()
         assertEquals(3, routes.count("GET /bar-awards"))
         assertEquals(2, routes.count("GET /reviews"))
+    }
+
+    // Choosing winners
+
+    private fun sentAssignments() = routes.sent.filter { it.method == "PUT" }.map { ApiJson.parseToJsonElement(it.body!!.utf8()).jsonObject }
+    private fun noContent(route: String) = routes.on(route, MockResponse.Builder().code(204).build())
+
+    /** The write sends the version that the reviewer saw, then reads the new one. */
+    @Test fun choosingSendsTheReviewAndTheVersion() = runTest {
+        noContent("PUT /bar-awards/bast-lage")
+        model.list.load()
+        assertTrue(model.choose(majornas, "bast-lage"))
+        assertEquals(listOf(JsonObject(mapOf("reviewId" to JsonPrimitive(majornas), "version" to JsonPrimitive(0)))), sentAssignments())
+        assertEquals(2, routes.count("GET /bar-awards"))
+        assertTrue(model.errors.isEmpty())
+        assertNull(model.savingKey)
+    }
+
+    /** The contract requires `reviewId`; an omitted field would be rejected instead of clearing. */
+    @Test fun removingSendsAnExplicitNull() = runTest {
+        noContent("PUT /bar-awards/bast-sunkhak")
+        model.list.load()
+        assertTrue(model.choose(null, "bast-sunkhak"))
+        assertEquals(listOf(JsonObject(mapOf("reviewId" to JsonNull, "version" to JsonPrimitive(1)))), sentAssignments())
+    }
+
+    /** 409: someone else was first. Nothing is overwritten, and the next try uses the new version. */
+    @Test fun aConflictRefreshesTheCategory() = runTest {
+        routes.problem("PUT /bar-awards/bast-lage", 409, "concurrent_update")
+        model.list.load()
+        val categories = Fixtures.json("bar-awards").getValue("categories").jsonArray.toMutableList()
+        categories[2] = JsonObject(categories[2].jsonObject + ("version" to JsonPrimitive(7)))
+        routes.clear("GET /bar-awards")
+        routes.json("GET /bar-awards", JsonObject(mapOf("categories" to JsonArray(categories))).toString())
+        assertFalse(model.choose(majornas, "bast-lage"))
+        assertEquals(1, sentAssignments().size)
+        assertEquals(mapOf("bast-lage" to "Utmärkelsen ändrades medan du valde. Kontrollera valet och försök igen."), model.errors)
+        routes.clear("PUT /bar-awards/bast-lage")
+        noContent("PUT /bar-awards/bast-lage")
+        assertTrue(model.choose(majornas, "bast-lage"))
+        assertEquals(JsonPrimitive(7), sentAssignments().last()["version"])
+        assertTrue(model.errors.isEmpty())
+    }
+
+    /** The review was deleted or is private: the server's message shows on that category only. */
+    @Test fun anotherFailureShowsTheServersMessage() = runTest {
+        routes.problem("PUT /bar-awards/bast-lage", 404, "not_found", "Den publicerade recensionen finns inte längre.")
+        model.list.load()
+        assertFalse(model.choose(majornas, "bast-lage"))
+        assertEquals(mapOf("bast-lage" to "Den publicerade recensionen finns inte längre."), model.errors)
+        assertNull(model.savingKey)
+    }
+
+    /** The write carries the token, and a 401 ends the session like everywhere else. */
+    @Test fun anExpiredSessionIsCleared() = runTest {
+        val api = ApiClient(server.url("/").toString().trimEnd('/')).apply { token = "tok" }
+        val model = BarAwardsModel(api)
+        routes.problem("PUT /bar-awards/bast-sunkhak", 401, "unauthorized", "Du behöver logga in.")
+        model.list.load()
+        assertFalse(model.choose(null, "bast-sunkhak"))
+        assertEquals("Bearer tok", routes.sent.last { it.method == "PUT" }.headers["Authorization"])
+        assertNull(api.token)
+        assertEquals("Du behöver logga in.", model.errors["bast-sunkhak"])
+    }
+
+    @Test fun anUnknownCategoryIsNotSent() = runTest {
+        model.list.load()
+        assertFalse(model.choose(majornas, "finns-inte"))
+        assertTrue(sentAssignments().isEmpty())
+    }
+
+    /** Like the web's picker: name or address, any case, literal text, newest first. */
+    @Test fun candidatesMatchNameOrAddress() = runTest {
+        fun entry(id: String, title: String, location: String, status: String = "published") = JsonObject(Fixtures.json("review") + mapOf(
+            "id" to JsonPrimitive(id), "slug" to JsonPrimitive(id), "title" to JsonPrimitive(title),
+            "location" to JsonPrimitive(location), "publicationStatus" to JsonPrimitive(status),
+        ))
+        routes.json("GET /reviews", JsonObject(mapOf("reviews" to JsonArray(listOf(
+            entry("a", "Ölhallen", "Vasagatan 1, Göteborg"), entry("b", "Hagas Krog", "Haga Nygata 2, Göteborg"),
+            entry("c", "Hemlig ölhall", "Vasagatan 3", "draft"),
+        )))).toString())
+        model.reviews.load()
+        fun ids(search: String) = model.candidates(search).map { it.id }
+        assertEquals(listOf("a", "b"), ids(""))
+        assertEquals(listOf("a"), ids("  ölhall "))
+        assertEquals(listOf("b"), ids("haga  nygata"))
+        assertEquals(listOf("a", "b"), ids("GÖTEBORG"))
+        assertEquals(emptyList<String>(), ids("hemlig"))
+        assertEquals(emptyList<String>(), ids("a.*"))
     }
 }
