@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.testTag
@@ -56,6 +57,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -67,6 +69,7 @@ import se.enstorstarkreview.api.models.ValueStatisticBar
 import se.enstorstarkreview.app.model.BeerBrandRow
 import se.enstorstarkreview.app.model.Formatting
 import se.enstorstarkreview.app.model.PriceValue
+import se.enstorstarkreview.app.model.ReviewerSpendingRow
 import se.enstorstarkreview.app.model.StatisticsRegion
 
 /** Statistics from published reviews. */
@@ -173,7 +176,44 @@ private const val BRAND_PREVIEW_COUNT = 5
 
 @Composable
 private fun Hero(statistics: ReviewStatistics) {
-    Row(Modifier.fillMaxWidth().background(Ess.raised, RoundedCornerShape(26.dp)).padding(18.dp), verticalAlignment = Alignment.Bottom) {
+    Column(Modifier.fillMaxWidth().background(Ess.raised, RoundedCornerShape(26.dp)).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        HeroFigures(statistics)
+        val spending = ReviewerSpendingRow.rows(statistics)
+        if (spending.isNotEmpty()) {
+            Hairline()
+            SpendingPerReviewer(spending)
+        }
+    }
+}
+
+/** "Per recensent" under the total, closed at first like on the web. */
+@Composable
+private fun SpendingPerReviewer(rows: List<ReviewerSpendingRow>) {
+    var isExpanded by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { isExpanded = !isExpanded }.testTag("statistics.reviewerSpending")
+                .semantics { stateDescription = if (isExpanded) "Visas" else "Dold" },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("Per recensent", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = Ess.amber)
+            Icon(Ic.chevronRight, null, Modifier.size(18.dp).rotate(if (isExpanded) 90f else 0f), tint = Ess.amber)
+        }
+        if (isExpanded) {
+            rows.forEach { row ->
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Box(Modifier.clearAndSetSemantics {}) { Avatar(row.username, 24.dp) }
+                    Text(row.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(row.amount, style = Ess.num(15))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HeroFigures(statistics: ReviewStatistics) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
         Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Eyebrow("Recenserade barer")
             Text("${statistics.totalReviews}", style = Ess.num(76, Ess.amber), color = Ess.amber)
