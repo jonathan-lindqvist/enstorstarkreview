@@ -123,6 +123,8 @@ struct ReviewCard: View {
     let review: Review
     /// Straight-line distance from the device, for example "1,2 km".
     var distance: String?
+    /// The bar's awards, for example "Bäst pris".
+    var awards: [String] = []
 
     var body: some View {
         ReviewCardLayout(
@@ -135,7 +137,8 @@ struct ReviewCard: View {
             priceKr: review.beer.priceKr,
             isHappyHour: review.beer.isHappyHourPrice,
             isDraft: review.isDraft,
-            distance: distance
+            distance: distance,
+            awards: awards
         ) {
             SquarePhotoOnBlur(image: review.image)
         }
@@ -154,6 +157,7 @@ struct ReviewCardLayout<Photo: View>: View {
     let isHappyHour: Bool
     let isDraft: Bool
     var distance: String?
+    var awards: [String] = []
     @ViewBuilder var photo: () -> Photo
 
     var body: some View {
@@ -168,7 +172,11 @@ struct ReviewCardLayout<Photo: View>: View {
         .aspectRatio(1, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .overlay(alignment: .topLeading) {
-            if isDraft { DraftTag(onPhoto: true).padding(16) }
+            if isDraft {
+                DraftTag(onPhoto: true).padding(16)
+            } else if !awards.isEmpty {
+                BarAwardLabels(labels: awards).padding(16)
+            }
         }
         .overlay(alignment: .topTrailing) {
             VStack(alignment: .trailing, spacing: 8) {

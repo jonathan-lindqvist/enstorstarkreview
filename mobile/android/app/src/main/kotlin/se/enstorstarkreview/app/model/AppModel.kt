@@ -32,6 +32,7 @@ class AppModel(
     val metadata = Loader { api.reviewMetadata() }
     val statistics = StatisticsModel(api)
     val map = Loader { api.map() }
+    val awards = BarAwardsModel(api)
     val reviewRequest = ReviewRequestModel(api, isTestDevice)
     val unsavedReviews = UnsavedReviewStore(unsavedDirectory)
 
@@ -78,6 +79,7 @@ class AppModel(
         if (!review.isDraft) {
             statistics.reload()
             map.load()
+            awards.reload()
         }
     }
 
@@ -109,5 +111,6 @@ class AppModel(
         reviewList.load()
         statistics.reload()
         map.load()
+        awards.reload()
     }
 }

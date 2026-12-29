@@ -89,6 +89,8 @@ FCM needs a device or an emulator image with Google Play.
 "Okänt märke" is the default brand tile, as on the web and iOS.
 `model/PriceValue.kt` copies the Prisvärdhet gates from the web's `src/lib/utils/price-value.ts`, and `PriceValueTest` ports its test cases, so change all three together.
 The statistics tab opens with Göteborg and also shows Sverige and Världen, like the web; `model/StatisticsModel.kt` keeps the figures of each area apart.
+Utmärkelser sit at the top of the statistics tab, and feed cards show up to two award labels and "+N".
+The API has no category descriptions, so `BarAward` copies them from the web's `src/lib/bar-awards.ts`; a test checks that every category has one.
 `StatisticsScreenshotTest` renders the gates chart and the beer step (`gradle :app:recordRoborazziDebug`).
 
 ## Release

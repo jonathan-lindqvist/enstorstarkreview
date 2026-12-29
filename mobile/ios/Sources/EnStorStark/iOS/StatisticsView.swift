@@ -10,6 +10,7 @@ struct StatisticsView: View {
         let loader = model.current
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                BarAwardsSection().padding(.bottom, 12)
                 Text("Allt bygger på publicerade recensioner. Priser med en asterisk är happy hour-priser.")
                     .font(Theme.body(14))
                     .foregroundStyle(Theme.secondary)
@@ -43,7 +44,10 @@ struct StatisticsView: View {
             .padding(.bottom, 24)
         }
         .pageBackground()
-        .refreshable { await loader.load() }
+        .refreshable {
+            await loader.load()
+            await app.awards.reload()
+        }
         .task(id: model.region) { await loader.loadIfNeeded() }
     }
 }

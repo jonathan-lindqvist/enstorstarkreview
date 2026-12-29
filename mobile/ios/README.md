@@ -170,6 +170,10 @@ The Prisvärdhet card rings the value that the price per centilitre suggests and
 The statistics tab opens with Göteborg and also shows Sverige and Världen, like the web; `StatisticsModel` keeps the figures of each area apart.
 The statistics tab shows the same gates against the actual ratings (`PriceValueGatesView`) from the API's `priceComparison`, and the brand list shows five brands until "Visa alla".
 
+Utmärkelser sit at the top of the statistics tab, and feed cards show up to two award labels and "+N".
+`BarAwardsModel` reads `GET /bar-awards` through `APIClient.send`, because the generated client drops the nullable `winner` and then rejects the response.
+The API has no category descriptions, so `BarAward` copies them from the web's `src/lib/bar-awards.ts`; a test checks that every category has one.
+
 Brand logos are bundled in `Module.xcassets/Brand` (PNG copies of the web's `static/beer-brands`); `BeerBrandLogo` maps brand names to them.
 When the web adds a brand, add its logo here too: `BeerBrandLogoTests` checks that every brand in `Fixtures/review-metadata.json` has one.
 

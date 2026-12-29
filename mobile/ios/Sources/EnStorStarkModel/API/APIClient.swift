@@ -3,6 +3,7 @@ import Foundation
 import FoundationNetworking
 #endif
 import EnStorStarkAPI
+import HTTPTypes
 import OpenAPIRuntime
 import OpenAPIURLSession
 
@@ -14,6 +15,9 @@ public final class APIClient: Sendable {
     public let serverOrigin: URL
     private let tokens: TokenBox
     private let client: Client
+    private let transport: any ClientTransport
+    /// For requests that the generated client cannot make, see `send`.
+    private let middlewares: [any ClientMiddleware]
 
     public convenience init(serverOrigin: URL = AppConfiguration.serverOrigin) {
         self.init(serverOrigin: serverOrigin, transport: URLSessionTransport())
@@ -24,6 +28,8 @@ public final class APIClient: Sendable {
         let tokens = TokenBox()
         self.serverOrigin = serverOrigin
         self.tokens = tokens
+        self.transport = transport
+        self.middlewares = [AuthenticationMiddleware(tokens: tokens), ProblemMiddleware(tokens: tokens)]
         self.client = Client(
             serverURL: serverOrigin.appendingPathComponent("api/v1"),
             // The server writes dates with `Date.toISOString()`, which always has milliseconds.
@@ -114,6 +120,15 @@ public final class APIClient: Sendable {
             case .ok(let ok): return try ok.body.json
             case let other: throw unexpected(other)
             }
+        }
+    }
+
+    /// All award categories with their current winners, in the catalog's order.
+    public func barAwards() async throws -> [BarAward] {
+        struct List: Decodable { var categories: [BarAward] }
+        return try await call {
+            let data = try await send("listBarAwards", .get, path: "/bar-awards")
+            return try JSONDecoder().decode(List.self, from: data).categories
         }
     }
 
@@ -342,6 +357,23 @@ public final class APIClient: Sendable {
         } catch {
             throw APIError.from(error)
         }
+    }
+
+    /// Makes a request without the generated client, for the operations where it drops a `oneOf`
+    /// with null from the contract. Same token, problem handling and transport.
+    private func send(_ operationID: String, _ method: HTTPRequest.Method, path: String) async throws -> Data {
+        var next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?) = { [transport] in
+            try await transport.send($0, body: $1, baseURL: $2, operationID: operationID)
+        }
+        for middleware in middlewares.reversed() {
+            let inner = next
+            next = { try await middleware.intercept($0, body: $1, baseURL: $2, operationID: operationID, next: inner) }
+        }
+        let request = HTTPRequest(method: method, scheme: nil, authority: nil, path: path, headerFields: [.accept: "application/json"])
+        let (response, body) = try await next(request, nil, serverOrigin.appendingPathComponent("api/v1"))
+        guard response.status.kind == .successful else { throw unexpected(response) }
+        guard let body else { return Data() }
+        return try await Data(collecting: body, upTo: 1024 * 1024)
     }
 
     private func unexpected(_ output: Any) -> APIError {

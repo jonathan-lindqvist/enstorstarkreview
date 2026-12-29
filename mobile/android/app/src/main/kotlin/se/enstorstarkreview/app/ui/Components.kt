@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -279,11 +280,11 @@ fun EmptyState(title: String, message: String? = null, icon: androidx.compose.ui
 
 /** The feed card: the photo fills the card, and the details sit on a dark fade at its foot. */
 @Composable
-fun ReviewCard(review: Review, modifier: Modifier = Modifier, distance: String? = null) {
+fun ReviewCard(review: Review, modifier: Modifier = Modifier, distance: String? = null, awards: List<String> = emptyList()) {
     ReviewCardLayout(
         rating = review.overallRating, title = review.title, excerpt = review.excerpt, authors = review.authorNames,
         brand = review.beerBrandText, street = review.street, priceKr = review.beer.priceKr,
-        isHappyHour = review.beer.isHappyHourPrice, isDraft = review.isDraft, modifier = modifier, distance = distance,
+        isHappyHour = review.beer.isHappyHourPrice, isDraft = review.isDraft, modifier = modifier, distance = distance, awards = awards,
     ) { ReviewPhoto(review, Modifier.fillMaxSize()) }
 }
 
@@ -301,6 +302,7 @@ fun ReviewCardLayout(
     isDraft: Boolean,
     modifier: Modifier = Modifier,
     distance: String? = null,
+    awards: List<String> = emptyList(),
     photo: @Composable () -> Unit,
 ) {
     Card(modifier.fillMaxWidth().height(380.dp), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Ess.raised)) {
@@ -308,7 +310,11 @@ fun ReviewCardLayout(
             photo()
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                 0f to Color.Transparent, 0.35f to Color.Transparent, 0.72f to Color.Black.copy(alpha = 0.78f), 1f to Color.Black.copy(alpha = 0.92f))))
-            if (isDraft) Box(Modifier.padding(14.dp)) { DraftChip(onPhoto = true) }
+            if (isDraft) {
+                Box(Modifier.padding(14.dp)) { DraftChip(onPhoto = true) }
+            } else if (awards.isNotEmpty()) {
+                Box(Modifier.padding(14.dp)) { BarAwardLabels(awards) }
+            }
             Column(Modifier.align(Alignment.TopEnd).padding(14.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 StampRow(rating, 48.dp)
                 if (distance != null) DistanceChip(distance)
@@ -329,6 +335,13 @@ fun ReviewCardLayout(
             }
         }
     }
+}
+
+/** Lets a scrolling row reach the screen's edges from inside a column with [side] padding. */
+fun Modifier.edgeToEdge(side: Dp): Modifier = layout { measurable, constraints ->
+    val extra = side.roundToPx() * 2
+    val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + extra))
+    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
 }
 
 /** Straight-line distance from the device on a card. */
