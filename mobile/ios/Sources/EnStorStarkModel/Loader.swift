@@ -49,6 +49,14 @@ import Observation
         errorMessage = nil
     }
 
+    /// Forgets the value and the error, so the next `loadIfNeeded` fetches again.
+    public func clear() {
+        generation += 1
+        value = nil
+        isLoading = false
+        errorMessage = nil
+    }
+
     /// Loads only when there is no value yet.
     public func loadIfNeeded() async {
         if value == nil && !isLoading {

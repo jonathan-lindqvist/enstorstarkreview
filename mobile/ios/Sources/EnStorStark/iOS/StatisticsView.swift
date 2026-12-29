@@ -6,13 +6,22 @@ struct StatisticsView: View {
     @Environment(AppModel.self) var app
 
     var body: some View {
-        let loader = app.statistics
+        @Bindable var model = app.statistics
+        let loader = model.current
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Allt bygger på publicerade recensioner. Priser med en asterisk är happy hour-priser.")
                     .font(Theme.body(14))
                     .foregroundStyle(Theme.secondary)
                     .padding(.bottom, 4)
+                Picker("Statistikområde", selection: $model.region) {
+                    ForEach(StatisticsRegion.displayOrder, id: \.self) { Text($0.label) }
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("statistics.region")
+                Text(model.region.note)
+                    .font(Theme.body(13)).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let errorMessage = loader.errorMessage {
                     ErrorCard(message: errorMessage) { await loader.load() }
                 }
@@ -21,10 +30,10 @@ struct StatisticsView: View {
                         EmptyState(
                             icon: "chart.bar",
                             title: "Ingen statistik än",
-                            message: "Statistiken vaknar till liv när den första recensionen har publicerats."
+                            message: model.region.emptyMessage
                         )
                     } else {
-                        StatisticsContent(statistics: statistics)
+                        StatisticsContent(statistics: statistics, region: model.region)
                     }
                 } else if loader.errorMessage == nil {
                     ProgressView().tint(Theme.amber).frame(maxWidth: .infinity).padding(.top, 60)
@@ -35,12 +44,13 @@ struct StatisticsView: View {
         }
         .pageBackground()
         .refreshable { await loader.load() }
-        .task { await loader.loadIfNeeded() }
+        .task(id: model.region) { await loader.loadIfNeeded() }
     }
 }
 
 struct StatisticsContent: View {
     let statistics: ReviewStatistics
+    let region: StatisticsRegion
     @State var brandSort: BeerBrandRow.Sort = .price
     @State var showsAllBrands = false
 
@@ -105,7 +115,8 @@ struct StatisticsContent: View {
                         .font(Theme.body(14)).foregroundStyle(Theme.secondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 } else {
-                    PriceValueGatesView(comparison: comparison)
+                    // A new area starts without a selected bar.
+                    PriceValueGatesView(comparison: comparison).id(region)
                 }
             }
             .padding(16)
@@ -122,7 +133,7 @@ struct StatisticsContent: View {
                     .font(Theme.num(76))
                     .foregroundStyle(Theme.amber)
                     .glow(radius: 18)
-                Text("varav \(statistics.gothenburgReviews) i Göteborg")
+                Text("Publicerade ställen")
                     .font(Theme.body(14, .semibold))
                     .foregroundStyle(.white)
             }

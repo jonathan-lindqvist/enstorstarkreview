@@ -39,6 +39,7 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,15 +67,17 @@ import se.enstorstarkreview.api.models.ValueStatisticBar
 import se.enstorstarkreview.app.model.BeerBrandRow
 import se.enstorstarkreview.app.model.Formatting
 import se.enstorstarkreview.app.model.PriceValue
+import se.enstorstarkreview.app.model.StatisticsRegion
 
 /** Statistics from published reviews. */
 @Composable
 fun StatisticsScreen() {
     val app = LocalApp.current
-    val loader = app.statistics
+    val model = app.statistics
+    val loader = model.current
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    LaunchedEffect(Unit) { loader.loadIfNeeded() }
+    LaunchedEffect(model.region) { loader.loadIfNeeded() }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -90,12 +93,14 @@ fun StatisticsScreen() {
         PullToRefreshBox(loader.isLoading && loader.value != null, { scope.launch { loader.load() } }, Modifier.padding(padding)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Allt bygger på publicerade recensioner. Priser med en asterisk är happy hour-priser.", Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.bodyMedium, color = Ess.secondaryText)
+                RegionPicker(model.region) { model.region = it }
+                Text(model.region.note, style = MaterialTheme.typography.bodySmall, color = Ess.secondaryText)
                 loader.errorMessage?.let { ErrorCard(it) { scope.launch { loader.load() } } }
                 val statistics = loader.value
                 when {
                     statistics != null && statistics.totalReviews == 0 ->
-                        EmptyState("Ingen statistik än", "Statistiken vaknar till liv när den första recensionen har publicerats.", Ic.chart)
-                    statistics != null -> StatisticsContent(statistics)
+                        EmptyState("Ingen statistik än", model.region.emptyMessage, Ic.chart)
+                    statistics != null -> StatisticsContent(statistics, model.region)
                     loader.errorMessage == null -> Box(Modifier.fillMaxWidth().padding(top = 60.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Ess.amber) }
                 }
             }
@@ -104,7 +109,19 @@ fun StatisticsScreen() {
 }
 
 @Composable
-fun StatisticsContent(statistics: ReviewStatistics) {
+private fun RegionPicker(region: StatisticsRegion, onChange: (StatisticsRegion) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().testTag("statistics.region").semantics { contentDescription = "Statistikområde" }) {
+        StatisticsRegion.entries.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = region == option, onClick = { onChange(option) }, shape = SegmentedButtonDefaults.itemShape(index, StatisticsRegion.entries.size),
+                colors = SegmentedButtonDefaults.colors(activeContainerColor = Ess.amber, activeContentColor = Ess.onAmber, inactiveContainerColor = Ess.raised, inactiveContentColor = Color.White),
+            ) { Text(option.label) }
+        }
+    }
+}
+
+@Composable
+fun StatisticsContent(statistics: ReviewStatistics, region: StatisticsRegion) {
     val nav = LocalNav.current
     val open: (String) -> Unit = { nav.navigate(ReviewRoute(it)) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -128,7 +145,8 @@ fun StatisticsContent(statistics: ReviewStatistics) {
             Text("Happy hour-priser ingår inte i prisstatistiken.", style = MaterialTheme.typography.labelSmall, color = Ess.tertiaryText)
         }
         HappyHour(statistics)
-        PriceValueSection(statistics, open)
+        // A new area starts without a selected bar.
+        key(region) { PriceValueSection(statistics, open) }
     }
 }
 
@@ -159,7 +177,7 @@ private fun Hero(statistics: ReviewStatistics) {
         Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Eyebrow("Recenserade barer")
             Text("${statistics.totalReviews}", style = Ess.num(76, Ess.amber), color = Ess.amber)
-            Text("varav ${statistics.gothenburgReviews} i Göteborg", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+            Text("Publicerade ställen", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
         }
         Spacer(Modifier.weight(1f).width(8.dp))
         Column(Modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {

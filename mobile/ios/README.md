@@ -167,6 +167,7 @@ A local copy saved before the brand was optional opens with an unknown brand.
 
 The Prisvärdhet card rings the value that the price per centilitre suggests and shows "Statistiken säger …" below it; the rating itself never changes.
 `EnStorStarkModel/PriceValue.swift` copies the gates from the web's `src/lib/utils/price-value.ts`, and `PriceValueTests` ports its test cases, so change all three together.
+The statistics tab opens with Göteborg and also shows Sverige and Världen, like the web; `StatisticsModel` keeps the figures of each area apart.
 The statistics tab shows the same gates against the actual ratings (`PriceValueGatesView`) from the API's `priceComparison`, and the brand list shows five brands until "Visa alla".
 
 Brand logos are bundled in `Module.xcassets/Brand` (PNG copies of the web's `static/beer-brands`); `BeerBrandLogo` maps brand names to them.

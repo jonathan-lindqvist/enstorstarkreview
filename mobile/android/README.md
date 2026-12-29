@@ -88,6 +88,7 @@ FCM needs a device or an emulator image with Google Play.
 `ApiClient.reviewWrite` sends `"volumeCl": null` and `"brand": null` for an unknown volume or brand, because `ApiJson` leaves out null fields and the contract keeps an omitted volume and rejects an omitted brand.
 "Okänt märke" is the default brand tile, as on the web and iOS.
 `model/PriceValue.kt` copies the Prisvärdhet gates from the web's `src/lib/utils/price-value.ts`, and `PriceValueTest` ports its test cases, so change all three together.
+The statistics tab opens with Göteborg and also shows Sverige and Världen, like the web; `model/StatisticsModel.kt` keeps the figures of each area apart.
 `StatisticsScreenshotTest` renders the gates chart and the beer step (`gradle :app:recordRoborazziDebug`).
 
 ## Release

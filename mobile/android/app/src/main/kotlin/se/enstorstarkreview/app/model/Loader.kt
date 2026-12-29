@@ -45,6 +45,14 @@ class Loader<T>(initialValue: T? = null, private val fetch: suspend () -> T) {
         errorMessage = null
     }
 
+    /** Forgets the value and the error, so the next [loadIfNeeded] fetches again. */
+    fun clear() {
+        generation++
+        value = null
+        isLoading = false
+        errorMessage = null
+    }
+
     /** Loads only when there is no value yet. */
     suspend fun loadIfNeeded() {
         if (value == null && !isLoading) load()
