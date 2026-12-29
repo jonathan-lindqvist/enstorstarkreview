@@ -1,0 +1,86 @@
+{
+  "categories": [
+    {
+      "key": "bast-sunkhak",
+      "label": "Bäst sunkhak",
+      "version": 1,
+      "winner": {
+        "id": "6b34321ba026a3b1b19e5fa6",
+        "title": "Majornas Krog",
+        "slug": "majornas-krog"
+      }
+    },
+    {
+      "key": "bast-pris",
+      "label": "Bäst pris",
+      "version": 1,
+      "winner": {
+        "id": "6b34321ba026a3b1b19e5fa8",
+        "title": "Linnés Krog",
+        "slug": "linnés-krog"
+      }
+    },
+    {
+      "key": "bast-lage",
+      "label": "Bäst läge",
+      "version": 0,
+      "winner": null
+    },
+    {
+      "key": "bast-vibe",
+      "label": "Bäst vibe",
+      "version": 1,
+      "winner": {
+        "id": "6b34321ba026a3b1b19e5fa6",
+        "title": "Majornas Krog",
+        "slug": "majornas-krog"
+      }
+    },
+    {
+      "key": "basta-uteservering",
+      "label": "Bästa uteservering",
+      "version": 0,
+      "winner": null
+    },
+    {
+      "key": "basta-kvarterskrog",
+      "label": "Bästa kvarterskrog",
+      "version": 0,
+      "winner": null
+    },
+    {
+      "key": "basta-pubquiz",
+      "label": "Bästa pubquiz",
+      "version": 0,
+      "winner": null
+    },
+    {
+      "key": "bast-for-en-barrunda",
+      "label": "Bäst för en barrunda",
+      "version": 0,
+      "winner": null
+    },
+    {
+      "key": "bast-olutbud",
+      "label": "Bäst ölutbud",
+      "version": 0,
+      "winner": null
+    },
+    {
+      "key": "basta-fatolen",
+      "label": "Bästa fatölen",
+      "version": 1,
+      "winner": {
+        "id": "6b34321ba026a3b1b19e5fa6",
+        "title": "Majornas Krog",
+        "slug": "majornas-krog"
+      }
+    },
+    {
+      "key": "basta-personal",
+      "label": "Bästa personal",
+      "version": 0,
+      "winner": null
+    }
+  ]
+}

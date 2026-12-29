@@ -41,7 +41,8 @@ struct ReviewListView: View {
                 } else {
                     ForEach(model.visibleReviews, id: \.id) { review in
                         NavigationLink(value: Route.review(slug: review.slug, preview: review)) {
-                            ReviewCard(review: review, distance: model.distanceKm(for: review.slug).map { Formatting.distance(kilometres: $0) })
+                            ReviewCard(review: review, distance: model.distanceKm(for: review.slug).map { Formatting.distance(kilometres: $0) },
+                                       awards: app.awards.labels(for: review))
                         }
                         .buttonStyle(.plain)
                     }
@@ -111,9 +112,11 @@ struct ReviewListView: View {
         }
         .refreshable {
             await model.load()
+            await app.awards.reload()
         }
         .task {
             await app.metadata.loadIfNeeded()
+            await app.awards.list.loadIfNeeded()
         }
         // Loads on appear, and again shortly after the search text or the sort changes.
         .task(id: model.nearest) { await locateForNearest() }

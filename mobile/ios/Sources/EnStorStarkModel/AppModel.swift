@@ -13,6 +13,7 @@ import Observation
     public let metadata: Loader<ReviewMetadata>
     public let statistics: StatisticsModel
     public let map: Loader<ReviewMap>
+    public let awards: BarAwardsModel
     public let reviewRequest: ReviewRequestModel
     public let push: PushNotificationsModel
     let unsavedReviews = UnsavedReviewStore()
@@ -31,6 +32,7 @@ import Observation
         self.metadata = Loader { try await api.reviewMetadata() }
         self.statistics = StatisticsModel(api: api)
         self.map = Loader { try await api.map() }
+        self.awards = BarAwardsModel(api: api)
         self.reviewRequest = ReviewRequestModel(api: api)
         session.onChange = { [weak self] in self?.sessionDidChange() }
     }
@@ -53,6 +55,7 @@ import Observation
             await reviewList.load()
             await statistics.reload()
             await map.load()
+            await awards.reload()
         }
         return published
     }
@@ -102,6 +105,7 @@ import Observation
             if !review.isDraft {
                 await statistics.reload()
                 await map.load()
+                await awards.reload()
             }
         }
     }
@@ -117,6 +121,7 @@ import Observation
             await reviewList.load()
             await statistics.reload()
             await map.load()
+            await awards.reload()
         }
     }
 

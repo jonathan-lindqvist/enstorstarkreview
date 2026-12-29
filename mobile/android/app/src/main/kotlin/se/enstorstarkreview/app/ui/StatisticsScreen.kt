@@ -93,9 +93,10 @@ fun StatisticsScreen() {
         containerColor = Ess.bg,
         contentWindowInsets = WindowInsets.statusBars,
     ) { padding ->
-        PullToRefreshBox(loader.isLoading && loader.value != null, { scope.launch { loader.load() } }, Modifier.padding(padding)) {
+        PullToRefreshBox(loader.isLoading && loader.value != null, { scope.launch { loader.load(); app.awards.reload() } }, Modifier.padding(padding)) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 14.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Allt bygger på publicerade recensioner. Priser med en asterisk är happy hour-priser.", Modifier.padding(bottom = 4.dp), style = MaterialTheme.typography.bodyMedium, color = Ess.secondaryText)
+                BarAwardsSection()
+                Text("Allt bygger på publicerade recensioner. Priser med en asterisk är happy hour-priser.", Modifier.padding(top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.bodyMedium, color = Ess.secondaryText)
                 RegionPicker(model.region) { model.region = it }
                 Text(model.region.note, style = MaterialTheme.typography.bodySmall, color = Ess.secondaryText)
                 loader.errorMessage?.let { ErrorCard(it) { scope.launch { loader.load() } } }

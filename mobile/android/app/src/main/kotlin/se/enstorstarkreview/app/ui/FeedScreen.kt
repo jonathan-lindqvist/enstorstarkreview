@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -85,7 +84,10 @@ fun FeedScreen() {
         if (model.reviews.isNotEmpty() || model.search.isNotEmpty()) delay(300)
         model.load()
     }
-    LaunchedEffect(Unit) { app.metadata.loadIfNeeded() }
+    LaunchedEffect(Unit) {
+        app.metadata.loadIfNeeded()
+        app.awards.list.loadIfNeeded()
+    }
 
     BackHandler(isSearching) {
         isSearching = false
@@ -129,23 +131,18 @@ fun FeedScreen() {
         // The navigation bar below the tabs owns the bottom inset.
         contentWindowInsets = WindowInsets.statusBars,
     ) { padding ->
-        PullToRefreshBox(isRefreshing = model.isLoading && model.reviews.isNotEmpty(), onRefresh = { scope.launch { model.load() } }, modifier = Modifier.padding(padding)) {
+        PullToRefreshBox(isRefreshing = model.isLoading && model.reviews.isNotEmpty(), onRefresh = { scope.launch { model.load(); app.awards.reload() } }, modifier = Modifier.padding(padding)) {
             LazyColumn(
                 Modifier.fillMaxSize().testTag("feed"),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item { Box(Modifier.layout { measurable, constraints ->
-                    // The chips scroll under the side padding, edge to edge.
-                    val extra = 32.dp.roundToPx()
-                    val placeable = measurable.measure(constraints.copy(maxWidth = constraints.maxWidth + extra))
-                    layout(constraints.maxWidth, placeable.height) { placeable.place(-extra / 2, 0) }
-                }) { SortChips(model) } }
+                item { Box(Modifier.edgeToEdge(16.dp)) { SortChips(model) } }
                 if (model.nearest) item { NearestNote(model) }
                 model.errorMessage?.let { message -> item { ErrorCard(message) { scope.launch { model.load() } } } }
                 items(model.visibleReviews, key = { it.id }) { review ->
                     val distance = model.distanceKm(review.slug)?.let { Formatting.distance(it) }
-                    ReviewCard(review, Modifier.clickable { open(review) }, distance)
+                    ReviewCard(review, Modifier.clickable { open(review) }, distance, app.awards.labels(review))
                 }
                 if (model.visibleReviews.isEmpty() && model.errorMessage == null) {
                     item {

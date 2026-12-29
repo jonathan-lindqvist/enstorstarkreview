@@ -158,6 +158,9 @@ class ApiClient(
 
     suspend fun statistics(region: StatisticsRegion): ReviewStatistics = get("statistics") { addQueryParameter("region", region.value) }
 
+    /** All award categories with their current winners, in the catalog's order. */
+    suspend fun barAwards(): List<BarAward> = get<BarAwardList>("bar-awards").categories
+
     /** Sends a "tipsa om en bar" request. Returns the Swedish confirmation. */
     suspend fun submitReviewRequest(barName: String, location: String, motivation: String?): String {
         val body = JsonObject(buildMap {
