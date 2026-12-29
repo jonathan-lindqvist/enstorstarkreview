@@ -93,6 +93,20 @@ class DistanceSortTest {
         assertEquals(ReviewSort.score, list.sort)
     }
 
+    /** The web's order and labels (src/routes/+page.svelte); the app adds Närmast after them. */
+    @Test fun sortsAreTheWebsSorts() {
+        assertEquals(listOf("Senaste", "Senast uppdaterad", "Äldsta", "Högst betyg"), ReviewListModel.sortOptions.map { it.label })
+    }
+
+    @Test fun recentlyUpdatedIsSortedByTheAPI() = runTest {
+        val list = list(listOf("a"))
+        server.takeRequest()
+        list.choose(ReviewListModel.sortOptions.first { it.label == "Senast uppdaterad" }.sort)
+        server.enqueue(MockResponse.Builder().headers(headersOf("Content-Type", "application/json")).body("""{"reviews":[]}""").build())
+        list.load()
+        assertEquals("updated", server.takeRequest().url.queryParameter("sort"))
+    }
+
     /** The device location stays in memory: the map markers give the positions. */
     @Test fun positionsComeFromTheMapMarkers() {
         val map = ApiJson.decodeFromString<ReviewMap>(

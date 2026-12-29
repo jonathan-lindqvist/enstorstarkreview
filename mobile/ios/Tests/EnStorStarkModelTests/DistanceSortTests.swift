@@ -77,6 +77,19 @@ import Testing
         #expect(list.sort == .score)
     }
 
+    /// The web's order and labels (src/routes/+page.svelte); the app adds Närmast after them.
+    @Test func sortsAreTheWebsSorts() {
+        #expect(ReviewListModel.sortOptions.map(\.label) == ["Senaste", "Senast uppdaterad", "Äldsta", "Högst betyg"])
+    }
+
+    @Test func recentlyUpdatedIsSortedByTheAPI() async throws {
+        let list = await list(["a"])
+        let option = try #require(ReviewListModel.sortOptions.first { $0.label == "Senast uppdaterad" })
+        list.choose(option.sort)
+        await list.load()
+        #expect(transport.sent("listReviews").last?.request.path?.contains("sort=updated") == true)
+    }
+
     /// The device location stays in memory: the map markers give the positions.
     @Test func positionsComeFromTheMapMarkers() throws {
         let marker: [String: Any] = ["slug": "majornas-bryggeri", "title": "Majornas bryggeri", "overallRating": 2,

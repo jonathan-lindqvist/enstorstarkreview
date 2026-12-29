@@ -65,6 +65,7 @@ import Observation
 
     public static let sortOptions: [SortOption] = [
         SortOption(sort: .latest, label: "Senaste"),
+        SortOption(sort: .updated, label: "Senast uppdaterad"),
         SortOption(sort: .oldest, label: "Äldsta"),
         SortOption(sort: .score, label: "Högst betyg")
     ]
