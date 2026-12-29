@@ -11,7 +11,7 @@ import Observation
     public let session: SessionModel
     public let reviewList: ReviewListModel
     public let metadata: Loader<ReviewMetadata>
-    public let statistics: Loader<ReviewStatistics>
+    public let statistics: StatisticsModel
     public let map: Loader<ReviewMap>
     public let reviewRequest: ReviewRequestModel
     public let push: PushNotificationsModel
@@ -29,7 +29,7 @@ import Observation
         self.push = PushNotificationsModel(api: api, system: pushSystem, defaults: defaults) { session.username }
         self.reviewList = ReviewListModel(api: api)
         self.metadata = Loader { try await api.reviewMetadata() }
-        self.statistics = Loader { try await api.statistics() }
+        self.statistics = StatisticsModel(api: api)
         self.map = Loader { try await api.map() }
         self.reviewRequest = ReviewRequestModel(api: api)
         session.onChange = { [weak self] in self?.sessionDidChange() }
@@ -51,7 +51,7 @@ import Observation
         let published = try await api.publish(slug: slug)
         Task {
             await reviewList.load()
-            await statistics.load()
+            await statistics.reload()
             await map.load()
         }
         return published
@@ -100,7 +100,7 @@ import Observation
         Task {
             await reviewList.load()
             if !review.isDraft {
-                await statistics.load()
+                await statistics.reload()
                 await map.load()
             }
         }
@@ -115,7 +115,7 @@ import Observation
         deletedNotice = "\(title) togs bort"
         Task {
             await reviewList.load()
-            await statistics.load()
+            await statistics.reload()
             await map.load()
         }
     }

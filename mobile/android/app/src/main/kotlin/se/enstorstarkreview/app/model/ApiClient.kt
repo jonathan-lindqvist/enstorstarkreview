@@ -156,7 +156,7 @@ class ApiClient(
 
     suspend fun map(): ReviewMap = get("map")
 
-    suspend fun statistics(): ReviewStatistics = get("statistics")
+    suspend fun statistics(region: StatisticsRegion): ReviewStatistics = get("statistics") { addQueryParameter("region", region.value) }
 
     /** Sends a "tipsa om en bar" request. Returns the Swedish confirmation. */
     suspend fun submitReviewRequest(barName: String, location: String, motivation: String?): String {

@@ -30,7 +30,7 @@ class AppModel(
     val push = PushRegistrationModel(api, preferences, pushDevice, { session.username }, scope)
     val reviewList = ReviewListModel(api)
     val metadata = Loader { api.reviewMetadata() }
-    val statistics = Loader { api.statistics() }
+    val statistics = StatisticsModel(api)
     val map = Loader { api.map() }
     val reviewRequest = ReviewRequestModel(api, isTestDevice)
     val unsavedReviews = UnsavedReviewStore(unsavedDirectory)
@@ -76,7 +76,7 @@ class AppModel(
     fun didSave(review: Review): Job = scope.launch {
         reviewList.load()
         if (!review.isDraft) {
-            statistics.load()
+            statistics.reload()
             map.load()
         }
     }
@@ -107,7 +107,7 @@ class AppModel(
 
     private fun reloadPublished(): Job = scope.launch {
         reviewList.load()
-        statistics.load()
+        statistics.reload()
         map.load()
     }
 }

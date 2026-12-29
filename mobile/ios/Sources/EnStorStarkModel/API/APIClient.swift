@@ -108,9 +108,9 @@ public final class APIClient: Sendable {
         }
     }
 
-    public func statistics() async throws -> ReviewStatistics {
+    public func statistics(region: StatisticsRegion) async throws -> ReviewStatistics {
         try await call {
-            switch try await client.getStatistics() {
+            switch try await client.getStatistics(query: .init(region: region)) {
             case .ok(let ok): return try ok.body.json
             case let other: throw unexpected(other)
             }
