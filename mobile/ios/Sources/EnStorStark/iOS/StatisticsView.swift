@@ -126,6 +126,19 @@ struct StatisticsContent: View {
     }
 
     var hero: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            heroFigures
+            let spending = ReviewerSpendingRow.rows(statistics)
+            if !spending.isEmpty {
+                Rectangle().fill(Theme.hairline).frame(height: 1)
+                SpendingPerReviewer(rows: spending)
+            }
+        }
+        .padding(18)
+        .cardBackground(26)
+    }
+
+    var heroFigures: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
                 Eyebrow(text: "Recenserade barer")
@@ -153,8 +166,6 @@ struct StatisticsContent: View {
             }
             .accessibilityElement(children: .combine)
         }
-        .padding(18)
-        .cardBackground(26)
     }
 
     var value: some View {
@@ -242,6 +253,33 @@ struct StatisticsContent: View {
         .padding(14)
         .cardBackground(22)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// "Per recensent" under the total, closed at first like on the web.
+struct SpendingPerReviewer: View {
+    let rows: [ReviewerSpendingRow]
+    @State var isExpanded = false
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded.animation(.snappy)) {
+            VStack(spacing: 8) {
+                ForEach(rows) { row in
+                    HStack(spacing: 10) {
+                        Avatar(name: row.username, size: 24)
+                        Text(row.name).font(Theme.body(14)).foregroundStyle(.white).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(verbatim: row.amount).font(Theme.num(15)).foregroundStyle(.white)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .padding(.top, 10)
+        } label: {
+            Text("Per recensent").font(Theme.body(14, .semibold)).foregroundStyle(Theme.amber)
+        }
+        .tint(Theme.amber)
+        .accessibilityIdentifier("statistics.reviewerSpending")
     }
 }
 

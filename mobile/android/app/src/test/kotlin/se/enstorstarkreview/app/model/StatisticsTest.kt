@@ -5,6 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import se.enstorstarkreview.api.models.ReviewStatistics
+import se.enstorstarkreview.api.models.ReviewStatisticsReviewerSpendingInner
 
 class StatisticsTest {
     private val statistics = ApiJson.decodeFromString<ReviewStatistics>(Fixtures.text("statistics"))
@@ -45,5 +46,23 @@ class StatisticsTest {
         assertEquals("Budvar", rows.first().brand)
         assertEquals("Åbro Original", rows.last().brand)
         assertTrue(rows.indexOfFirst { it.brand == "Zlatopramen" } < rows.indexOfFirst { it.brand == "Åbro Original" })
+    }
+
+    /** The API's order (highest first), names with a capital and Swedish thousands separators. */
+    @Test fun spendingPerReviewerLikeTheWeb() {
+        val rows = ReviewerSpendingRow.rows(statistics.copy(reviewerSpending = listOf(
+            ReviewStatisticsReviewerSpendingInner("östen", 12345), ReviewStatisticsReviewerSpendingInner("theo", 65),
+        )))
+        assertEquals(listOf("Östen", "Theo"), rows.map { it.name })
+        assertEquals(listOf("12\u00A0345\u00A0kr", "65\u00A0kr"), rows.map { it.amount })
+        assertEquals(listOf("östen", "theo"), rows.map { it.username })
+    }
+
+    /** The captured response has reviewers, so decoding covers the field. */
+    @Test fun spendingPerReviewerIsDecoded() {
+        val rows = ReviewerSpendingRow.rows(statistics)
+        assertTrue(rows.isNotEmpty())
+        assertEquals(statistics.reviewerSpending.size, rows.size)
+        assertEquals(statistics.totalReviewerSpendKr, statistics.reviewerSpending.sumOf { it.totalSpentKr })
     }
 }

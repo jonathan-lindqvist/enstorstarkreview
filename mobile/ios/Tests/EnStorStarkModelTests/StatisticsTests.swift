@@ -54,4 +54,22 @@ import Testing
     @Test func spendingUsesSwedishThousandsSeparators() {
         #expect(Formatting.wholeNumber(6953) == "6\u{00A0}953")
     }
+
+    /// The API's order (highest first), names with a capital and Swedish thousands separators.
+    @Test func spendingPerReviewerLikeTheWeb() {
+        var statistics = Self.statistics
+        statistics.reviewerSpending = [.init(username: "östen", totalSpentKr: 12345), .init(username: "theo", totalSpentKr: 65)]
+        let rows = ReviewerSpendingRow.rows(statistics)
+        #expect(rows.map(\.name) == ["Östen", "Theo"])
+        #expect(rows.map(\.amount) == ["12\u{00A0}345\u{00A0}kr", "65\u{00A0}kr"])
+        #expect(Set(rows.map(\.id)) == ["östen", "theo"])
+    }
+
+    /// The captured response has reviewers, so decoding covers the field.
+    @Test func spendingPerReviewerIsDecoded() {
+        let rows = ReviewerSpendingRow.rows(Self.statistics)
+        #expect(!rows.isEmpty)
+        #expect(rows.count == Self.statistics.reviewerSpending.count)
+        #expect(Self.statistics.reviewerSpending.reduce(0) { $0 + $1.totalSpentKr } == Self.statistics.totalReviewerSpendKr)
+    }
 }
