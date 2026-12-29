@@ -8,7 +8,7 @@ import se.enstorstarkreview.api.models.NearbyReview
 
 /**
  * Reviewed bars near the address, for the barhop rating, like the web's review form. The centre is
- * the address's saved position on the server; the app never sends the device location.
+ * the chosen venue's position or the address's saved one on the server; the app never sends the device location.
  */
 class NearbyReviewsModel(private val api: ApiClient, private val excluding: String?) {
     data class Result(
@@ -35,13 +35,15 @@ class NearbyReviewsModel(private val api: ApiClient, private val excluding: Stri
 
     /** The address of the current state, trimmed. */
     private var address: String? = null
+    private var placeSelectionId: String? = null
     private var generation = 0
 
     /** Loads the comparison for [address], unless it is already shown or loading. */
-    suspend fun load(address: String) {
+    suspend fun load(address: String, placeSelectionId: String? = null) {
         val trimmed = address.trim()
-        if (trimmed == this.address && state != State.Unavailable) return
+        if (trimmed == this.address && placeSelectionId == this.placeSelectionId && state != State.Unavailable) return
         this.address = trimmed
+        this.placeSelectionId = placeSelectionId
         val current = ++generation
         if (trimmed.isEmpty() || trimmed.length > MAX_ADDRESS_LENGTH) {
             state = State.NoPosition
@@ -49,7 +51,7 @@ class NearbyReviewsModel(private val api: ApiClient, private val excluding: Stri
         }
         state = State.Loading
         val next = try {
-            val nearby = api.nearbyReviews(trimmed, excluding)
+            val nearby = api.nearbyReviews(trimmed, excluding, placeSelectionId)
             val summary = nearby.summary
             when {
                 summary != null -> State.Results(Result(nearby.radiiMetres, summary.counts, summary.nearest, summary.locatedCount, summary.totalCount))
@@ -67,7 +69,7 @@ class NearbyReviewsModel(private val api: ApiClient, private val excluding: Stri
     suspend fun retry() {
         val address = address ?: return
         this.address = null
-        load(address)
+        load(address, placeSelectionId)
     }
 
     companion object {

@@ -208,6 +208,10 @@ private fun LocationNote() {
                 "Kartan visar bara adresser från publicerade recensioner. Om du tillåter platstjänster används din position bara i appen, på kartan och för att sortera efter avstånd. Vi skickar inte positionen till vår server och sparar den inte.",
                 style = MaterialTheme.typography.bodySmall, color = Ess.secondaryText,
             )
+            Text(
+                "När en inloggad recensent söker efter en bar skickar vår server söktexten till Photon för att föreslå adresser från OpenStreetMap. Om recensenten väljer ett förslag kan adressen placeras på kartan direkt vid publicering.",
+                Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = Ess.secondaryText,
+            )
         }
     }
 }

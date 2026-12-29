@@ -126,7 +126,7 @@ fun WizardRatingStep(form: ReviewFormModel, index: Int, forward: Boolean, nearby
         }
         FieldError(form.error("/ratings/${metric.key.value}"))
         if (metric.key == RatingKey.barhopPotential) {
-            LaunchedEffect(form.draft.location) { nearby.load(form.draft.location) }
+            LaunchedEffect(form.draft.location, form.draft.placeSelectionId) { nearby.load(form.draft.location, form.draft.placeSelectionId) }
             NearbyReviewsCard(nearby) { showsNearbyList = true }
         }
     }

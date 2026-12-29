@@ -1,0 +1,25 @@
+{
+  "suggestions": [
+    {
+      "name": "Majornas Krog",
+      "address": "Karl Johansgatan 76, Göteborg"
+    },
+    {
+      "name": "Majornas Ölhall",
+      "address": "Karl Johansgatan 74, Göteborg"
+    },
+    {
+      "name": "Majornas Skänk",
+      "address": "Karl Johansgatan 49, Göteborg"
+    },
+    {
+      "name": "Majornas bryggeri",
+      "address": "Karl Johansgatan 90, 414 55 Göteborg",
+      "placeSelectionId": "63fd4077-95c1-40c0-ba5a-759b0972c12f",
+      "position": {
+        "latitude": 57.6934952,
+        "longitude": 11.9186714
+      }
+    }
+  ]
+}

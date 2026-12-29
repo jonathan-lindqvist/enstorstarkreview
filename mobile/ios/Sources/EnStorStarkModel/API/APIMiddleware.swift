@@ -97,7 +97,8 @@ struct ProblemMiddleware: ClientMiddleware {
         if let responseBody {
             data = try await Data(collecting: responseBody, upTo: Self.maxProblemBytes)
         }
-        if let problem = try? JSONDecoder().decode(APIProblem.self, from: data) {
+        if var problem = try? JSONDecoder().decode(APIProblem.self, from: data) {
+            problem.retryAfter = response.headerFields[.retryAfter].flatMap { Int($0) }
             throw problem
         }
         throw APIError.invalidResponse("Undecodable problem response with status \(response.status.code)")

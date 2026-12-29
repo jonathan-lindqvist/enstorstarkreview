@@ -130,6 +130,11 @@ import Observation
         NearbyReviewsModel(api: api, excluding: form.editedSlug)
     }
 
+    /// The venue search in the wizard's bar step.
+    public func makeVenueSearch() -> VenueSearchModel {
+        VenueSearchModel(api: api)
+    }
+
     public func historyLoader(slug: String) -> Loader<ReviewHistory> {
         let api = api
         return Loader { try await api.reviewHistory(slug: slug) }

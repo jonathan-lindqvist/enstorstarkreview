@@ -133,6 +133,10 @@ struct AboutView: View {
                 Text("Kartan visar bara adresser från publicerade recensioner. Om du tillåter platstjänster visas din position bara på kartan i appen. Vi skickar inte positionen till vår server och sparar den inte.")
                     .font(Theme.body(13))
                     .foregroundStyle(Theme.secondary)
+                Text("När en inloggad recensent söker efter en bar skickar vår server söktexten till Photon för att föreslå adresser från OpenStreetMap. Om recensenten väljer ett förslag kan adressen placeras på kartan direkt vid publicering.")
+                    .font(Theme.body(13))
+                    .foregroundStyle(Theme.secondary)
+                    .padding(.top, 6)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

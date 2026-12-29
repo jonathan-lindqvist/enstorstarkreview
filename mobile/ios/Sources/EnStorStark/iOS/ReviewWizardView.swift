@@ -66,6 +66,7 @@ struct ReviewWizardView: View {
     @State var step: ReviewWizardStep = .photo
     @State var isConfirmingDelete = false
     @State var nearby: NearbyReviewsModel?
+    @State var venues: VenueSearchModel?
     @State var showsDeleteConflict = false
     @State var ratingIndex = 0
     @State var furthest: ReviewWizardStep = .photo
@@ -85,6 +86,7 @@ struct ReviewWizardView: View {
         content
             .onAppear {
                 if nearby == nil { nearby = app.makeNearbyReviews(for: form) }
+                if venues == nil { venues = app.makeVenueSearch() }
             }
     }
 
@@ -171,7 +173,7 @@ struct ReviewWizardView: View {
         case .photo:
             WizardPhotoStep(form: form, photo: $photo)
         case .bar:
-            WizardBarStep(form: form, photo: photo)
+            WizardBarStep(form: form, photo: photo, venues: venues)
         case .beer:
             WizardBeerStep(form: form)
         case .ratings:

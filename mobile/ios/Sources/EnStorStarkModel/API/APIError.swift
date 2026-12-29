@@ -22,6 +22,10 @@ public struct APIProblem: Error, Decodable, Sendable, Hashable {
     /// Swedish message that the app can show.
     public var detail: String
     public var errors: [FieldError]?
+    /// Seconds from the `Retry-After` header, when the server sent one.
+    public var retryAfter: Int?
+
+    private enum CodingKeys: String, CodingKey { case status, code, title, detail, errors }
 
     public var knownCode: ProblemCode? { ProblemCode(rawValue: code) }
 

@@ -42,7 +42,9 @@ struct WizardRatingStep: View {
                 FieldError(message: form.error(for: "/ratings/\(metric.key.rawValue)"))
                 if metric.key == .barhopPotential, let nearby {
                     NearbyReviewsCard(model: nearby) { showsNearbyList = true }
-                        .task(id: form.draft.location) { await nearby.load(address: form.draft.location) }
+                        .task(id: [form.draft.location, form.draft.placeSelectionID]) {
+                            await nearby.load(address: form.draft.location, placeSelectionID: form.draft.placeSelectionID)
+                        }
                         .transition(.opacity)
                 }
             }
