@@ -240,6 +240,16 @@ class ApiClient(
         execute(request(url("reviews", slug)).header("If-Match", eTag).delete().build()) {}
     }
 
+    /**
+     * Gives an award to a published review, or removes it with a null [reviewId], which the
+     * contract requires as an explicit null. [version] is the category's from the last read; an
+     * older one is a 409.
+     */
+    suspend fun setBarAwardWinner(category: String, reviewId: String?, version: Int) {
+        val body = JsonObject(mapOf("reviewId" to JsonPrimitive(reviewId), "version" to JsonPrimitive(version)))
+        execute(request(url("bar-awards", category)).put(body.toRequestBody()).build()) {}
+    }
+
     /** Counts reviewed bars near the saved position of [address]. Requires a token. */
     suspend fun nearbyReviews(address: String, excluding: String?): NearbyReviews = get("nearby-reviews") {
         addQueryParameter("address", address)

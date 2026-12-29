@@ -1,5 +1,8 @@
 package se.enstorstarkreview.app.model
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.serialization.Serializable
 import se.enstorstarkreview.api.models.Review
 
@@ -81,5 +84,53 @@ class BarAwardsModel(private val api: ApiClient) {
     suspend fun reload() {
         list.load()
         if (reviews.value != null) reviews.load()
+    }
+
+    // Choosing winners (signed-in reviewers)
+
+    /** The last failed choice per category key. */
+    var errors by mutableStateOf<Map<String, String>>(emptyMap())
+        private set
+
+    /** The category that is being saved. */
+    var savingKey by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * Gives the award to a published review, or removes it with null. True when it was saved.
+     * After a conflict the category is read again, so the reviewer can check it first.
+     */
+    suspend fun choose(reviewId: String?, key: String): Boolean {
+        val award = list.value?.firstOrNull { it.key == key } ?: return false
+        if (savingKey != null) return false
+        savingKey = key
+        errors = errors - key
+        try {
+            api.setBarAwardWinner(key, reviewId, award.version)
+        } catch (error: ApiException) {
+            val isConflict = error.problemOrNull?.code == "concurrent_update"
+            if (isConflict) list.load()
+            errors = errors + (key to if (isConflict) CONFLICT_MESSAGE else error.message.orEmpty())
+            return false
+        } finally {
+            savingKey = null
+        }
+        list.load()
+        return true
+    }
+
+    /** Forgets a failed choice, for example when the picker opens again. */
+    fun clearError(key: String) {
+        errors = errors - key
+    }
+
+    /** The published reviews whose name or address contains [search], newest first. */
+    fun candidates(search: String): List<Review> {
+        val query = search.trim().replace(Regex("\\s+"), " ")
+        return reviews.value.orEmpty().filter { it.title.contains(query, ignoreCase = true) || it.location.contains(query, ignoreCase = true) }
+    }
+
+    private companion object {
+        const val CONFLICT_MESSAGE = "Utmärkelsen ändrades medan du valde. Kontrollera valet och försök igen."
     }
 }

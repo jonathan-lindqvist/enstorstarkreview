@@ -1,6 +1,7 @@
 package se.enstorstarkreview.app.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -19,13 +20,18 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -58,6 +64,13 @@ fun BarAwardsSection() {
     val model = LocalApp.current.awards
     val nav = LocalNav.current
     val scope = rememberCoroutineScope()
+    val isSignedIn = LocalApp.current.session.isSignedIn
+    // The category whose picker is open.
+    var picking by rememberSaveable { mutableStateOf<String?>(null) }
+    val pick: (BarAward) -> Unit = { award ->
+        model.clearError(award.key)
+        picking = award.key
+    }
     LaunchedEffect(Unit) {
         model.list.loadIfNeeded()
         model.reviews.loadIfNeeded()
@@ -73,19 +86,23 @@ fun BarAwardsSection() {
             ) {
                 model.assigned.forEach { award ->
                     val winner = award.winner ?: return@forEach
-                    BarAwardCard(award, winner, model.reviewOf(winner)) { nav.navigate(ReviewRoute(winner.slug)) }
+                    BarAwardCard(
+                        award, winner, model.reviewOf(winner), open = { nav.navigate(ReviewRoute(winner.slug)) },
+                        change = if (isSignedIn) ({ pick(award) }) else null,
+                    )
                 }
             }
         }
-        if (model.open.isNotEmpty()) OpenCategories(model.open)
+        if (model.open.isNotEmpty()) OpenCategories(model.open, if (isSignedIn) pick else null)
         if (model.list.value == null && model.list.errorMessage == null) {
             Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Ess.amber) }
         }
     }
+    if (isSignedIn) picking?.let { BarAwardPicker(it) { picking = null } }
 }
 
 @Composable
-private fun OpenCategories(awards: List<BarAward>) {
+private fun OpenCategories(awards: List<BarAward>, pick: ((BarAward) -> Unit)?) {
     var isExpanded by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(Ess.raised)) {
         Row(
@@ -98,8 +115,23 @@ private fun OpenCategories(awards: List<BarAward>) {
         }
         if (isExpanded) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                awards.forEach { BarAwardHeading(it) }
+                awards.forEach { award -> OpenCategoryRow(award, pick?.let { { it(award) } }) }
             }
+        }
+    }
+}
+
+/** An open category; a signed-in reviewer can tap it to choose a bar. */
+@Composable
+private fun OpenCategoryRow(award: BarAward, choose: (() -> Unit)?) {
+    if (choose == null) return BarAwardHeading(award)
+    Row(
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Välj bar för ${award.label}", onClick = choose),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BarAwardHeading(award, Modifier.weight(1f))
+        Box(Modifier.size(40.dp).border(1.5.dp, Ess.amber.copy(alpha = 0.6f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Ic.add, null, Modifier.size(20.dp), tint = Ess.amber)
         }
     }
 }
@@ -115,20 +147,46 @@ fun BarAwardHeading(award: BarAward, modifier: Modifier = Modifier) {
 
 /** A winner: its photo and name, linking to the review, over the category. Without [review] a placeholder shows. */
 @Composable
-private fun BarAwardCard(award: BarAward, winner: BarAward.Winner, review: Review?, open: () -> Unit) {
+private fun BarAwardCard(award: BarAward, winner: BarAward.Winner, review: Review?, open: () -> Unit, change: (() -> Unit)?) {
     Column(Modifier.width(250.dp).fillMaxHeight().clip(RoundedCornerShape(22.dp)).background(Ess.raised)) {
-        Box(
-            Modifier.fillMaxWidth().height(180.dp).clickable(onClick = open).clearAndSetSemantics {
-                contentDescription = "${award.label}: ${winner.title}"
-                role = Role.Button
-                onClick { open(); true }
-            },
-        ) {
-            if (review != null) ReviewPhoto(review, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize().background(Ess.raised2)) { PhotoPlaceholder() }
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
-            Text(winner.title, Modifier.align(Alignment.BottomStart).padding(14.dp), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Box {
+            Box(
+                Modifier.fillMaxWidth().height(180.dp).clickable(onClick = open).clearAndSetSemantics {
+                    contentDescription = "${award.label}: ${winner.title}"
+                    role = Role.Button
+                    onClick { open(); true }
+                },
+            ) {
+                if (review != null) ReviewPhoto(review, Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize().background(Ess.raised2)) { PhotoPlaceholder() }
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.8f))))
+                Text(winner.title, Modifier.align(Alignment.BottomStart).padding(14.dp), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (change != null) BarAwardMenu(award, change, Modifier.align(Alignment.TopEnd).padding(8.dp))
         }
-        BarAwardHeading(award, Modifier.padding(14.dp))
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            BarAwardHeading(award)
+            LocalApp.current.awards.errors[award.key]?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Ess.bad) }
+        }
+    }
+}
+
+@Composable
+private fun BarAwardMenu(award: BarAward, change: () -> Unit, modifier: Modifier) {
+    val model = LocalApp.current.awards
+    val scope = rememberCoroutineScope()
+    var isOpen by remember { mutableStateOf(false) }
+    Box(modifier) {
+        IconButton(
+            onClick = { isOpen = true }, enabled = model.savingKey == null,
+            colors = IconButtonDefaults.iconButtonColors(containerColor = Color.Black.copy(alpha = 0.55f), disabledContainerColor = Color.Black.copy(alpha = 0.55f)),
+        ) {
+            if (model.savingKey == award.key) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+            else Icon(Ic.more, "Ändra ${award.label}", tint = Color.White)
+        }
+        DropdownMenu(isOpen, { isOpen = false }, containerColor = Ess.raised2) {
+            DropdownMenuItem({ Text("Byt bar") }, { isOpen = false; change() })
+            DropdownMenuItem({ Text("Ta bort utmärkelsen", color = Ess.bad) }, { isOpen = false; scope.launch { model.choose(null, award.key) } })
+        }
     }
 }
 

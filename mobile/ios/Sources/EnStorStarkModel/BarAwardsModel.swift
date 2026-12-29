@@ -63,8 +63,10 @@ public struct BarAwardBadges: Equatable, Sendable {
     /// All published reviews, newest first: the winners' photos come from here. Drafts are
     /// left out when it loads, so it never holds one.
     public let reviews: Loader<[Review]>
+    private let api: APIClient
 
     public init(api: APIClient) {
+        self.api = api
         list = Loader { try await api.barAwards() }
         reviews = Loader { try await api.reviews().filter { !$0.isDraft } }
     }
@@ -89,5 +91,49 @@ public struct BarAwardBadges: Equatable, Sendable {
     public func reload() async {
         await list.load()
         if reviews.value != nil { await reviews.load() }
+    }
+
+    // MARK: Choosing winners (signed-in reviewers)
+
+    /// The last failed choice per category key.
+    public private(set) var errors: [String: String] = [:]
+    /// The category that is being saved.
+    public private(set) var savingKey: String?
+
+    static let conflictMessage = "Utmärkelsen ändrades medan du valde. Kontrollera valet och försök igen."
+
+    /// Gives the award to a published review, or removes it with nil. Returns true when it was
+    /// saved. After a conflict the category is read again, so the reviewer can check it first.
+    public func choose(_ reviewID: String?, for key: String) async -> Bool {
+        guard savingKey == nil, let award = list.value?.first(where: { $0.key == key }) else { return false }
+        savingKey = key
+        defer { savingKey = nil }
+        errors[key] = nil
+        do {
+            try await api.setBarAwardWinner(category: key, reviewID: reviewID, version: award.version)
+        } catch {
+            let error = APIError.from(error)
+            let isConflict = error.problem?.knownCode == .concurrentUpdate
+            if isConflict { await list.load() }
+            errors[key] = isConflict ? Self.conflictMessage : error.localizedDescription
+            return false
+        }
+        await list.load()
+        return true
+    }
+
+    /// Forgets a failed choice, for example when the picker opens again.
+    public func clearError(for key: String) {
+        errors[key] = nil
+    }
+
+    /// The published reviews whose name or address contains `search`, newest first.
+    public func candidates(_ search: String) -> [Review] {
+        let query = search.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        let reviews = reviews.value ?? []
+        guard !query.isEmpty else { return reviews }
+        return reviews.filter { review in
+            [review.title, review.location].contains { $0.range(of: query, options: .caseInsensitive) != nil }
+        }
     }
 }

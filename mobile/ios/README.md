@@ -171,6 +171,7 @@ The statistics tab opens with Göteborg and also shows Sverige and Världen, lik
 The statistics tab shows the same gates against the actual ratings (`PriceValueGatesView`) from the API's `priceComparison`, and the brand list shows five brands until "Visa alla".
 
 Utmärkelser sit at the top of the statistics tab, and feed cards show up to two award labels and "+N".
+Signed-in reviewers choose, change and remove winners there; a 409 reads the category again and asks them to check it.
 `BarAwardsModel` reads `GET /bar-awards` through `APIClient.send`, because the generated client drops the nullable `winner` and then rejects the response.
 The API has no category descriptions, so `BarAward` copies them from the web's `src/lib/bar-awards.ts`; a test checks that every category has one.
 

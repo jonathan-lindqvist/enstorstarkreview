@@ -307,6 +307,16 @@ public final class APIClient: Sendable {
         }
     }
 
+    /// Gives an award to a published review, or removes it with a nil `reviewID`. `version` is
+    /// the category's from the last read; an older one is a 409.
+    public func setBarAwardWinner(category: String, reviewID: String?, version: Int) async throws {
+        try await call {
+            // The contract requires `reviewId`, also as null.
+            let body: [String: Any] = ["reviewId": reviewID ?? NSNull(), "version": version]
+            _ = try await send("setBarAwardWinner", .put, path: "/bar-awards/\(category)", json: JSONSerialization.data(withJSONObject: body))
+        }
+    }
+
     /// Publishes a draft. Publication is one-way.
     /// Counts reviewed bars near the saved position of `address`. Requires a token.
     public func nearbyReviews(address: String, excluding slug: String?) async throws -> NearbyReviews {
@@ -361,7 +371,7 @@ public final class APIClient: Sendable {
 
     /// Makes a request without the generated client, for the operations where it drops a `oneOf`
     /// with null from the contract. Same token, problem handling and transport.
-    private func send(_ operationID: String, _ method: HTTPRequest.Method, path: String) async throws -> Data {
+    private func send(_ operationID: String, _ method: HTTPRequest.Method, path: String, json: Data? = nil) async throws -> Data {
         var next: @Sendable (HTTPRequest, HTTPBody?, URL) async throws -> (HTTPResponse, HTTPBody?) = { [transport] in
             try await transport.send($0, body: $1, baseURL: $2, operationID: operationID)
         }
@@ -369,8 +379,9 @@ public final class APIClient: Sendable {
             let inner = next
             next = { try await middleware.intercept($0, body: $1, baseURL: $2, operationID: operationID, next: inner) }
         }
-        let request = HTTPRequest(method: method, scheme: nil, authority: nil, path: path, headerFields: [.accept: "application/json"])
-        let (response, body) = try await next(request, nil, serverOrigin.appendingPathComponent("api/v1"))
+        var request = HTTPRequest(method: method, scheme: nil, authority: nil, path: path, headerFields: [.accept: "application/json"])
+        if json != nil { request.headerFields[.contentType] = "application/json" }
+        let (response, body) = try await next(request, json.map { HTTPBody($0) }, serverOrigin.appendingPathComponent("api/v1"))
         guard response.status.kind == .successful else { throw unexpected(response) }
         guard let body else { return Data() }
         return try await Data(collecting: body, upTo: 1024 * 1024)
