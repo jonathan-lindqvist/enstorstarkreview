@@ -10,6 +10,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -29,6 +30,8 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import se.enstorstarkreview.api.models.ImageContentType
 import se.enstorstarkreview.api.models.NearbyReviews
+import se.enstorstarkreview.api.models.PlaceSuggestion
+import se.enstorstarkreview.api.models.PlaceSuggestions
 import se.enstorstarkreview.api.models.PushDeviceRegistration
 import se.enstorstarkreview.api.models.PushDeviceRemoval
 import se.enstorstarkreview.api.models.Review
@@ -70,6 +73,8 @@ data class ApiProblem(
     val title: String = "",
     val detail: String,
     val errors: List<FieldError>? = null,
+    /** Seconds from the `Retry-After` header, when the server sent one. */
+    @Transient val retryAfter: Int? = null,
 ) {
     @Serializable
     data class FieldError(val pointer: String, val detail: String)
@@ -250,10 +255,17 @@ class ApiClient(
         execute(request(url("bar-awards", category)).put(body.toRequestBody()).build()) {}
     }
 
-    /** Counts reviewed bars near the saved position of [address]. Requires a token. */
-    suspend fun nearbyReviews(address: String, excluding: String?): NearbyReviews = get("nearby-reviews") {
+    /** Up to five venues whose name matches [query] (3 to 120 characters). Requires a token. */
+    suspend fun placeSuggestions(query: String): List<PlaceSuggestion> {
+        val body = JsonObject(mapOf("query" to JsonPrimitive(query)))
+        return send<PlaceSuggestions>(request(url("place-suggestions")).post(body.toRequestBody()).build()).suggestions
+    }
+
+    /** Counts reviewed bars near the chosen venue, or near the saved position of [address]. Requires a token. */
+    suspend fun nearbyReviews(address: String, excluding: String?, placeSelectionId: String? = null): NearbyReviews = get("nearby-reviews") {
         addQueryParameter("address", address)
         excluding?.let { addQueryParameter("exclude", it) }
+        placeSelectionId?.let { addQueryParameter("placeSelectionId", it) }
     }
 
     /** Geocodes at most one published address. The updated map, or null when nothing changed. */
@@ -329,7 +341,7 @@ class ApiClient(
             val contentType = it.header("Content-Type").orEmpty().lowercase()
             if (contentType.startsWith("application/problem+json")) {
                 val problem = runCatching { ApiJson.decodeFromString<ApiProblem>(it.body.string()) }.getOrNull()
-                if (problem != null) throw ApiException.Problem(problem)
+                if (problem != null) throw ApiException.Problem(problem.copy(retryAfter = it.header("Retry-After")?.toIntOrNull()))
             }
             throw ApiException.InvalidResponse("Unexpected status ${it.code}")
         }

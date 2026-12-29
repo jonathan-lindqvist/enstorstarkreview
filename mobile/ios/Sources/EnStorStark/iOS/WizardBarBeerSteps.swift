@@ -8,6 +8,8 @@ import EnStorStarkModel
 struct WizardBarStep: View {
     @Bindable var form: ReviewFormModel
     let photo: UIImage?
+    /// Nil until the wizard has appeared.
+    var venues: VenueSearchModel?
     @FocusState var focus: Field?
 
     enum Field: Hashable { case title, location, slug }
@@ -30,12 +32,21 @@ struct WizardBarStep: View {
                 }
                 WizardTitle(title: "Var är ni?", size: 40)
                     .padding(.top, 4)
-                WizardField(placeholder: "Barens namn", text: $form.draft.title, error: form.error(for: "/title"),
-                            focus: $focus, field: .title, identifier: "wizard.bar.title")
-                    .textContentType(.organizationName)
-                    .textInputAutocapitalization(.words)
-                    .submitLabel(.next)
-                    .onSubmit { focus = .location }
+                VStack(alignment: .leading, spacing: 10) {
+                    WizardField(placeholder: "Barens namn", text: name, error: form.error(for: "/title"),
+                                focus: $focus, field: .title, identifier: "wizard.bar.title")
+                        .textContentType(.organizationName)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.next)
+                        .onSubmit { focus = .location }
+                    if let venues {
+                        VenueSuggestions(model: venues) { suggestion in
+                            form.choose(suggestion)
+                            venues.cancel()
+                            focus = nil
+                        }
+                    }
+                }
                 VStack(alignment: .leading, spacing: 8) {
                     WizardField(placeholder: "Adress", text: $form.draft.location, error: form.error(for: "/location"),
                                 focus: $focus, field: .location, identifier: "wizard.bar.location")
@@ -68,6 +79,21 @@ struct WizardBarStep: View {
         .onAppear {
             if !form.isEditing && form.draft.title.isEmpty { focus = .title }
         }
+        .task(id: venues?.revision) { await venues?.search() }
+        // Scrolling to the suggestions drops the focus, so only another field hides them.
+        .onChange(of: focus) { _, field in
+            if let field, field != .title { venues?.cancel() }
+        }
+        .onDisappear { venues?.cancel() }
+    }
+
+    /// Only typing starts a search, not a chosen suggestion or a restored review.
+    var name: Binding<String> {
+        Binding(get: { form.draft.title }, set: { title in
+            guard title != form.draft.title else { return }
+            form.draft.title = title
+            venues?.edit(title)
+        })
     }
 
     @ViewBuilder var attributes: some View {
@@ -88,6 +114,58 @@ struct WizardBarStep: View {
             }
             .padding(.top, 8)
         }
+    }
+}
+
+/// The venues that match the typed name, with OpenStreetMap's credit, or what the search is doing.
+struct VenueSuggestions: View {
+    let model: VenueSearchModel
+    let choose: (PlaceSuggestion) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if !model.suggestions.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(model.suggestions.enumerated()), id: \.offset) { index, suggestion in
+                        row(suggestion)
+                            .accessibilityIdentifier("wizard.bar.suggestion.\(index)")
+                        Divider().overlay(Color.white.opacity(0.08))
+                    }
+                    Link("© OpenStreetMaps bidragsgivare", destination: URL(string: "https://www.openstreetmap.org/copyright")!)
+                        .font(Theme.body(12)).foregroundStyle(Theme.secondary)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                }
+                .background(Theme.raised, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            if model.showsStatus {
+                Text(model.statusText).font(Theme.body(13)).foregroundStyle(Theme.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onChange(of: model.status) {
+            if !model.statusText.isEmpty { AccessibilityNotification.Announcement(model.statusText).post() }
+        }
+    }
+
+    func row(_ suggestion: PlaceSuggestion) -> some View {
+        Button { choose(suggestion) } label: {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(suggestion.name).font(Theme.body(16, .semibold)).foregroundStyle(.white)
+                Text(suggestion.address).font(Theme.body(13)).foregroundStyle(Theme.secondary)
+                if let source = suggestion.sourceLabel {
+                    Text(source).font(Theme.body(12)).foregroundStyle(Theme.tertiary)
+                }
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(Text("Fyller i namnet och adressen"))
     }
 }
 

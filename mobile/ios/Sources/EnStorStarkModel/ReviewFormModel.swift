@@ -8,6 +8,9 @@ public struct ReviewDraft: Equatable, Codable, Sendable {
     public var title = ""
     public var description = ""
     public var location = ""
+    /// The verified position of a chosen venue suggestion. Nil in local copies from versions
+    /// without the venue search.
+    var place: PlaceSelection?
     /// Empty means "derive from the title" (create) or "keep deriving" (edit).
     public var slug = ""
     public var ratings: [RatingKey: Int] = Dictionary(uniqueKeysWithValues: RatingKey.allCases.map { ($0, 0) })
@@ -24,6 +27,17 @@ public struct ReviewDraft: Equatable, Codable, Sendable {
     public var authors: Set<String> = []
     public var focusX: Double = 50
     public var focusY: Double = 50
+
+    struct PlaceSelection: Equatable, Codable, Sendable {
+        var id: String
+        /// The server accepts the position only for this address.
+        var address: String
+    }
+
+    /// The position to save, as long as the address is still the suggested one.
+    public var placeSelectionID: String? {
+        place.flatMap { $0.address == location ? $0.id : nil }
+    }
 
     /// The price as a number. Nil when the text is empty or not a whole number.
     public var priceKr: Int? {
@@ -243,6 +257,16 @@ public struct ReviewDraft: Equatable, Codable, Sendable {
         PriceValue.suggest(priceKr: draft.priceKr, volumeCl: draft.volumeCl)
     }
 
+    /// Fills in a suggested venue: its name, address and, when the server has verified it,
+    /// its position on the map.
+    public func choose(_ suggestion: PlaceSuggestion) {
+        draft.title = suggestion.name
+        draft.location = suggestion.address
+        draft.place = suggestion.placeSelectionId.map { .init(id: $0, address: suggestion.address) }
+        fieldErrors["/title"] = nil
+        fieldErrors["/location"] = nil
+    }
+
     // MARK: Local copy
 
     /// Keeps a local copy of a new review. `step` is the open wizard step.
@@ -415,6 +439,7 @@ public struct ReviewDraft: Equatable, Codable, Sendable {
             title: draft.title,
             description: draft.description,
             location: draft.location,
+            placeSelectionId: draft.placeSelectionID,
             slug: slug.isEmpty ? nil : slug,
             ratings: .init(
                 atmosphere: ratings[.atmosphere] ?? 0,

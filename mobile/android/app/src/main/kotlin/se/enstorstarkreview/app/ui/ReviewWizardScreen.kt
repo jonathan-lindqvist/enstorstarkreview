@@ -94,6 +94,7 @@ import se.enstorstarkreview.app.model.ImagePreview
 import se.enstorstarkreview.app.model.NearbyReviewsModel
 import se.enstorstarkreview.app.model.ReviewFormModel
 import se.enstorstarkreview.app.model.ReviewWizardStep
+import se.enstorstarkreview.app.model.VenueSearchModel
 import se.enstorstarkreview.app.model.Tagged
 
 /**
@@ -178,6 +179,7 @@ fun ReviewWizard(form: ReviewFormModel, onSaved: (Tagged<Review>) -> Unit, onClo
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReduceMotion()
     val metrics = form.metadata.ratingMetrics
+    val venues = remember(form) { VenueSearchModel(app.api) }
     val nearby = remember(form) { NearbyReviewsModel(app.api, form.editedSlug) }
 
     var step by remember { mutableStateOf(ReviewWizardStep.Photo) }
@@ -322,7 +324,7 @@ fun ReviewWizard(form: ReviewFormModel, onSaved: (Tagged<Review>) -> Unit, onClo
                 when (shown) {
                     null -> WizardOverview(form, photo, onDelete = if (form.canDelete) ({ isConfirmingDelete = true }) else null, open = ::open)
                     ReviewWizardStep.Photo -> WizardPhotoStep(form, photo) { photo = it }
-                    ReviewWizardStep.Bar -> WizardBarStep(form, photo)
+                    ReviewWizardStep.Bar -> WizardBarStep(form, photo, venues)
                     ReviewWizardStep.Beer -> WizardBeerStep(form)
                     ReviewWizardStep.Ratings -> WizardRatingStep(form, ratingIndex, forward, nearby) { ratingIndex = it }
                     ReviewWizardStep.Text -> WizardTextStep(form)

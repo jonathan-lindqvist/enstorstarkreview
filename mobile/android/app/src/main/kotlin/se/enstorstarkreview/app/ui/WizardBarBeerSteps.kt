@@ -30,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -53,6 +54,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -66,10 +68,14 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
@@ -89,18 +95,23 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import se.enstorstarkreview.api.models.PlaceSuggestion
 import se.enstorstarkreview.app.model.Formatting
 import se.enstorstarkreview.app.model.PriceRulerMotion
 import se.enstorstarkreview.app.model.ReviewFormModel
+import se.enstorstarkreview.app.model.VenueSearchModel
+import se.enstorstarkreview.app.model.sourceLabel
 
 // Step 2: Bar
 
 /** Step 2: the bar's name and address, and what the bar has (quiz, darts, …). */
 @Composable
-fun WizardBarStep(form: ReviewFormModel, photo: ImageBitmap?) {
+fun WizardBarStep(form: ReviewFormModel, photo: ImageBitmap?, venues: VenueSearchModel) {
     val focus = LocalFocusManager.current
     val title = remember { FocusRequester() }
     LaunchedEffect(Unit) { if (!form.isEditing && form.draft.title.isEmpty()) title.requestFocus() }
+    LaunchedEffect(venues.revision) { venues.search() }
+    DisposableEffect(venues) { onDispose { venues.cancel() } }
     WizardPage {
         if (photo != null) {
             Row(Modifier.semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -114,13 +125,23 @@ fun WizardBarStep(form: ReviewFormModel, photo: ImageBitmap?) {
             }
         }
         WizardTitle("Var är ni?", large = true)
+        // Only typing starts a search, not a chosen suggestion or a restored review.
         EssTextField(
-            form.draft.title, { form.draft = form.draft.copy(title = it) }, "Barens namn", Modifier.focusRequester(title),
+            form.draft.title, {
+                if (it != form.draft.title) venues.edit(it)
+                form.draft = form.draft.copy(title = it)
+            }, "Barens namn", Modifier.focusRequester(title),
             error = form.error("/title"), textStyle = MaterialTheme.typography.titleLarge,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
         )
+        VenueSuggestions(venues) {
+            form.choose(it)
+            venues.cancel()
+            focus.clearFocus()
+        }
         EssTextField(
             form.draft.location, { form.draft = form.draft.copy(location = it) }, "Adress",
+            Modifier.onFocusChanged { if (it.isFocused) venues.cancel() },
             error = form.error("/location"), icon = Ic.place, textStyle = MaterialTheme.typography.titleLarge,
             supportingText = "Skriv gatan, postnumret och orten. Adressen hamnar på kartan när recensionen publiceras.",
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
@@ -149,6 +170,37 @@ fun WizardBarStep(form: ReviewFormModel, photo: ImageBitmap?) {
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
             )
         }
+    }
+}
+
+/** The venues that match the typed name, with OpenStreetMap's credit, or what the search is doing. */
+@Composable
+private fun VenueSuggestions(model: VenueSearchModel, choose: (PlaceSuggestion) -> Unit) {
+    val links = LocalUriHandler.current
+    if (model.suggestions.isNotEmpty()) {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Ess.raised2)
+                .semantics { liveRegion = LiveRegionMode.Polite; paneTitle = model.statusText },
+        ) {
+            model.suggestions.forEach { suggestion ->
+                Column(
+                    Modifier.fillMaxWidth().clickable(onClickLabel = "Fyll i namnet och adressen") { choose(suggestion) }.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(suggestion.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+                    Text(suggestion.address, style = MaterialTheme.typography.bodySmall, color = Ess.secondaryText)
+                    suggestion.sourceLabel?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = Ess.tertiaryText) }
+                }
+                HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
+            }
+            Text(
+                "© OpenStreetMaps bidragsgivare",
+                Modifier.clickable(role = Role.Button) { links.openUri("https://www.openstreetmap.org/copyright") }.padding(horizontal = 16.dp, vertical = 14.dp),
+                style = MaterialTheme.typography.labelMedium, color = Ess.secondaryText,
+            )
+        }
+    } else if (model.showsStatus) {
+        Text(model.statusText, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodySmall, color = Ess.secondaryText)
     }
 }
 

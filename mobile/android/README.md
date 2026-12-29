@@ -11,6 +11,7 @@ User-facing text is in Swedish.
 - `model/` holds everything that has rules: the API client, sessions, the review list, detail, form, and wizard rules.
   Plain classes keep their state in Compose `mutableStateOf`; there are no ViewModels.
   `AppModel` is created once in `EnStorStarkApp` and reaches screens through `LocalApp`.
+  `VenueSearchModel` suggests venues from `POST /place-suggestions` in the bar step; a chosen venue's `placeSelectionId` goes with the save and the nearby comparison until the address changes.
 - `ui/` lays out model state.
   The four tabs live in `HomeRoute`; the review page, history, login, and the wizard (`WizardRoute`) are pushed routes (Navigation Compose with serializable routes).
 - Only the API models are generated from `../../openapi/v1.yaml` on every build (OpenAPI Generator, kotlinx.serialization).

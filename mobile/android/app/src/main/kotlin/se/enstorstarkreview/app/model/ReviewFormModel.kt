@@ -4,11 +4,13 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.UUID
 import kotlinx.serialization.Serializable
 import se.enstorstarkreview.api.models.BarAttributeKey
 import se.enstorstarkreview.api.models.BeerInput
 import se.enstorstarkreview.api.models.ImageContentType
 import se.enstorstarkreview.api.models.ImageFocus
+import se.enstorstarkreview.api.models.PlaceSuggestion
 import se.enstorstarkreview.api.models.RatingKey
 import se.enstorstarkreview.api.models.RatingsInput
 import se.enstorstarkreview.api.models.Review
@@ -37,9 +39,21 @@ data class ReviewDraft(
     val authors: Set<String> = emptySet(),
     val focusX: Double = 50.0,
     val focusY: Double = 50.0,
+    /**
+     * The verified position of a chosen venue suggestion. Null in local copies from versions
+     * without the venue search.
+     */
+    val place: PlaceSelection? = null,
 ) {
+    /** The server accepts the position [id] only for [address]. */
+    @Serializable
+    data class PlaceSelection(val id: String, val address: String)
+
     /** The price as a number. Null when the text is empty or not a whole number. */
     val priceKr: Int? get() = priceText.trim().toIntOrNull()
+
+    /** The position to save, as long as the address is still the suggested one. */
+    val placeSelectionId: String? get() = place?.takeIf { it.address == location }?.id
 
     fun rating(key: RatingKey): Int = ratings[key] ?: 0
 }
@@ -248,6 +262,18 @@ class ReviewFormModel(
         return problems
     }
 
+    /**
+     * Fills in a suggested venue: its name, address and, when the server has verified it, its
+     * position on the map.
+     */
+    fun choose(suggestion: PlaceSuggestion) {
+        draft = draft.copy(
+            title = suggestion.name, location = suggestion.address,
+            place = suggestion.placeSelectionId?.let { ReviewDraft.PlaceSelection(it.toString(), suggestion.address) },
+        )
+        fieldErrors = fieldErrors - "/title" - "/location"
+    }
+
     // Local copy
 
     /** Keeps a local copy of a new review. [step] is the open wizard step. */
@@ -420,6 +446,7 @@ class ReviewFormModel(
             title = draft.title,
             description = draft.description,
             location = draft.location,
+            placeSelectionId = draft.placeSelectionId?.let(UUID::fromString),
             slug = slug.ifEmpty { null },
             ratings = RatingsInput(
                 atmosphere = draft.rating(RatingKey.atmosphere), service = draft.rating(RatingKey.service),

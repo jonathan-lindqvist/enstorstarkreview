@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Reviewed bars near the address, for the barhop rating, like the web's review form. The centre
-/// is the address's saved position on the server; the app never sends the device location.
+/// is the chosen venue's position or the address's saved one on the server; the app never sends the device location.
 @MainActor @Observable public final class NearbyReviewsModel {
     public struct Result: Equatable, Sendable {
         public var radiiMetres: [Int]
@@ -29,6 +29,7 @@ import Observation
     private let excluding: String?
     /// The address of the current state, trimmed.
     private var address: String?
+    private var placeSelectionID: String?
     private var generation = 0
 
     /// The API's limit for `address`.
@@ -40,10 +41,11 @@ import Observation
     }
 
     /// Loads the comparison for `address`, unless it is already shown or loading.
-    public func load(address: String) async {
+    public func load(address: String, placeSelectionID: String? = nil) async {
         let address = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        if address == self.address, state != .unavailable { return }
+        if address == self.address, placeSelectionID == self.placeSelectionID, state != .unavailable { return }
         self.address = address
+        self.placeSelectionID = placeSelectionID
         generation += 1
         let current = generation
         guard !address.isEmpty, address.count <= Self.maxAddressLength else {
@@ -53,7 +55,7 @@ import Observation
         state = .loading
         let next: State
         do {
-            let nearby = try await api.nearbyReviews(address: address, excluding: excluding)
+            let nearby = try await api.nearbyReviews(address: address, excluding: excluding, placeSelectionID: placeSelectionID)
             if let summary = nearby.summary {
                 next = .results(Result(radiiMetres: nearby.radiiMetres, counts: summary.counts, nearest: summary.nearest,
                                        locatedCount: summary.locatedCount, totalCount: summary.totalCount))
@@ -72,6 +74,6 @@ import Observation
     public func retry() async {
         guard let address else { return }
         self.address = nil
-        await load(address: address)
+        await load(address: address, placeSelectionID: placeSelectionID)
     }
 }

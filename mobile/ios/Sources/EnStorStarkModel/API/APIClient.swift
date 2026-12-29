@@ -317,11 +317,21 @@ public final class APIClient: Sendable {
         }
     }
 
-    /// Publishes a draft. Publication is one-way.
-    /// Counts reviewed bars near the saved position of `address`. Requires a token.
-    public func nearbyReviews(address: String, excluding slug: String?) async throws -> NearbyReviews {
+    /// Up to five venues whose name matches `query` (3 to 120 characters). Requires a token.
+    public func placeSuggestions(query: String) async throws -> [PlaceSuggestion] {
         try await call {
-            switch try await client.getNearbyReviews(query: .init(address: address, exclude: slug)) {
+            switch try await client.searchPlaceSuggestions(body: .json(.init(query: query))) {
+            case .ok(let ok): return try ok.body.json.suggestions
+            case let other: throw unexpected(other)
+            }
+        }
+    }
+
+    /// Counts reviewed bars near the chosen venue, or near the saved position of `address`.
+    /// Requires a token.
+    public func nearbyReviews(address: String, excluding slug: String?, placeSelectionID: String? = nil) async throws -> NearbyReviews {
+        try await call {
+            switch try await client.getNearbyReviews(query: .init(address: address, exclude: slug, placeSelectionId: placeSelectionID)) {
             case .ok(let ok): return try ok.body.json
             case let other: throw unexpected(other)
             }
@@ -338,6 +348,7 @@ public final class APIClient: Sendable {
         }
     }
 
+    /// Publishes a draft. Publication is one-way.
     public func publish(slug: String) async throws -> Tagged<Review> {
         try await call {
             switch try await client.publishReview(path: .init(slug: slug)) {
